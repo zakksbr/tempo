@@ -1,0 +1,153 @@
+<diagram program="umletino" version="15.1"><zoom_level>10</zoom_level><element><id>UMLClass</id><coordinates><x>800</x><y>280</y><w>240</w><h>200</h></coordinates><panel_attributes>Match
+--
+numMatch «id»
+dateHeure
+competition
+stade
+role
+statut
+/scoreDomicile
+/scoreExterieur</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>800</x><y>40</y><w>240</w><h>80</h></coordinates><panel_attributes>Saison
+--
+libelleSaison «id»</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>370</x><y>40</y><w>240</w><h>80</h></coordinates><panel_attributes>ProgrammeEchauffement
+--
+nomProgramme «id»</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>0</x><y>10</y><w>200</w><h>180</h></coordinates><panel_attributes>Exercice
+--
+numExercice «id»
+ordre
+nomExercice
+series
+repetitions
+duree
+recuperation</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>370</x><y>280</y><w>240</w><h>170</h></coordinates><panel_attributes>Categorie
+--
+nomCategorie «id»
+dureePeriode
+dureeMiTemps
+dureeProlongation
+cartonBlancAutorise
+dureeExclusion</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>1220</x><y>280</y><w>240</w><h>90</h></coordinates><panel_attributes>Equipe
+--
+nomEquipe «id»
+couleur</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>1220</x><y>20</y><w>240</w><h>150</h></coordinates><panel_attributes>Activite
+--
+numActivite «id»
+distance
+fcMoyenne
+fcMax
+vitesseMax
+/nbSprints</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>1640</x><y>0</y><w>240</w><h>150</h></coordinates><panel_attributes>PointGPS
+--
+numPoint «id»
+horodatage
+latitude
+longitude
+vitesse
+frequenceCardiaque</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>1640</x><y>200</y><w>240</w><h>130</h></coordinates><panel_attributes>Sprint
+--
+numSprint «id»
+debut
+duree
+distance
+vitesseMax</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>1220</x><y>540</y><w>240</w><h>110</h></coordinates><panel_attributes>TirAuBut
+--
+numTir «id»
+ordre
+numeroJoueur
+reussi</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>800</x><y>580</y><w>240</w><h>200</h></coordinates><panel_attributes>Periode
+--
+numPeriode «id»
+typePeriode
+minuteDepart
+heureDebut
+heureFin
+tempsAdditionnelAnnonce
+/cumulArrets
+/tempsAdditionnelSuggere</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>370</x><y>620</y><w>240</w><h>110</h></coordinates><panel_attributes>Arret
+--
+numArret «id»
+debut
+fin
+/duree</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>800</x><y>880</y><w>240</w><h>110</h></coordinates><panel_attributes>/Evenement/
+--
+numEvenement «id»
+horodatage
+numeroJoueur
+/minuteMatch</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>600</x><y>1110</y><w>160</w><h>50</h></coordinates><panel_attributes>But
+--</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>820</x><y>1110</y><w>200</w><h>80</h></coordinates><panel_attributes>Carton
+--
+couleur
+/finExclusion</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>1080</x><y>1110</y><w>200</w><h>70</h></coordinates><panel_attributes>Remplacement
+--
+numeroEntrant</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>820</x><y>1280</y><w>220</w><h>100</h></coordinates><panel_attributes>MotifIFAB
+--
+codeMotif «id»
+libelle
+typeSanction</panel_attributes><additional_attributes /></element><element><id>Relation</id><coordinates><x>910</x><y>110</y><w>60</w><h>190</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=saison
+m2=0..*
+r2=matchs</panel_attributes><additional_attributes>10;10;10;170</additional_attributes></element><element><id>Relation</id><coordinates><x>600</x><y>80</y><w>220</w><h>260</h></coordinates><panel_attributes>lt=-
+m1=0..1
+r1=programme
+m2=0..*
+r2=matchs</panel_attributes><additional_attributes>10;20;120;20;120;230;200;230</additional_attributes></element><element><id>Relation</id><coordinates><x>190</x><y>60</y><w>200</w><h>50</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=programme
+m2=1..*
+r2=exercices</panel_attributes><additional_attributes>180;20;10;20</additional_attributes></element><element><id>Relation</id><coordinates><x>600</x><y>350</y><w>220</w><h>50</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=categorie
+m2=0..*
+r2=matchs</panel_attributes><additional_attributes>10;20;200;20</additional_attributes></element><element><id>Relation</id><coordinates><x>1030</x><y>290</y><w>210</w><h>50</h></coordinates><panel_attributes>lt=-
+m1=0..*
+r1=matchsDomicile
+m2=1
+r2=domicile</panel_attributes><additional_attributes>10;20;190;20</additional_attributes></element><element><id>Relation</id><coordinates><x>1030</x><y>330</y><w>210</w><h>50</h></coordinates><panel_attributes>lt=-
+m1=0..*
+r1=matchsExterieur
+m2=1
+r2=exterieur</panel_attributes><additional_attributes>10;20;190;20</additional_attributes></element><element><id>Relation</id><coordinates><x>1030</x><y>110</y><w>210</w><h>200</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=match
+m2=0..1
+r2=activite</panel_attributes><additional_attributes>10;175;110;170;110;20;190;20</additional_attributes></element><element><id>Relation</id><coordinates><x>1450</x><y>50</y><w>210</w><h>50</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=activite
+m2=0..*
+r2=points</panel_attributes><additional_attributes>10;20;190;20</additional_attributes></element><element><id>Relation</id><coordinates><x>1450</x><y>120</y><w>210</w><h>170</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=activite
+m2=0..*
+r2=sprints</panel_attributes><additional_attributes>10;20;120;20;120;140;190;140</additional_attributes></element><element><id>Relation</id><coordinates><x>1030</x><y>440</y><w>210</w><h>170</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=match
+m2=0..*
+r2=tirsAuBut</panel_attributes><additional_attributes>10;20;120;20;120;140;190;140</additional_attributes></element><element><id>Relation</id><coordinates><x>1330</x><y>360</y><w>60</w><h>200</h></coordinates><panel_attributes>lt=-
+m1=0..*
+r1=tirs
+m2=1
+r2=equipe</panel_attributes><additional_attributes>10;180;10;10</additional_attributes></element><element><id>Relation</id><coordinates><x>910</x><y>470</y><w>70</w><h>130</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=match
+m2=1..4
+r2=periodes</panel_attributes><additional_attributes>10;10;10;110</additional_attributes></element><element><id>Relation</id><coordinates><x>600</x><y>660</y><w>220</w><h>50</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=periode
+m2=0..*
+r2=arrets</panel_attributes><additional_attributes>200;20;10;20</additional_attributes></element><element><id>Relation</id><coordinates><x>910</x><y>770</y><w>80</w><h>130</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=periode
+m2=0..*
+r2=evenements</panel_attributes><additional_attributes>10;10;10;110</additional_attributes></element><element><id>Relation</id><coordinates><x>1030</x><y>305</y><w>490</w><h>660</h></coordinates><panel_attributes>lt=-
+m1=0..*
+r1=evenements
+m2=1
+r2=equipe</panel_attributes><additional_attributes>10;635;470;635;470;20;430;20</additional_attributes></element><element><id>Relation</id><coordinates><x>910</x><y>1180</y><w>60</w><h>120</h></coordinates><panel_attributes>lt=-
+m1=0..*
+r1=cartons
+m2=1
+r2=motif</panel_attributes><additional_attributes>10;10;10;100</additional_attributes></element><element><id>Relation</id><coordinates><x>670</x><y>930</y><w>150</w><h>200</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>130;10;10;10;10;180</additional_attributes></element><element><id>Relation</id><coordinates><x>910</x><y>980</y><w>30</w><h>150</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;130</additional_attributes></element><element><id>Relation</id><coordinates><x>990</x><y>980</y><w>210</w><h>150</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;60;190;60;190;130</additional_attributes></element><element><id>UMLClass</id><coordinates><x>1340</x><y>1110</y><w>200</w><h>80</h></coordinates><panel_attributes>Blessure
+--
+heureFin
+/duree</panel_attributes><additional_attributes /></element><element><id>Relation</id><coordinates><x>1010</x><y>980</y><w>440</w><h>140</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;90;430;90;430;130</additional_attributes></element></diagram>

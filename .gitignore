@@ -1,68 +1,60 @@
-# Prerequisites
-*.d
+# --- Système (macOS) ---
+.DS_Store
+._*
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Linker files
-*.ilk
-
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
-# Build directories
-[Bb]uild/
-[Bb]uild-*/
-cmake-build-*/
-
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
-
-# Temporary files
-*.tmp
-*.log
-*.bak
+# --- Éditeurs ---
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
 *.swp
 
-# vcpkg
-vcpkg_installed/
+# --- Secrets : ne JAMAIS versionner ---
+.env
+.env.*
+!.env.example
+# Clé de signature Connect IQ (développeur)
+*.der
+*.pem
+# Certificats HTTPS (tailscale cert)
+*.crt
+*.key
 
-# debug information files
-*.dwo
+# --- Montre : Connect IQ / Monkey C ---
+watch/bin/
+watch/gen/
+*.prg
+*.prg.debug.xml
+*.iq
 
-# test output & cache
-Testing/
-.cache/
+# --- Web (React) et serveur (Node.js) ---
+node_modules/
+dist/
+build/
+coverage/
+npm-debug.log*
+yarn-error.log*
+
+# --- Base de données SQLite (données des matchs) ---
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# --- Données personnelles : tracés GPS, exports ---
+*.fit
+donnees/
+exports/
+
+# --- iPhone (Xcode / Swift) ---
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+ios/build/
+.swiftpm/
+
+# --- Divers ---
+*.log
+*.tmp
+*.bak
