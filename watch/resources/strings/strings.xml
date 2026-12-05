@@ -1,0 +1,25 @@
+<strings>
+    <string id="AppName">Tempo</string>
+
+    <!-- réglages du match (appli Garmin Connect sur le téléphone) -->
+    <string id="EquipeDomicile">Équipe à domicile</string>
+    <string id="EquipeExterieur">Équipe à l'extérieur</string>
+    <string id="CouleurDomicile">Couleur domicile</string>
+    <string id="CouleurExterieur">Couleur extérieur</string>
+    <string id="Categorie">Catégorie</string>
+    <string id="CartonBlanc">Carton blanc autorisé</string>
+
+    <string id="Bleu">Bleu</string>
+    <string id="Rouge">Rouge</string>
+    <string id="Vert">Vert</string>
+    <string id="Jaune">Jaune</string>
+    <string id="Orange">Orange</string>
+    <string id="Blanc">Blanc</string>
+    <string id="Violet">Violet</string>
+    <string id="Gris">Gris</string>
+
+    <string id="U15">U15 et moins (2 × 40)</string>
+    <string id="U17">U17 (2 × 45)</string>
+    <string id="U19">U19 (2 × 45)</string>
+    <string id="Seniors">Seniors (2 × 45)</string>
+</strings>
