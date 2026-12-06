@@ -30,6 +30,7 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
                 Alertes.courte();
             } else {
                 p.arrets.basculer(maintenant);
+                Alertes.courte();
             }
         } else if (match.etat == Etat.TERMINE && match.issue == null) {
             app.enregistrerActivite();
