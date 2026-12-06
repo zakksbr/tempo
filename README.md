@@ -16,8 +16,8 @@ Projet personnel, à usage individuel pour l'instant.
 
 | Version | Partie | Contenu |
 | --- | --- | --- |
-| V1a | Montre | Chrono, arrêts, temps additionnel, alertes, buts, cartons, exclusions, chrono de blessure, timeline, activité « Football » |
-| V1b | Montre | Prolongations, tirs au but, mode assistant, sprints, échauffement |
+| V1a | Montre | Chrono, arrêts, temps additionnel, alertes, buts, cartons, remplacements, exclusions, chrono de blessure, timeline, activité « Football » |
+| V1b | Montre | Prolongations, tirs au but, mode assistant (chrono et remplacements uniquement), sprints, échauffement |
 | V2 | Serveur + web | Réception des comptes rendus, timeline (aide FMI), heatmap, statistiques, export, accès LLM (API + MCP) |
 | V3 | iPhone | Saisie de l'avant-match et des échauffements, timeline |
 

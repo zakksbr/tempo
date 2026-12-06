@@ -8,12 +8,13 @@ Application Connect IQ pour Garmin Forerunner 165, écrite en Monkey C.
 - Compteur d'arrêts (START) et temps additionnel proposé, ajustable (UP / DOWN)
 - Vibrations : 10 min avant la fin, fin du temps réglementaire, fin du temps additionnel, 10 min de mi-temps, fin d'exclusion
 - Buts (UP), cartons jaune / rouge / blanc avec numéro et motif IFAB (DOWN), second jaune
+- Remplacements depuis le menu : équipe, numéro sortant, numéro entrant
 - Exclusions temporaires (10 min, figées pendant la mi-temps), chronos de blessure
 - Timeline (BACK), annulation du dernier événement, menu (UP maintenu)
 - Activité « Football » (GPS, cardio) enregistrée dans Garmin Connect
 - Sauvegarde après chaque saisie : le match reprend si l'appli se ferme
 
-Hors V1a : prolongations, tirs au but, mode assistant, sprints, échauffement (V1b).
+Hors V1a : prolongations, tirs au but, mode assistant (chrono et remplacements uniquement), sprints, échauffement (V1b).
 
 ## Organisation
 
