@@ -47,7 +47,7 @@ watch/
 ## Lancer dans le simulateur
 
 1. Ouvrir le dossier `watch/` dans VS Code (Fichier → Ouvrir le dossier).
-2. Ouvrir `source/TempoApp.mc`, puis `Cmd + Shift + P` → **Monkey C: Run** (ou F5), appareil **fr165**.
+2. Ouvrir `source/TempoApp.mc`, puis menu **Run → Run Without Debugging** (`Ctrl + F5`), appareil **fr165**.
 3. Dans le simulateur : les boutons de la montre sont cliquables ; *Settings → Set Time / Simulation* permet d'accélérer le temps pour tester les alertes.
 
 Tests : `Cmd + Shift + P` → **Monkey C: Run Tests**.
