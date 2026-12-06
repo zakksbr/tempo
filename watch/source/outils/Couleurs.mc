@@ -11,6 +11,7 @@ module Couleurs {
     const GRIS = 0x8C8C8C;        // libellés
     const GRIS_FONCE = 0x5C5C5C;  // chrono en attente
     const TRAIT = 0x333333;       // séparateurs des champs
+    const TRAIT_CLAIR = 0x555555; // tirs au but à venir
 
     // Couleurs proposées pour les équipes, dans l'ordre des réglages.
     function liste() {
