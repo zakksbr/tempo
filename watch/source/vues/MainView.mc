@@ -56,7 +56,7 @@ class MainView extends WatchUi.View {
             var pret = app.enregistrement.gpsPret;
             droite = ["GPS", pret ? "OK" : "...", pret ? Couleurs.VERT : Couleurs.GRIS];
         } else if (match.etat == Etat.PAUSE) {
-            gauche = ["PAUSE", "MI-TEMPS", Graphics.COLOR_WHITE];
+            gauche = ["PÉRIODE", "MT", Graphics.COLOR_WHITE];
             droite = ["REPRISE", Format.chrono(match.prochainDepart() * 60), Graphics.COLOR_WHITE];
         } else {
             gauche = ["PÉRIODE", p.libelle(), Graphics.COLOR_WHITE];
@@ -73,10 +73,20 @@ class MainView extends WatchUi.View {
         dc.fillRectangle(w / 2 - 1, y1 - 66, 2, 52);
     }
 
-    // Libellé gris au-dessus, valeur en dessous.
+    // Libellé gris au-dessus, valeur en dessous. La police de la valeur
+    // rétrécit si le texte dépasse la largeur du champ (pas de chevauchement).
     function dessinerChamp(dc, x, y1, champ) {
+        var largeur = dc.getWidth() * 28 / 100;
+        var polices = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        var police = polices[polices.size() - 1];
+        for (var i = 0; i < polices.size(); i += 1) {
+            if (dc.getTextWidthInPixels(champ[1], polices[i]) <= largeur) {
+                police = polices[i];
+                break;
+            }
+        }
         Dessin.texte(dc, x, y1 - 62, Graphics.FONT_XTINY, champ[0], Couleurs.GRIS);
-        Dessin.texte(dc, x, y1 - 30, Graphics.FONT_SMALL, champ[1], champ[2]);
+        Dessin.texte(dc, x, y1 - 30, police, champ[1], champ[2]);
     }
 
     // Champ du milieu : chrono cumulé, ou chrono de pause en bleu clair.
