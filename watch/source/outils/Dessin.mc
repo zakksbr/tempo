@@ -73,13 +73,14 @@ module Dessin {
     // Ligne "■ CUB 1 - 0 MORON ■" centrée sur y.
     function ligneScore(dc, match, y, avecScore) {
         var w = dc.getWidth();
-        var policeNom = Graphics.FONT_SMALL;
-        var policeScore = Graphics.FONT_MEDIUM;
+        // polices réduites : la ligne doit tenir dans la largeur du cercle à cette hauteur
+        var policeNom = Graphics.FONT_TINY;
+        var policeScore = Graphics.FONT_SMALL;
         var n0 = match.equipes[0];
         var n1 = match.equipes[1];
         var s = avecScore ? match.score(0).toString() + " - " + match.score(1).toString() : "-";
-        var c = 16;
-        var g = 8;
+        var c = 12;
+        var g = 6;
         var w0 = dc.getTextWidthInPixels(n0, policeNom);
         var w1 = dc.getTextWidthInPixels(n1, policeNom);
         var ws = dc.getTextWidthInPixels(s, policeScore);
