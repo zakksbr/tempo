@@ -1,0 +1,29 @@
+# Pipeline de l'appli montre : à chaque push et pull request, l'appli est
+# compilée pour la Forerunner 165 et les tests unitaires (Run No Evil) sont
+# lancés dans le simulateur Connect IQ, via l'image Docker matco/connectiq-tester.
+name: Appli montre
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    name: Compilation et tests (Forerunner 165)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Compiler et lancer les tests
+        id: run_tests
+        uses: matco/action-connectiq-tester@v1
+        with:
+          path: watch
+          device: fr165
+
+      - name: Échouer si un test ne passe pas
+        if: steps.run_tests.outputs.status != 'success'
+        run: |
+          echo "Des tests ont échoué : voir l'étape précédente."
+          exit 1
