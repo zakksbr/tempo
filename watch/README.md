@@ -1,0 +1,67 @@
+# Tempo — appli montre (V1a)
+
+Application Connect IQ pour Garmin Forerunner 165, écrite en Monkey C.
+
+## Contenu de la V1a
+
+- Chrono continu sur tout le match (0 → 45+, puis 45 → 90+), arrêté manuellement depuis le menu
+- Compteur d'arrêts (START) et temps additionnel proposé, ajustable (UP / DOWN)
+- Vibrations : 10 min avant la fin, fin du temps réglementaire, fin du temps additionnel, 10 min de mi-temps, fin d'exclusion
+- Buts (UP), cartons jaune / rouge / blanc avec numéro et motif IFAB (DOWN), second jaune
+- Exclusions temporaires (10 min, figées pendant la mi-temps), chronos de blessure
+- Timeline (BACK), annulation du dernier événement, menu (UP maintenu)
+- Activité « Football » (GPS, cardio) enregistrée dans Garmin Connect
+- Sauvegarde après chaque saisie : le match reprend si l'appli se ferme
+
+Hors V1a : prolongations, tirs au but, mode assistant, sprints, échauffement (V1b).
+
+## Organisation
+
+```
+watch/
+├── manifest.xml           appli, produit fr165, permissions
+├── monkey.jungle
+├── resources/
+│   ├── strings/           textes des réglages
+│   ├── drawables/         icône
+│   └── settings/          réglages du match (équipes, couleurs, catégorie)
+└── source/
+    ├── TempoApp.mc        point d'entrée, minuteur d'une seconde
+    ├── Enregistrement.mc  activité Football, GPS, cardio
+    ├── modele/            Match, Periode, Arrets, Journal, Exclusions, Blessures…
+    ├── vues/              écran principal, listes, numéros, confirmations
+    ├── flux/              saisies (but, carton, blessure), menu, timeline
+    ├── outils/            format, couleurs, dessin, vibrations
+    └── tests/             tests unitaires
+```
+
+## Installer l'environnement
+
+1. Télécharger le **SDK Manager** sur https://developer.garmin.com/connect-iq/sdk/, l'ouvrir, se connecter avec le compte Garmin.
+2. Dans le SDK Manager : télécharger le **dernier SDK** (et l'activer), puis l'appareil **Forerunner 165** dans l'onglet *Devices*.
+3. Dans VS Code : installer l'extension **Monkey C** (éditeur Garmin), puis redémarrer VS Code.
+4. `Cmd + Shift + P` → **Monkey C: Verify Installation**.
+5. `Cmd + Shift + P` → **Monkey C: Generate a Developer Key**. La clé (`.der`) se range hors du dépôt, par exemple `~/.garmin/developer_key.der` ; le `.gitignore` bloque de toute façon les `.der`.
+
+## Lancer dans le simulateur
+
+1. Ouvrir le dossier `watch/` dans VS Code (Fichier → Ouvrir le dossier).
+2. Ouvrir `source/TempoApp.mc`, puis `Cmd + Shift + P` → **Monkey C: Run** (ou F5), appareil **fr165**.
+3. Dans le simulateur : les boutons de la montre sont cliquables ; *Settings → Set Time / Simulation* permet d'accélérer le temps pour tester les alertes.
+
+Tests : `Cmd + Shift + P` → **Monkey C: Run Tests**.
+
+## Installer sur la montre
+
+1. `Cmd + Shift + P` → **Monkey C: Build for Device**, appareil **fr165** : un fichier `Tempo.prg` est créé.
+2. Brancher la montre au Mac en USB. La Forerunner 165 se connecte en MTP : sur macOS, utiliser **OpenMTP** (gratuit) pour voir ses fichiers.
+3. Copier `Tempo.prg` dans le dossier `GARMIN/APPS` de la montre, puis débrancher.
+4. Sur la montre : l'appli apparaît dans la liste des activités et applis.
+
+## Réglages du match
+
+Avant le coup d'envoi, **UP maintenu** ouvre les réglages sur la montre : catégorie, carton blanc autorisé, couleurs des deux équipes.
+
+Les noms des équipes se règlent :
+- soit dans l'appli **Garmin Connect** de l'iPhone (*Appareil → Activités et applis → Tempo → Réglages*), mais ces réglages n'apparaissent que pour une appli installée depuis le store Connect IQ (une appli *beta* privée suffit) ;
+- soit, avec une appli installée à la main, en modifiant les valeurs par défaut dans `resources/settings/properties.xml` avant de recompiler.
