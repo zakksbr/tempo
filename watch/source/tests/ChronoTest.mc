@@ -99,6 +99,17 @@ function testAnnulerUnBlancSupprimeLExclusion(logger) {
 }
 
 (:test)
+function testRemplacementSansEffetSurLeScore(logger) {
+    var m = new Match();
+    m.demarrerPeriode(0);
+    m.ajouterRemplacement(0, 7, 14, 10 * 60);
+    Test.assertEqual(m.score(0), 0);
+    var lignes = m.journal.decrire(m.journal.dernier(), m.equipes);
+    Test.assertEqual(lignes[0], "11' CHGT 7 > 14");
+    return true;
+}
+
+(:test)
 function testScore(logger) {
     var m = new Match();
     m.demarrerPeriode(0);
