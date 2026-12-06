@@ -57,7 +57,7 @@ flowchart LR
   - `contexteStatique.uxf`, `paquets.uxf`
   - `CU-*.uxf` : un diagramme de cas d'utilisation par paquet
   - `classes.uxf`, `etats-match.uxf`, `architecture.uxf`
-- `watch/` : appli montre (V1, à venir)
+- `watch/` : appli montre en Monkey C (V1a), voir `watch/README.md`
 - `server/` : back-end Node.js (V2, à venir)
 - `web/` : appli React (V2, à venir)
 - `ios/` : appli iPhone (V3, à venir)
