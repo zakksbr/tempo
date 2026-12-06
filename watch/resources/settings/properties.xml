@@ -1,0 +1,10 @@
+<properties>
+    <property id="equipeDomicile" type="string">CUB</property>
+    <property id="equipeExterieur" type="string">MORON</property>
+    <!-- index dans Couleurs.liste() : 0 bleu, 1 rouge, 2 vert, 3 jaune, 4 orange, 5 blanc, 6 violet, 7 gris -->
+    <property id="couleurDomicile" type="number">0</property>
+    <property id="couleurExterieur" type="number">4</property>
+    <!-- 0 U15 et moins, 1 U17, 2 U19, 3 Seniors -->
+    <property id="categorie" type="number">1</property>
+    <property id="cartonBlanc" type="boolean">true</property>
+</properties>

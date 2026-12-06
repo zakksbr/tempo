@@ -1,0 +1,43 @@
+<settings>
+    <setting propertyKey="@Properties.equipeDomicile" title="@Strings.EquipeDomicile">
+        <settingConfig type="alphaNumeric" maxLength="12" />
+    </setting>
+    <setting propertyKey="@Properties.equipeExterieur" title="@Strings.EquipeExterieur">
+        <settingConfig type="alphaNumeric" maxLength="12" />
+    </setting>
+    <setting propertyKey="@Properties.couleurDomicile" title="@Strings.CouleurDomicile">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Bleu</listEntry>
+            <listEntry value="1">@Strings.Rouge</listEntry>
+            <listEntry value="2">@Strings.Vert</listEntry>
+            <listEntry value="3">@Strings.Jaune</listEntry>
+            <listEntry value="4">@Strings.Orange</listEntry>
+            <listEntry value="5">@Strings.Blanc</listEntry>
+            <listEntry value="6">@Strings.Violet</listEntry>
+            <listEntry value="7">@Strings.Gris</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.couleurExterieur" title="@Strings.CouleurExterieur">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Bleu</listEntry>
+            <listEntry value="1">@Strings.Rouge</listEntry>
+            <listEntry value="2">@Strings.Vert</listEntry>
+            <listEntry value="3">@Strings.Jaune</listEntry>
+            <listEntry value="4">@Strings.Orange</listEntry>
+            <listEntry value="5">@Strings.Blanc</listEntry>
+            <listEntry value="6">@Strings.Violet</listEntry>
+            <listEntry value="7">@Strings.Gris</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.categorie" title="@Strings.Categorie">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.U15</listEntry>
+            <listEntry value="1">@Strings.U17</listEntry>
+            <listEntry value="2">@Strings.U19</listEntry>
+            <listEntry value="3">@Strings.Seniors</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.cartonBlanc" title="@Strings.CartonBlanc">
+        <settingConfig type="boolean" />
+    </setting>
+</settings>
