@@ -38,7 +38,11 @@ module Sauvegarde {
         return {
             "etat" => m.etat, "equipes" => m.equipes, "couleurs" => m.couleurs,
             "categorie" => m.categorie, "blanc" => m.cartonBlanc,
+            "competition" => m.competition, "role" => m.role,
             "periodes" => periodes, "pause" => m.debutPause, "apause" => m.alertePause,
+            "apause15" => m.alertePause15,
+            "tab" => (m.tab == null) ? null : {"premier" => m.tab.premier, "tirs" => m.tab.tirs},
+            "sprints" => m.sprints.liste, "sprint" => m.sprints.enCours, "dist" => m.sprints.derniereDistance,
             "journal" => m.journal.liste,
             "exclusions" => m.exclusions.liste, "exclMaj" => m.exclusions.derniereMaj,
             "blessures" => m.blessures.liste, "issue" => m.issue
@@ -54,6 +58,21 @@ module Sauvegarde {
         m.cartonBlanc = d["blanc"];
         m.debutPause = d["pause"];
         m.alertePause = d["apause"];
+        // champs ajoutés en V1b : absents d'une sauvegarde V1a
+        m.competition = (d["competition"] == null) ? Categories.CHAMPIONNAT : d["competition"];
+        m.role = (d["role"] == null) ? Categories.CENTRAL : d["role"];
+        m.alertePause15 = (d["apause15"] == true);
+        var t = d["tab"];
+        if (t != null) {
+            m.tab = new TirsAuBut();
+            m.tab.premier = t["premier"];
+            m.tab.tirs = t["tirs"];
+        }
+        if (d["sprints"] != null) {
+            m.sprints.liste = d["sprints"];
+            m.sprints.enCours = d["sprint"];
+            m.sprints.derniereDistance = (d["dist"] == null) ? 0.0 : d["dist"];
+        }
         m.journal.liste = d["journal"];
         m.exclusions.liste = d["exclusions"];
         m.exclusions.derniereMaj = d["exclMaj"];

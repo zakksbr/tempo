@@ -1,16 +1,22 @@
 import Toybox.Lang;
 
-// Le match en cours : états, périodes, événements, exclusions et blessures.
+// Le match en cours : états, périodes, événements, exclusions et blessures,
+// prolongations, tirs au but et sprints (V1b).
 class Match {
 
-    var etat;          // Etat.AVANT, EN_JEU, PAUSE ou TERMINE
+    var etat;          // Etat.AVANT, EN_JEU, PAUSE, TERMINE ou TAB
     var equipes;       // noms [domicile, extérieur]
     var couleurs;      // couleurs [domicile, extérieur]
     var categorie;     // index (voir Categories)
     var cartonBlanc;   // carton blanc autorisé dans cette catégorie
-    var periodes;      // Periode[]
-    var debutPause;    // horodatage du début de la mi-temps
+    var competition;   // Categories.CHAMPIONNAT, COUPE_PROL ou COUPE_TAB
+    var role;          // Categories.CENTRAL ou ASSISTANT
+    var periodes;      // Periode[] : 2 mi-temps, puis 2 prolongations éventuelles
+    var debutPause;    // horodatage du début de la pause
     var alertePause;   // vibration des 10 min de pause déjà déclenchée
+    var alertePause15; // alerte des 15 min de pause entre les prolongations
+    var tab;           // TirsAuBut, null hors séance
+    var sprints;       // Sprints
     var journal;       // Journal
     var exclusions;    // Exclusions
     var blessures;     // Blessures
@@ -24,9 +30,14 @@ class Match {
         couleurs = [Couleurs.equipe(0), Couleurs.equipe(4)];
         categorie = 1;
         cartonBlanc = true;
+        competition = Categories.CHAMPIONNAT;
+        role = Categories.CENTRAL;
         periodes = [];
         debutPause = null;
         alertePause = false;
+        alertePause15 = false;
+        tab = null;
+        sprints = new Sprints();
         journal = new Journal();
         exclusions = new Exclusions();
         blessures = new Blessures();
@@ -40,44 +51,101 @@ class Match {
         return (periodes.size() == 0) ? null : periodes[periodes.size() - 1];
     }
 
-    // Minute de départ de la prochaine période (0, puis 40 ou 45).
-    function prochainDepart() {
-        return periodes.size() * Categories.dureePeriode(categorie);
+    function assistant() {
+        return role == Categories.ASSISTANT;
     }
 
-    // Coup d'envoi d'une période (START avant le match ou à la mi-temps).
+    // Durée de la prochaine période, en minutes : 40 ou 45, puis 15 en prolongation.
+    function prochaineDuree() {
+        return (periodes.size() < 2) ? Categories.dureePeriode(categorie) : Categories.DUREE_PROLONGATION;
+    }
+
+    // Minute de départ de la prochaine période : 0, 45, puis 90 et 105 (80 et 95 en U15).
+    function prochainDepart() {
+        var n = periodes.size();
+        var d = Categories.dureePeriode(categorie);
+        if (n <= 2) {
+            return n * d;
+        }
+        return 2 * d + (n - 2) * Categories.DUREE_PROLONGATION;
+    }
+
+    // Coup d'envoi d'une période (START avant le match ou après une pause).
     function demarrerPeriode(maintenant) {
-        var duree = Categories.dureePeriode(categorie);
-        var p = new Periode(periodes.size(), prochainDepart(), duree);
+        var p = new Periode(periodes.size(), prochainDepart(), prochaineDuree());
         p.demarrer(maintenant);
         periodes.add(p);
         etat = Etat.EN_JEU;
         alertePause = false;
-        // les exclusions figées pendant la mi-temps repartent d'ici
+        alertePause15 = false;
+        // les exclusions figées pendant la pause repartent d'ici
         exclusions.derniereMaj = maintenant;
     }
 
-    // Fin de période, depuis le menu. V1 : deux mi-temps, sans prolongations.
+    // Pause en cours : 1 = mi-temps, 2 = avant les prolongations, 3 = entre les prolongations.
+    function typePause() {
+        return periodes.size();
+    }
+
+    // État qui suit la période en cours, d'après la compétition et le score.
+    // En assistant, le score n'est pas saisi : pas de tirs au but, et les
+    // prolongations sont confirmées à part (voir MenuPrincipal).
+    function etatSuivant() {
+        var n = periodes.size();
+        if (n == 1 || n == 3) {
+            return Etat.PAUSE;
+        }
+        var egalite = score(0) == score(1);
+        if (n == 2) {
+            if (competition == Categories.COUPE_PROL && (egalite || assistant())) {
+                return Etat.PAUSE;
+            }
+            if (competition == Categories.COUPE_TAB && egalite && !assistant()) {
+                return Etat.TAB;
+            }
+            return Etat.TERMINE;
+        }
+        return (egalite && !assistant()) ? Etat.TAB : Etat.TERMINE;
+    }
+
+    // Fin de période, depuis le menu.
     function terminerPeriode(maintenant) {
+        terminerPeriodeVers(maintenant, etatSuivant());
+    }
+
+    function terminerPeriodeVers(maintenant, suivant) {
         exclusions.mettreAJour(maintenant, true);
         periode().terminer(maintenant);
-        if (periodes.size() >= 2) {
-            etat = Etat.TERMINE;
-        } else {
-            etat = Etat.PAUSE;
+        sprints.cloturer(maintenant);
+        etat = suivant;
+        if (etat == Etat.PAUSE) {
             debutPause = maintenant;
+            alertePause = false;
+            alertePause15 = false;
+        } else if (etat == Etat.TAB) {
+            tab = new TirsAuBut();
         }
     }
 
-    // Secondes écoulées depuis le début de la mi-temps.
+    // Fin de la séance de tirs au but : résultat gardé dans le journal.
+    function terminerTAB(maintenant) {
+        journal.ajouter({"type" => "tab", "s0" => tab.score(0), "s1" => tab.score(1),
+            "min" => "TAB", "ts" => maintenant});
+        etat = Etat.TERMINE;
+    }
+
+    // Secondes écoulées depuis le début de la pause.
     function dureePause(maintenant) {
         return (debutPause == null) ? 0 : maintenant - debutPause;
     }
 
-    // Minute de jeu au format feuille de match, "MT" pendant la mi-temps.
+    // Minute de jeu au format feuille de match, "MT" pendant une pause.
     function minuteTexte(maintenant) {
         if (etat == Etat.PAUSE) {
-            return "MT";
+            return (typePause() == 2) ? "AP" : "MT";
+        }
+        if (etat == Etat.TAB) {
+            return "TAB";
         }
         var p = periode();
         return (p == null) ? "0" : p.minuteTexte(maintenant);
@@ -117,6 +185,17 @@ class Match {
         journal.ajouter({"type" => "blessure", "eq" => b["eq"], "num" => b["num"],
             "min" => b["min"], "ts" => b["debut"], "duree" => b["duree"]});
         return b;
+    }
+
+    // Dernier remplacement saisi (écran principal du mode assistant), ou null.
+    function dernierRemplacement() {
+        var l = journal.liste;
+        for (var i = l.size() - 1; i >= 0; i -= 1) {
+            if (l[i]["type"].equals("remplacement")) {
+                return l[i];
+            }
+        }
+        return null;
     }
 
     // Supprime le dernier événement ; un carton blanc annulé supprime son exclusion.

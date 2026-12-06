@@ -1,3 +1,4 @@
+import Toybox.Activity;
 import Toybox.Application;
 import Toybox.Lang;
 import Toybox.Time;
@@ -42,9 +43,21 @@ class TempoApp extends Application.AppBase {
         return [new MainView(), new MainDelegate()];
     }
 
-    // Alertes, exclusions et rafraîchissement de l'écran.
+    // Alertes, exclusions, sprints et rafraîchissement de l'écran.
     function chaqueSeconde() {
-        if (Alertes.verifier(match, Time.now().value())) {
+        var maintenant = Time.now().value();
+        var change = Alertes.verifier(match, maintenant);
+        if (match.etat == Etat.EN_JEU) {
+            var avant = match.sprints.nombre();
+            var info = Activity.getActivityInfo();
+            if (info != null) {
+                match.sprints.mettreAJour(info.currentSpeed, info.elapsedDistance, maintenant);
+            }
+            if (match.sprints.nombre() != avant) {
+                change = true;
+            }
+        }
+        if (change) {
             sauvegarder();
         }
         WatchUi.requestUpdate();
@@ -63,6 +76,8 @@ class TempoApp extends Application.AppBase {
         ];
         m.categorie = lireReglage("categorie", 1);
         m.cartonBlanc = lireReglage("cartonBlanc", true);
+        m.competition = lireReglage("competition", Categories.CHAMPIONNAT);
+        m.role = lireReglage("role", Categories.CENTRAL);
         return m;
     }
 
@@ -88,7 +103,7 @@ class TempoApp extends Application.AppBase {
     }
 
     function enregistrerActivite() {
-        enregistrement.enregistrer();
+        enregistrement.enregistrer(match.sprints.nombre());
         match.issue = "enregistree";
         sauvegarder();
         WatchUi.requestUpdate();
