@@ -7,4 +7,8 @@
     <!-- 0 U15 et moins, 1 U17, 2 U19, 3 Seniors -->
     <property id="categorie" type="number">1</property>
     <property id="cartonBlanc" type="boolean">true</property>
+    <!-- V1b. 0 championnat, 1 coupe avec prolongations, 2 coupe avec tirs au but directs -->
+    <property id="competition" type="number">0</property>
+    <!-- V1b. 0 central, 1 assistant -->
+    <property id="role" type="number">0</property>
 </properties>

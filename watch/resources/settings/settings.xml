@@ -40,4 +40,17 @@
     <setting propertyKey="@Properties.cartonBlanc" title="@Strings.CartonBlanc">
         <settingConfig type="boolean" />
     </setting>
+    <setting propertyKey="@Properties.competition" title="@Strings.Competition">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Championnat</listEntry>
+            <listEntry value="1">@Strings.CoupeProl</listEntry>
+            <listEntry value="2">@Strings.CoupeTab</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.role" title="@Strings.Role">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Central</listEntry>
+            <listEntry value="1">@Strings.Assistant</listEntry>
+        </settingConfig>
+    </setting>
 </settings>
