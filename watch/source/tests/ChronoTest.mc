@@ -144,3 +144,124 @@ function testBlessureAlerteUneSeuleFoisAUneMinute(logger) {
     Test.assertEqual(b.liste.size(), 1);
     return true;
 }
+
+// ---- V1b : prolongations, tirs au but, sprints ----
+
+(:test)
+function testCoupeProlongationsPuisTirsAuBut(logger) {
+    var m = new Match();
+    m.competition = Categories.COUPE_PROL;
+    m.demarrerPeriode(0);
+    m.terminerPeriode(2700);
+    Test.assertEqual(m.etat, Etat.PAUSE);
+    m.demarrerPeriode(3600);
+    m.terminerPeriode(6300);
+    Test.assertEqual(m.etat, Etat.PAUSE);
+    Test.assertEqual(m.typePause(), 2);
+    Test.assertEqual(m.prochainDepart(), 90);
+    m.demarrerPeriode(6600);
+    Test.assertEqual(m.periode().duree, 15);
+    Test.assertEqual(Format.chrono(m.periode().chrono(6600)), "90:00");
+    Test.assertEqual(m.periode().libelle(), "1re PROL.");
+    m.terminerPeriode(7500);
+    Test.assertEqual(m.typePause(), 3);
+    Test.assertEqual(m.prochainDepart(), 105);
+    m.demarrerPeriode(7800);
+    Test.assertEqual(m.periode().minuteTexte(7800 + 16 * 60), "120+2");
+    m.terminerPeriode(8700);
+    Test.assertEqual(m.etat, Etat.TAB);
+    Test.assert(m.tab != null);
+    return true;
+}
+
+(:test)
+function testCoupeSansEgaliteFinDuMatch(logger) {
+    var m = new Match();
+    m.competition = Categories.COUPE_TAB;
+    m.demarrerPeriode(0);
+    m.terminerPeriode(2700);
+    m.demarrerPeriode(3600);
+    m.ajouterBut(1, 9, 4000);
+    m.terminerPeriode(6300);
+    Test.assertEqual(m.etat, Etat.TERMINE);
+    return true;
+}
+
+(:test)
+function testChampionnatEgaliteFinDuMatch(logger) {
+    var m = new Match();
+    m.demarrerPeriode(0);
+    m.terminerPeriode(2700);
+    m.demarrerPeriode(3600);
+    m.terminerPeriode(6300);
+    Test.assertEqual(m.etat, Etat.TERMINE);
+    return true;
+}
+
+(:test)
+function testTirsAuButVainqueurAvantLaFinDeLaSerie(logger) {
+    var t = new TirsAuBut();
+    t.premier = 0;
+    t.tirer(true);  t.tirer(false);
+    t.tirer(true);  t.tirer(false);
+    t.tirer(true);
+    Test.assertEqual(t.equipeAuTir(), 1);
+    Test.assert(t.vainqueur() == null);
+    t.tirer(false);
+    Test.assertEqual(t.vainqueur(), 0);
+    Test.assertEqual(t.score(0), 3);
+    return true;
+}
+
+(:test)
+function testTirsAuButMortSubite(logger) {
+    var t = new TirsAuBut();
+    t.premier = 1;
+    for (var i = 0; i < 10; i += 1) {
+        t.tirer(true);
+    }
+    Test.assert(t.vainqueur() == null);
+    t.tirer(true);
+    Test.assert(t.vainqueur() == null);
+    t.tirer(false);
+    Test.assertEqual(t.vainqueur(), 1);
+    t.annulerDernier();
+    Test.assert(t.vainqueur() == null);
+    return true;
+}
+
+(:test)
+function testSprintAuDessusDe18KmH(logger) {
+    var s = new Sprints();
+    s.mettreAJour(6.0, 100.0, 10);
+    s.mettreAJour(6.5, 106.0, 11);
+    s.mettreAJour(3.0, 112.0, 12);
+    Test.assertEqual(s.nombre(), 1);
+    Test.assertEqual(s.liste[0]["duree"], 2);
+    Test.assertEqual(s.liste[0]["dist"], 12);
+    Test.assertEqual(s.liste[0]["vmax"], 23);
+    // trop court : ignoré
+    s.mettreAJour(5.5, 120.0, 20);
+    s.mettreAJour(2.0, 121.0, 20);
+    Test.assertEqual(s.nombre(), 1);
+    return true;
+}
+
+(:test)
+function testSauvegardeTirsAuButEtReglages(logger) {
+    var m = new Match();
+    m.competition = Categories.COUPE_TAB;
+    m.role = Categories.CENTRAL;
+    m.demarrerPeriode(0);
+    m.terminerPeriode(2700);
+    m.demarrerPeriode(3600);
+    m.terminerPeriode(6300);
+    m.tab.premier = 0;
+    m.tab.tirer(true);
+    var copie = Sauvegarde.depuisDict(Sauvegarde.versDict(m));
+    Test.assertEqual(copie.etat, Etat.TAB);
+    Test.assertEqual(copie.competition, Categories.COUPE_TAB);
+    Test.assertEqual(copie.tab.score(0), 1);
+    Test.assertEqual(copie.tab.equipeAuTir(), 1);
+    return true;
+}
