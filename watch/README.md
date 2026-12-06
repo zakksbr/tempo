@@ -1,4 +1,4 @@
-# Tempo — appli montre (V1a)
+# Tempo — appli montre (V1a, V1b)
 
 Application Connect IQ pour Garmin Forerunner 165, écrite en Monkey C.
 
@@ -15,7 +15,15 @@ Application Connect IQ pour Garmin Forerunner 165, écrite en Monkey C.
 - Activité « Football » (GPS, cardio) enregistrée dans Garmin Connect
 - Sauvegarde après chaque saisie : le match reprend si l'appli se ferme
 
-Hors V1a : prolongations, tirs au but, mode assistant (chrono et remplacements uniquement), sprints, échauffement (V1b).
+## Contenu de la V1b
+
+- Type de match réglé avant le coup d'envoi : championnat, coupe avec prolongations, coupe avec tirs au but directs
+- Prolongations (2 × 15 min, chrono à partir de 90:00) si égalité à la fin de la 2e période ; pause avant les prolongations, pause entre les deux (vibration à 10 min, alerte à 15 min, la pause continue)
+- Tirs au but : équipe qui commence, un appui par tir (UP marqué, DOWN raté), alternance automatique, mort subite, fin proposée dès que la séance est décidée, annulation du dernier tir depuis le menu
+- Mode assistant : chrono et remplacements uniquement (UP : remplacement), sans compteur d'arrêts, buts ni cartons
+- Sprints au-dessus de 18 km/h : comptés pendant le match, total sur l'écran de fin et dans l'activité
+
+L'échauffement sur la montre passe en V2 : le programme viendra du serveur.
 
 ## Organisation
 
@@ -62,7 +70,7 @@ Tests : `Cmd + Shift + P` → **Monkey C: Run Tests**.
 
 ## Réglages du match
 
-Avant le coup d'envoi, **UP maintenu** ouvre les réglages sur la montre : catégorie, carton blanc autorisé, couleurs des deux équipes.
+Avant le coup d'envoi, **UP maintenu** ouvre les réglages sur la montre : rôle (central ou assistant), compétition, catégorie, carton blanc autorisé, couleurs des deux équipes.
 
 Les noms des équipes se règlent :
 - soit dans l'appli **Garmin Connect** de l'iPhone (*Appareil → Activités et applis → Tempo → Réglages*), mais ces réglages n'apparaissent que pour une appli installée depuis le store Connect IQ (une appli *beta* privée suffit) ;
