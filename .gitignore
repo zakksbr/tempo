@@ -58,3 +58,6 @@ ios/build/
 *.log
 *.tmp
 *.bak
+
+# Sorties de compilation à la racine (Build for Device)
+/bin/
