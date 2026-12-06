@@ -1,6 +1,10 @@
 # Pipeline de l'appli montre : à chaque push et pull request, l'appli est
 # compilée pour la Forerunner 165 et les tests unitaires (Run No Evil) sont
-# lancés dans le simulateur Connect IQ, via l'image Docker matco/connectiq-tester.
+# lancés dans le simulateur Connect IQ, avec l'image Docker matco/connectiq-tester.
+#
+# Le script de l'image compile en vérification de types stricte (-l 3).
+# Le projet est compilé sans vérification de types (comme dans VS Code),
+# donc le script est lancé avec -l 0.
 name: Appli montre
 
 on:
@@ -16,14 +20,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Compiler et lancer les tests
-        id: run_tests
-        uses: matco/action-connectiq-tester@v1
-        with:
-          path: watch
-          device: fr165
-
-      - name: Échouer si un test ne passe pas
-        if: steps.run_tests.outputs.status != 'success'
         run: |
-          echo "Des tests ont échoué : voir l'étape précédente."
-          exit 1
+          docker run --rm -v "$PWD/watch:/app" -w /app --entrypoint /bin/bash \
+            ghcr.io/matco/connectiq-tester:latest -c '
+              sed "s/-l 3/-l 0/" /connectiq/bin/tester.sh > /tmp/tester.sh
+              bash /tmp/tester.sh fr165
+            '
