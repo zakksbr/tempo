@@ -1,19 +1,23 @@
 import Toybox.Activity;
 import Toybox.ActivityRecording;
+import Toybox.FitContributor;
 import Toybox.Lang;
 import Toybox.Position;
 import Toybox.Sensor;
 
 // Enregistrement de l'activité « Football » (fichier FIT) : GPS, cardio,
 // vitesse et distance, synchronisée ensuite dans Garmin Connect.
+// V1b : nombre de sprints ajouté au résumé de l'activité.
 class Enregistrement {
 
     var session;
     var gpsPret;
+    var champSprints;
 
     function initialize() {
         session = null;
         gpsPret = false;
+        champSprints = null;
     }
 
     // Allume le GPS et le cardio dès l'ouverture de l'appli,
@@ -41,6 +45,10 @@ class Enregistrement {
             :sport => Activity.SPORT_SOCCER,
             :subSport => Activity.SUB_SPORT_GENERIC
         });
+        if (Toybox has :FitContributor) {
+            champSprints = session.createField("sprints", 0, FitContributor.DATA_TYPE_UINT16,
+                {:mesgType => FitContributor.MESG_TYPE_SESSION, :units => "sprints"});
+        }
         session.start();
     }
 
@@ -51,11 +59,15 @@ class Enregistrement {
         }
     }
 
-    function enregistrer() {
+    function enregistrer(nombreSprints) {
         if (session != null) {
+            if (champSprints != null) {
+                champSprints.setData(nombreSprints);
+            }
             session.stop();
             session.save();
             session = null;
+            champSprints = null;
         }
     }
 
@@ -64,6 +76,7 @@ class Enregistrement {
             session.stop();
             session.discard();
             session = null;
+            champSprints = null;
         }
     }
 }

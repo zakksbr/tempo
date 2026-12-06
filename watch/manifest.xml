@@ -8,6 +8,8 @@
         <iq:permissions>
             <!-- enregistrement de l'activité Football (fichier FIT) -->
             <iq:uses-permission id="Fit"/>
+            <!-- champ « sprints » ajouté à l'activité (V1b) -->
+            <iq:uses-permission id="FitContributor"/>
             <!-- GPS -->
             <iq:uses-permission id="Positioning"/>
             <!-- cardio -->
