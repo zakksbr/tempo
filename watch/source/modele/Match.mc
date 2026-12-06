@@ -101,6 +101,12 @@ class Match {
         }
     }
 
+    // Remplacement (arbitre central comme assistant) : numéro sortant, numéro entrant.
+    function ajouterRemplacement(equipe, sortant, entrant, maintenant) {
+        journal.ajouter({"type" => "remplacement", "eq" => equipe, "num" => sortant, "entrant" => entrant,
+            "min" => minuteTexte(maintenant), "ts" => maintenant});
+    }
+
     function demarrerBlessure(equipe, numero, maintenant) {
         blessures.demarrer(equipe, numero, minuteTexte(maintenant), maintenant);
     }

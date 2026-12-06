@@ -4,6 +4,7 @@ import Toybox.Lang;
 // Chaque événement est un dictionnaire, pour être sauvegardé tel quel :
 //   but      {"type"=>"but", "eq", "num", "min", "ts"}
 //   carton   {"type"=>"carton", "eq", "num", "min", "ts", "c"=>"J"|"R"|"B", "motif"}
+//   remplacement {"type"=>"remplacement", "eq", "num" (sortant), "entrant", "min", "ts"}
 //   blessure {"type"=>"blessure", "eq", "num", "min", "ts", "duree"}
 class Journal {
 
@@ -67,6 +68,9 @@ class Journal {
                 couleur = "BLANC";
             }
             return [min + " " + couleur + " " + num, nom + " · " + e["motif"] + " " + Motifs.libelle(e["motif"])];
+        }
+        if (e["type"].equals("remplacement")) {
+            return [min + " CHGT " + num + " > " + e["entrant"].toString(), nom];
         }
         return [min + " BLESSURE " + num, nom + " · " + Format.court(e["duree"])];
     }
