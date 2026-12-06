@@ -1,5 +1,7 @@
 # Tempo
 
+[![Appli montre](https://github.com/zakksbr/tempo/actions/workflows/watch.yml/badge.svg)](https://github.com/zakksbr/tempo/actions/workflows/watch.yml)
+
 Tempo est une application d'arbitrage football pour montre **Garmin** : chrono continu
 sur tout le match, compteur d'arrêts pour le temps additionnel, buts et cartons
 (numéro + motif IFAB), exclusions temporaires, et enregistrement des données
@@ -67,6 +69,10 @@ flowchart LR
 Le cahier des charges et le détail des diagrammes UML (événements, scénarios,
 classes, associations) sont sur Notion, dans la page
 « Tempo — appli d'arbitrage Garmin ».
+
+## Intégration continue
+
+À chaque push et pull request, GitHub Actions compile l'appli montre pour la Forerunner 165 et lance ses tests unitaires dans le simulateur Connect IQ (`.github/workflows/watch.yml`). Le badge en haut de cette page indique le résultat du dernier passage.
 
 ## Confidentialité
 
