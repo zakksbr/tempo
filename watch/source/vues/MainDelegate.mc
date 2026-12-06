@@ -8,36 +8,70 @@ import Toybox.WatchUi;
 //   DOWN        carton         (temps additionnel proposé : −1 min)
 //   BACK        timeline
 //   UP maintenu menu (avant le coup d'envoi : réglages du match)
-// L'écran tactile est ignoré pour éviter les fausses saisies sous la pluie.
+// L'écran tactile est ignoré pour éviter les fausses saisies sous la pluie :
+// START n'est pris en compte que sur le vrai bouton (onKey), jamais sur un
+// toucher de l'écran (que la montre transforme aussi en onSelect).
 class MainDelegate extends WatchUi.BehaviorDelegate {
 
     function initialize() {
         BehaviorDelegate.initialize();
     }
 
+    // Vrai bouton START uniquement.
+    function onKey(evenement) {
+        if (evenement.getKey() == WatchUi.KEY_ENTER) {
+            start();
+            return true;
+        }
+        return false;
+    }
+
+    // onSelect sans onKey : toucher de l'écran, ignoré.
     function onSelect() {
+        return true;
+    }
+
+    function start() {
         var app = getApp();
         var match = app.match;
         var maintenant = Time.now().value();
-        if (match.etat == Etat.AVANT || match.etat == Etat.PAUSE) {
-            match.demarrerPeriode(maintenant);
-            app.enregistrement.demarrer();
-            Alertes.courte();
+        if (match.etat == Etat.AVANT) {
+            lancerPeriode();
+            return;
+        } else if (match.etat == Etat.PAUSE) {
+            // Fin de la mi-temps : uniquement après validation.
+            Confirmer.demander("Lancer la\n2e période ?", "Mi-temps " + Format.court(match.dureePause(maintenant)),
+                method(:surReprise), false);
+            return;
         } else if (match.etat == Etat.EN_JEU) {
             var p = match.periode();
             if (p.taEnAttente()) {
                 p.taAnnonce = p.taPropose;
-                Alertes.courte();
             } else {
                 p.arrets.basculer(maintenant);
-                Alertes.courte();
             }
+            Alertes.courte();
         } else if (match.etat == Etat.TERMINE && match.issue == null) {
             app.enregistrerActivite();
         }
         app.sauvegarder();
         WatchUi.requestUpdate();
-        return true;
+    }
+
+    function surReprise(oui) {
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        if (oui) {
+            lancerPeriode();
+        }
+    }
+
+    function lancerPeriode() {
+        var app = getApp();
+        app.match.demarrerPeriode(Time.now().value());
+        app.enregistrement.demarrer();
+        Alertes.courte();
+        app.sauvegarder();
+        WatchUi.requestUpdate();
     }
 
     function onPreviousPage() {
@@ -105,6 +139,14 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onSwipe(evenement) {
+        return true;
+    }
+
+    function onHold(evenement) {
+        return true;
+    }
+
+    function onRelease(evenement) {
         return true;
     }
 }

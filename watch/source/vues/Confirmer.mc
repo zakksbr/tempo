@@ -39,8 +39,16 @@ class ConfirmerDelegate extends WatchUi.BehaviorDelegate {
         rappel = methode;
     }
 
+    // Vrai bouton START uniquement : un toucher de l'écran ne valide rien.
+    function onKey(evenement) {
+        if (evenement.getKey() == WatchUi.KEY_ENTER) {
+            rappel.invoke(true);
+            return true;
+        }
+        return false;
+    }
+
     function onSelect() {
-        rappel.invoke(true);
         return true;
     }
 
@@ -55,6 +63,14 @@ class ConfirmerDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onSwipe(evenement) {
+        return true;
+    }
+
+    function onHold(evenement) {
+        return true;
+    }
+
+    function onRelease(evenement) {
         return true;
     }
 }
