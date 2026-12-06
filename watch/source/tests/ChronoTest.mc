@@ -133,3 +133,14 @@ function testSauvegardeAllerRetour(logger) {
     Test.assertEqual(copie.periode().arrets.total(90), 60);
     return true;
 }
+
+(:test)
+function testBlessureAlerteUneSeuleFoisAUneMinute(logger) {
+    var b = new Blessures();
+    b.demarrer(0, 7, "12'", 1000);
+    Test.assertEqual(b.aUneMinute(1059).size(), 0);
+    Test.assertEqual(b.aUneMinute(1060).size(), 1);
+    Test.assertEqual(b.aUneMinute(1090).size(), 0);
+    Test.assertEqual(b.liste.size(), 1);
+    return true;
+}

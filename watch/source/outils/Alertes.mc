@@ -15,7 +15,7 @@ module Alertes {
         vibrer([new Attention.VibeProfile(100, 200)]);
     }
 
-    // 10 min avant la fin d'une période, 10 min de pause.
+    // 10 min avant la fin d'une période, 10 min de pause, 1 min de blessure.
     function longue() {
         vibrer([new Attention.VibeProfile(100, 1000)]);
     }
@@ -76,6 +76,12 @@ module Alertes {
             double();
             match.definirMessage("Fin d'exclusion : " + finies[i]["num"].toString() + " "
                 + match.equipes[finies[i]["eq"]], maintenant);
+            change = true;
+        }
+        var blessures = match.blessures.aUneMinute(maintenant);
+        for (var j = 0; j < blessures.size(); j += 1) {
+            longue();
+            match.definirMessage("Blessure " + blessures[j]["num"].toString() + " : 1 min", maintenant);
             change = true;
         }
         return change;
