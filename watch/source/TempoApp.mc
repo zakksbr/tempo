@@ -1,0 +1,107 @@
+import Toybox.Application;
+import Toybox.Lang;
+import Toybox.Time;
+import Toybox.Timer;
+import Toybox.WatchUi;
+
+// Point d'entrée de l'appli Tempo.
+class TempoApp extends Application.AppBase {
+
+    var match;
+    var enregistrement;
+    var minuteur;
+
+    function initialize() {
+        AppBase.initialize();
+    }
+
+    function onStart(etat) {
+        match = Sauvegarde.charger();
+        if (match == null || match.issue != null) {
+            match = nouveauMatch();
+        }
+        enregistrement = new Enregistrement();
+        enregistrement.activerCapteurs();
+        // reprise après une fermeture en plein match : une nouvelle activité démarre
+        if (match.etat == Etat.EN_JEU || match.etat == Etat.PAUSE) {
+            enregistrement.demarrer();
+        }
+        minuteur = new Timer.Timer();
+        minuteur.start(method(:chaqueSeconde), 1000, true);
+    }
+
+    function onStop(etat) {
+        if (minuteur != null) {
+            minuteur.stop();
+        }
+        sauvegarder();
+        enregistrement.couperCapteurs();
+    }
+
+    function getInitialView() {
+        return [new MainView(), new MainDelegate()];
+    }
+
+    // Alertes, exclusions et rafraîchissement de l'écran.
+    function chaqueSeconde() {
+        if (Alertes.verifier(match, Time.now().value())) {
+            sauvegarder();
+        }
+        WatchUi.requestUpdate();
+    }
+
+    // Nouveau match à partir des réglages saisis dans l'appli Garmin Connect.
+    function nouveauMatch() {
+        var m = new Match();
+        m.equipes = [
+            lireReglage("equipeDomicile", "DOMICILE").toUpper(),
+            lireReglage("equipeExterieur", "EXTÉRIEUR").toUpper()
+        ];
+        m.couleurs = [
+            Couleurs.equipe(lireReglage("couleurDomicile", 0)),
+            Couleurs.equipe(lireReglage("couleurExterieur", 4))
+        ];
+        m.categorie = lireReglage("categorie", 1);
+        m.cartonBlanc = lireReglage("cartonBlanc", true);
+        return m;
+    }
+
+    function lireReglage(cle, defaut) {
+        var valeur = Application.Properties.getValue(cle);
+        return (valeur == null) ? defaut : valeur;
+    }
+
+    // Réglages modifiés depuis le téléphone : pris en compte avant le coup d'envoi.
+    function onSettingsChanged() {
+        if (match.etat == Etat.AVANT) {
+            match = nouveauMatch();
+            WatchUi.requestUpdate();
+        }
+    }
+
+    function sauvegarder() {
+        if (match.issue != null) {
+            Sauvegarde.effacer();
+        } else {
+            Sauvegarde.enregistrer(match);
+        }
+    }
+
+    function enregistrerActivite() {
+        enregistrement.enregistrer();
+        match.issue = "enregistree";
+        sauvegarder();
+        WatchUi.requestUpdate();
+    }
+
+    function supprimerActivite() {
+        enregistrement.supprimer();
+        match.issue = "supprimee";
+        sauvegarder();
+        WatchUi.requestUpdate();
+    }
+}
+
+function getApp() as TempoApp {
+    return Application.getApp() as TempoApp;
+}
