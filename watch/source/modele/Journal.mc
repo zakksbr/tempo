@@ -6,6 +6,7 @@ import Toybox.Lang;
 //   carton   {"type"=>"carton", "eq", "num", "min", "ts", "c"=>"J"|"R"|"B", "motif"}
 //   remplacement {"type"=>"remplacement", "eq", "num" (sortant), "entrant", "min", "ts"}
 //   blessure {"type"=>"blessure", "eq", "num", "min", "ts", "duree"}
+//   tab      {"type"=>"tab", "s0", "s1", "min"=>"TAB", "ts"}  (résultat des tirs au but)
 class Journal {
 
     var liste;
@@ -41,6 +42,17 @@ class Journal {
         return n;
     }
 
+    // Nombre d'événements d'un type ("remplacement"…).
+    function nombre(type) {
+        var n = 0;
+        for (var i = 0; i < liste.size(); i += 1) {
+            if (liste[i]["type"].equals(type)) {
+                n += 1;
+            }
+        }
+        return n;
+    }
+
     // Minute du jaune déjà reçu par ce joueur, ou null.
     function minuteJaune(equipe, numero) {
         for (var i = 0; i < liste.size(); i += 1) {
@@ -54,6 +66,10 @@ class Journal {
 
     // Deux lignes pour la timeline : [libellé, détail].
     function decrire(e, equipes) {
+        if (e["type"].equals("tab")) {
+            var gagnant = (e["s0"] > e["s1"]) ? equipes[0] : equipes[1];
+            return ["T.A.B. " + e["s0"].toString() + "-" + e["s1"].toString(), gagnant + " gagne"];
+        }
         var nom = equipes[e["eq"]];
         var min = e["min"] + "'";
         var num = e["num"].toString();
