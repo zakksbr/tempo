@@ -4,8 +4,8 @@ import Toybox.Lang;
 // Le chrono affiché ne s'arrête jamais : seul le compteur d'arrêts se met en pause.
 class Periode {
 
-    var type;          // 0 = 1re mi-temps, 1 = 2e mi-temps
-    var minuteDepart;  // 0 en 1re mi-temps, 40 ou 45 en 2e
+    var type;          // 0 = 1re mi-temps, 1 = 2e mi-temps, 2 et 3 = prolongations
+    var minuteDepart;  // 0 en 1re mi-temps, 40 ou 45 en 2e, 90 et 105 en prolongation
     var duree;         // durée réglementaire, en minutes
     var debut;         // horodatage du coup d'envoi
     var fin;           // horodatage de la fin, null tant que la période dure
@@ -81,11 +81,26 @@ class Periode {
         return (c / 60 + 1).toString();
     }
 
+    // Prolongation (pas d'alerte 10 min avant la fin).
+    function prolongation() {
+        return type >= 2;
+    }
+
     function libelle() {
-        return (type == 0) ? "1re MT" : "2e MT";
+        return Periode.libelleCourt(type);
     }
 
     function libelleLong() {
-        return (type == 0) ? "1re mi-temps" : "2e mi-temps";
+        return Periode.libelleType(type);
+    }
+
+    static function libelleCourt(t) {
+        var l = ["1re MT", "2e MT", "1re PROL.", "2e PROL."];
+        return l[(t < 0 || t > 3) ? 0 : t];
+    }
+
+    static function libelleType(t) {
+        var l = ["1re mi-temps", "2e mi-temps", "1re prolongation", "2e prolongation"];
+        return l[(t < 0 || t > 3) ? 0 : t];
     }
 }

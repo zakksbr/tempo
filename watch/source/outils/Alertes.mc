@@ -47,14 +47,18 @@ module Alertes {
         if (match.etat == Etat.EN_JEU) {
             var p = match.periode();
             var c = p.chrono(maintenant);
-            if (!p.alerte10 && c >= p.finReglementaire() - 600) {
+            // pas d'alerte 10 min avant la fin d'une prolongation (15 min)
+            if (!p.alerte10 && !p.prolongation() && c >= p.finReglementaire() - 600) {
                 p.alerte10 = true;
                 longue();
                 change = true;
             }
             if (!p.alerteReg && c >= p.finReglementaire()) {
                 p.alerteReg = true;
-                p.taPropose = p.arrets.tempsAdditionnel(maintenant);
+                // en assistant, pas de compteur d'arrêts ni de temps additionnel à proposer
+                if (!match.assistant()) {
+                    p.taPropose = p.arrets.tempsAdditionnel(maintenant);
+                }
                 double();
                 change = true;
             }
@@ -65,9 +69,19 @@ module Alertes {
                 change = true;
             }
         } else if (match.etat == Etat.PAUSE) {
-            if (!match.alertePause && match.dureePause(maintenant) >= 600) {
+            // mi-temps et pause entre les prolongations : vibration à 10 min ;
+            // pas d'alerte avant les prolongations
+            var pause = match.typePause();
+            var duree = match.dureePause(maintenant);
+            if (pause != 2 && !match.alertePause && duree >= 600) {
                 match.alertePause = true;
                 longue();
+                change = true;
+            }
+            // entre les prolongations : alerte à 15 min, la pause continue
+            if (pause == 3 && !match.alertePause15 && duree >= 900) {
+                match.alertePause15 = true;
+                double();
                 change = true;
             }
         }
