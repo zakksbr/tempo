@@ -11,25 +11,28 @@ import Toybox.WatchUi;
 // Mode assistant (maquette 09) : START coup d'envoi, UP remplacement, DOWN rien.
 // Tirs au but (maquette 08) : UP marqué, DOWN raté.
 // L'écran tactile est ignoré pour éviter les fausses saisies sous la pluie :
-// START n'est pris en compte que sur le vrai bouton (onKey), jamais sur un
-// toucher de l'écran (que la montre transforme aussi en onSelect).
+// START n'est pris en compte que sur le vrai bouton, jamais sur un toucher
+// de l'écran (voir Boutons).
 class MainDelegate extends WatchUi.BehaviorDelegate {
 
     function initialize() {
         BehaviorDelegate.initialize();
     }
 
-    // Vrai bouton START uniquement.
+    // Vrai bouton START.
     function onKey(evenement) {
-        if (evenement.getKey() == WatchUi.KEY_ENTER) {
+        if (Boutons.estStart(evenement)) {
             start();
             return true;
         }
         return false;
     }
 
-    // onSelect sans onKey : toucher de l'écran, ignoré.
+    // START arrivé sous forme de comportement : accepté sauf juste après un toucher.
     function onSelect() {
+        if (!Boutons.toucherRecent()) {
+            start();
+        }
         return true;
     }
 
@@ -206,18 +209,22 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onTap(evenement) {
+        Boutons.noterToucher();
         return true;
     }
 
     function onSwipe(evenement) {
+        Boutons.noterToucher();
         return true;
     }
 
     function onHold(evenement) {
+        Boutons.noterToucher();
         return true;
     }
 
     function onRelease(evenement) {
+        Boutons.noterToucher();
         return true;
     }
 }
