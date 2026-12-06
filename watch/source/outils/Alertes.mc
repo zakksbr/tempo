@@ -1,0 +1,83 @@
+import Toybox.Attention;
+import Toybox.Lang;
+
+// Vibrations : une forme différente par type d'alerte (BNF-06).
+module Alertes {
+
+    function vibrer(motif) {
+        if (Attention has :vibrate) {
+            Attention.vibrate(motif);
+        }
+    }
+
+    // Saisie enregistrée.
+    function courte() {
+        vibrer([new Attention.VibeProfile(100, 200)]);
+    }
+
+    // 10 min avant la fin d'une période, 10 min de pause.
+    function longue() {
+        vibrer([new Attention.VibeProfile(100, 1000)]);
+    }
+
+    // Fin du temps réglementaire, fin d'exclusion.
+    function double() {
+        vibrer([
+            new Attention.VibeProfile(100, 350),
+            new Attention.VibeProfile(0, 200),
+            new Attention.VibeProfile(100, 350)
+        ]);
+    }
+
+    // Fin du temps additionnel annoncé.
+    function triple() {
+        vibrer([
+            new Attention.VibeProfile(100, 300),
+            new Attention.VibeProfile(0, 150),
+            new Attention.VibeProfile(100, 300),
+            new Attention.VibeProfile(0, 150),
+            new Attention.VibeProfile(100, 300)
+        ]);
+    }
+
+    // Vérifie les échéances, appelée chaque seconde.
+    // Renvoie true si l'état du match a changé (à sauvegarder).
+    function verifier(match, maintenant) {
+        var change = false;
+        if (match.etat == Etat.EN_JEU) {
+            var p = match.periode();
+            var c = p.chrono(maintenant);
+            if (!p.alerte10 && c >= p.finReglementaire() - 600) {
+                p.alerte10 = true;
+                longue();
+                change = true;
+            }
+            if (!p.alerteReg && c >= p.finReglementaire()) {
+                p.alerteReg = true;
+                p.taPropose = p.arrets.tempsAdditionnel(maintenant);
+                double();
+                change = true;
+            }
+            var finTA = p.finTA();
+            if (finTA != null && !p.alerteTA && c >= finTA) {
+                p.alerteTA = true;
+                triple();
+                change = true;
+            }
+        } else if (match.etat == Etat.PAUSE) {
+            if (!match.alertePause && match.dureePause(maintenant) >= 600) {
+                match.alertePause = true;
+                longue();
+                change = true;
+            }
+        }
+        var finies = match.exclusions.mettreAJour(maintenant, match.etat == Etat.EN_JEU);
+        for (var i = 0; i < finies.size(); i += 1) {
+            double();
+            match.definirMessage("Fin d'exclusion : " + finies[i]["num"].toString() + " "
+                + match.equipes[finies[i]["eq"]], maintenant);
+            change = true;
+        }
+        return change;
+    }
+}
