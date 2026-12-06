@@ -20,6 +20,7 @@ class MenuPrincipal {
             options.add(["stop" + i.toString(), "Arrêter blessure " + b["num"].toString(),
                 match.equipes[b["eq"]] + " · " + Format.court(match.blessures.duree(b, maintenant)), null]);
         }
+        options.add(["remplacement", "Remplacement", null, null]);
         if (match.etat == Etat.EN_JEU) {
             options.add(["fin", "Fin de période", match.periode().libelleLong(), null]);
         }
@@ -34,6 +35,8 @@ class MenuPrincipal {
             var p = getApp().match.periode();
             Confirmer.demander("Terminer la\n" + p.libelleLong() + " ?",
                 Format.chrono(p.chrono(Time.now().value())), method(:surFin), true);
+        } else if (id.equals("remplacement")) {
+            new SaisieRemplacement().demarrer();
         } else if (id.equals("blessure")) {
             new SaisieBlessure().demarrer();
         } else if (id.equals("annuler")) {
