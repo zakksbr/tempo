@@ -12,7 +12,8 @@ Application Connect IQ pour Garmin Forerunner 165, écrite en Monkey C.
 - Remplacements depuis le menu : équipe, numéro sortant, numéro entrant
 - Exclusions temporaires (10 min, figées pendant la mi-temps), chronos de blessure (vibration à 1 min, le chrono continue)
 - Timeline (BACK), annulation du dernier événement, menu (UP maintenu)
-- Activité « Football » (GPS, cardio) enregistrée dans Garmin Connect
+- Activité « Football » (GPS, cardio) enregistrée dans Garmin Connect, avec le tracé GPS de tout le match (carte dans Garmin Connect et Strava)
+- État du GPS : avant le coup d'envoi, anneau autour de l'écran et champ GPS (RECH. gris, FAIBLE rouge, MOYEN orange, OK vert) ; pendant le match, « GPS » en haut de l'écran tant que le signal est faible
 - Sauvegarde après chaque saisie : le match reprend si l'appli se ferme
 
 ## Contenu de la V1b
