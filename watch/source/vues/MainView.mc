@@ -43,6 +43,34 @@ class MainView extends WatchUi.View {
         dessinerChrono(dc, match, p, maintenant, (y1 + y2) / 2);
         Dessin.trait(dc, y2);
         dessinerBas(dc, match, maintenant, y2);
+        dessinerGps(dc, app, match);
+    }
+
+    // Avant le coup d'envoi : anneau autour de l'écran, comme les activités
+    // Garmin (un quart par étape, vert plein quand le signal est bon).
+    // Pendant le match : « GPS » en haut de l'écran tant que le signal
+    // n'est pas au moins moyen.
+    function dessinerGps(dc, app, match) {
+        var enr = app.enregistrement;
+        var n = enr.niveauGps();
+        var w = dc.getWidth();
+        var cx = w / 2;
+        var cy = dc.getHeight() / 2;
+        if (match.etat == Etat.AVANT) {
+            var r = cx - 4;
+            dc.setPenWidth(6);
+            dc.setColor(Couleurs.TRAIT, Graphics.COLOR_TRANSPARENT);
+            dc.drawCircle(cx, cy, r);
+            dc.setColor(enr.couleurGps(), Graphics.COLOR_TRANSPARENT);
+            if (n >= 4) {
+                dc.drawCircle(cx, cy, r);
+            } else {
+                dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, 90, (450 - 90 * n) % 360);
+            }
+            dc.setPenWidth(1);
+        } else if ((match.etat == Etat.EN_JEU || match.etat == Etat.PAUSE) && n < 3) {
+            Dessin.texte(dc, cx, dc.getHeight() * 9 / 100, Graphics.FONT_XTINY, "GPS " + enr.libelleGps(), enr.couleurGps());
+        }
     }
 
     // Champ du haut : deux petits champs, ou bandeau orange pendant un arrêt.
@@ -58,8 +86,8 @@ class MainView extends WatchUi.View {
         var gauche = ["PÉRIODE", "1re MT", Graphics.COLOR_WHITE];
         var droite;
         if (match.etat == Etat.AVANT) {
-            var pret = app.enregistrement.gpsPret;
-            droite = ["GPS", pret ? "OK" : "...", pret ? Couleurs.VERT : Couleurs.GRIS];
+            var enr = app.enregistrement;
+            droite = ["GPS", enr.libelleGps(), enr.couleurGps()];
         } else if (match.etat == Etat.PAUSE) {
             var pause = match.typePause();
             if (pause == 2) {

@@ -45,6 +45,7 @@ class TempoApp extends Application.AppBase {
 
     // Alertes, exclusions, sprints et rafraîchissement de l'écran.
     function chaqueSeconde() {
+        enregistrement.majGps();
         var maintenant = Time.now().value();
         var change = Alertes.verifier(match, maintenant);
         if (match.etat == Etat.EN_JEU) {

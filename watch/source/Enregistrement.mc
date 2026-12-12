@@ -12,18 +12,30 @@ class Enregistrement {
 
     var session;
     var gpsPret;
+    var qualiteGps;   // Position.QUALITY_*, null tant que la montre n'a rien renvoyé
     var champSprints;
 
     function initialize() {
         session = null;
         gpsPret = false;
+        qualiteGps = null;
         champSprints = null;
     }
 
     // Allume le GPS et le cardio dès l'ouverture de l'appli,
     // pour que le signal soit calé avant le coup d'envoi.
+    // GPS + Galileo quand la montre le permet (meilleure précision du tracé),
+    // sinon GPS seul.
     function activerCapteurs() {
-        Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:surPosition));
+        var options = {:acquisitionType => Position.LOCATION_CONTINUOUS};
+        if (Position has :CONSTELLATION_GALILEO) {
+            options[:constellations] = [Position.CONSTELLATION_GPS, Position.CONSTELLATION_GALILEO];
+        }
+        try {
+            Position.enableLocationEvents(options, method(:surPosition));
+        } catch (e) {
+            Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:surPosition));
+        }
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
     }
 
@@ -32,7 +44,43 @@ class Enregistrement {
     }
 
     function surPosition(info) {
-        gpsPret = info.accuracy >= Position.QUALITY_USABLE;
+        majQualite(info);
+    }
+
+    // Relevé chaque seconde, au cas où la montre n'appelle pas surPosition.
+    function majGps() {
+        majQualite(Position.getInfo());
+    }
+
+    function majQualite(info) {
+        if (info == null || info.accuracy == null) {
+            return;
+        }
+        qualiteGps = info.accuracy;
+        gpsPret = qualiteGps >= Position.QUALITY_USABLE;
+    }
+
+    // Étapes de l'acquisition du GPS :
+    //   1 recherche des satellites (rien reçu, signal absent ou dernière position connue)
+    //   2 signal faible   3 signal moyen (utilisable)   4 signal bon
+    function niveauGps() {
+        if (qualiteGps == null || qualiteGps < Position.QUALITY_POOR) {
+            return 1;
+        }
+        if (qualiteGps >= Position.QUALITY_GOOD) {
+            return 4;
+        }
+        return (qualiteGps >= Position.QUALITY_USABLE) ? 3 : 2;
+    }
+
+    function libelleGps() {
+        var libelles = ["", "RECH.", "FAIBLE", "MOYEN", "OK"];
+        return libelles[niveauGps()];
+    }
+
+    function couleurGps() {
+        var couleurs = [Couleurs.GRIS, Couleurs.GRIS, Couleurs.ROUGE, Couleurs.ORANGE, Couleurs.VERT];
+        return couleurs[niveauGps()];
     }
 
     // Au premier coup d'envoi.
