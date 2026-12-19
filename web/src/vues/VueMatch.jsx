@@ -13,17 +13,51 @@ function Icone({ ligne }) {
   return <span className={`mot ${ligne.type}`}>{textes[ligne.type]}</span>;
 }
 
-function Timeline({ lignes }) {
+// "2 · Comportement antisportif" : numéro en évidence, précision dessous.
+function Texte({ texte }) {
+  const [principal, ...reste] = texte.split(' · ');
+  return (
+    <span className="texte">
+      <span className="principal">{principal}</span>
+      {reste.length > 0 && <span className="secondaire">{reste.join(' · ')}</span>}
+    </span>
+  );
+}
+
+// Frise du match : un trait vertical continu, l'équipe à domicile à gauche,
+// l'équipe à l'extérieur à droite, les fins de période en travers.
+function Timeline({ lignes, m }) {
   if (lignes.length === 0) return <p className="vide">Aucun événement.</p>;
   return (
-    <div>
-      {lignes.map((l, i) => (
-        <div key={i} className={`evenement${l.type === 'fin' ? ' fin' : ''}`}>
-          <span className="minute">{l.min}</span>
-          <span className="icone"><Icone ligne={l} /></span>
-          <span>{l.texte}</span>
-        </div>
-      ))}
+    <div className="frise">
+      <div className="frise-tete">
+        <span className="gauche"><span className="carre" style={{ background: PALETTE[m.couleur_dom] }} />{m.equipe_dom}</span>
+        <span />
+        <span className="droite">{m.equipe_ext}<span className="carre" style={{ background: PALETTE[m.couleur_ext] }} /></span>
+      </div>
+      {lignes.map((l, i) => {
+        if (l.type === 'fin' || l.type === 'tab') {
+          return (
+            <div key={i} className="frise-fin">
+              <span className="gauche minute">{l.min}</span>
+              <span />
+              <span className="droite">{l.texte}</span>
+            </div>
+          );
+        }
+        const contenu = [
+          <span key="m" className="minute">{l.min}</span>,
+          <span key="i" className="icone"><Icone ligne={l} /></span>,
+          <Texte key="t" texte={l.detail ?? l.texte} />,
+        ];
+        return (
+          <div key={i} className="frise-ev">
+            <span className="gauche">{l.eq === 0 ? contenu.slice().reverse() : null}</span>
+            <span />
+            <span className="droite">{l.eq === 1 ? contenu : null}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -115,7 +149,7 @@ export default function VueMatch({ id, grand, onSupprimer }) {
       {!cr && <Fiche m={m} onSupprimer={onSupprimer} />}
       {cr && grand && (
         <div className="colonnes">
-          <section className="large"><h2 className="section">Timeline</h2><Timeline lignes={cr.timeline} /></section>
+          <section className="large"><h2 className="section">Timeline</h2><Timeline lignes={cr.timeline} m={m} /></section>
           <section><h2 className="section">Données</h2><Donnees d={cr.donnees} /></section>
         </div>
       )}
@@ -125,7 +159,7 @@ export default function VueMatch({ id, grand, onSupprimer }) {
             <button type="button" className={onglet === 'timeline' ? 'actif' : ''} onClick={() => setOnglet('timeline')}>Timeline</button>
             <button type="button" className={onglet === 'donnees' ? 'actif' : ''} onClick={() => setOnglet('donnees')}>Données</button>
           </div>
-          {onglet === 'timeline' ? <Timeline lignes={cr.timeline} /> : <Donnees d={cr.donnees} />}
+          {onglet === 'timeline' ? <Timeline lignes={cr.timeline} m={m} /> : <Donnees d={cr.donnees} />}
         </>
       )}
     </div>

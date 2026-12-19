@@ -81,9 +81,40 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .equipes.grandes .equipe { font-size: 20px; font-weight: 600; }
 .equipes.grandes .carre { width: 13px; height: 13px; }
 .score-grand { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.evenement .minute { width: 46px; flex-shrink: 0; color: var(--gris); font-variant-numeric: tabular-nums; }
-.evenement .icone { width: 40px; flex-shrink: 0; display: flex; justify-content: center; }
-.evenement.fin { color: var(--gris); }
+
+/* Frise du match : trait vertical continu, domicile à gauche, extérieur à droite */
+.frise { position: relative; margin: 8px 16px 24px; }
+.frise::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 50%;
+  width: 2px; margin-left: -1px; background: var(--fond-3);
+}
+.frise-tete, .frise-ev, .frise-fin {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); align-items: center;
+}
+.frise-tete { padding: 4px 0 14px; font-weight: 600; font-size: 15px; }
+.frise .gauche { display: flex; align-items: center; justify-content: flex-end; gap: 10px; text-align: right; }
+.frise .droite { display: flex; align-items: center; justify-content: flex-start; gap: 10px; }
+.frise-ev { min-height: 46px; padding: 4px 0; font-size: 15px; }
+.frise .minute { color: var(--gris); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.frise .icone { flex-shrink: 0; display: flex; justify-content: center; min-width: 14px; }
+.frise .texte { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; overflow-wrap: normal; }
+@media (max-width: 899px) {
+  .frise { margin: 8px 10px 24px; }
+  .frise-tete, .frise-ev, .frise-fin { grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); }
+  .frise .gauche, .frise .droite { gap: 6px; }
+  .frise-ev { font-size: 14px; }
+  .frise .secondaire { font-size: 12px; }
+}
+.frise .gauche .texte { align-items: flex-end; }
+.frise .principal { font-weight: 600; white-space: nowrap; }
+.frise .secondaire { font-size: 13px; color: var(--gris); }
+.frise-fin { margin: 12px 0; padding: 6px 0; color: var(--gris); font-size: 14px; }
+.frise-fin::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--fond-3);
+}
+.frise-fin > span { position: relative; z-index: 1; }
+.frise-fin .gauche, .frise-fin .droite { background: var(--fond); padding: 0 8px; justify-self: end; }
+.frise-fin .droite { justify-self: start; }
 .carton { width: 12px; height: 17px; }
 .mot { font-size: 12px; font-weight: 700; color: var(--gris); }
 .mot.but { color: var(--vert); }
@@ -129,4 +160,5 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ordi .vide { margin-top: 24px; }
 .colonnes { display: flex; gap: 40px; align-items: flex-start; }
 .colonnes > * { flex: 1; min-width: 0; }
-.colonnes > .large { flex: 1.4; }
+.colonnes > .large { flex: 1; }
+.vue-match .colonnes > section:not(.large) { flex: 0 0 300px; }
