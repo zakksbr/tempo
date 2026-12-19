@@ -54,10 +54,10 @@ function testLibellesDesPeriodes(logger) {
 function testMinuteTextePendantLesPauses(logger) {
     var m = matchJusquALaFinDuTempsReglementaire(Categories.COUPE_PROL, Categories.CENTRAL);
     m.terminerPeriode(6300);
-    Test.assertEqual(m.minuteTexte(6400), "AP");
+    Test.assertEqual(m.minuteTexte(6400), "90");
     m.demarrerPeriode(6600);
     m.terminerPeriode(7500);
-    Test.assertEqual(m.minuteTexte(7600), "MT");
+    Test.assertEqual(m.minuteTexte(7600), "105");
     return true;
 }
 
