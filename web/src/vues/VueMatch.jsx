@@ -31,8 +31,11 @@ function Timeline({ lignes }) {
 function Donnees({ d }) {
   const lignes = [];
   for (const p of d.periodes) {
-    lignes.push([`${p.libelle}`, `arrêts ${p.arrets}${p.ta != null ? ` · +${p.ta}` : ''}`]);
+    const valeur = [p.arrets != null ? `arrêts ${p.arrets}` : null, p.ta != null ? `+${p.ta}` : null].filter(Boolean).join(' · ');
+    if (valeur) lignes.push([p.libelle, valeur]);
   }
+  if (d.distance != null) lignes.push(['Distance', `${(d.distance / 1000).toFixed(2).replace('.', ',')} km`]);
+  if (d.fcMoyenne != null) lignes.push(['Fréquence cardiaque', `moy. ${d.fcMoyenne}${d.fcMax != null ? ` · max ${d.fcMax}` : ''}`]);
   if (d.tirsAuBut) lignes.push(['Tirs au but', `${d.tirsAuBut[0]}-${d.tirsAuBut[1]}`]);
   lignes.push(['Cartons', String(d.cartons)]);
   lignes.push(['Changements', String(d.remplacements)]);
