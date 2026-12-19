@@ -1,11 +1,14 @@
 import Toybox.Application;
 import Toybox.Lang;
+import Toybox.Time;
 
 // Sauvegarde du match sur la montre après chaque saisie (BNF-04) :
 // si l'appli se ferme, le match reprend où il en était.
 module Sauvegarde {
 
     const CLE = "match";
+    const CLE_HISTORIQUE = "historique";
+    const TAILLE_HISTORIQUE = 5;   // derniers matchs gardés sur la montre
 
     function enregistrer(match) {
         Application.Storage.setValue(CLE, versDict(match));
@@ -21,6 +24,37 @@ module Sauvegarde {
 
     function effacer() {
         Application.Storage.deleteValue(CLE);
+    }
+
+    // Matchs terminés : timeline gardée après l'enregistrement (ou la
+    // suppression) de l'activité, du plus récent au plus ancien.
+    function archiver(match) {
+        var liste = historique();
+        var nouvelle = [versArchive(match, Time.now().value())];
+        for (var i = 0; i < liste.size() && i < TAILLE_HISTORIQUE - 1; i += 1) {
+            nouvelle.add(liste[i]);
+        }
+        Application.Storage.setValue(CLE_HISTORIQUE, nouvelle);
+    }
+
+    function historique() {
+        var l = Application.Storage.getValue(CLE_HISTORIQUE);
+        return (l == null) ? [] : l;
+    }
+
+    // Ce qu'il faut pour relire la timeline : équipes, couleurs, événements.
+    function versArchive(m, date) {
+        return {"date" => date, "equipes" => m.equipes, "couleurs" => m.couleurs,
+            "journal" => m.journal.liste};
+    }
+
+    function depuisArchive(d) {
+        var m = new Match();
+        m.etat = Etat.TERMINE;
+        m.equipes = d["equipes"];
+        m.couleurs = d["couleurs"];
+        m.journal.liste = d["journal"];
+        return m;
     }
 
     function versDict(m) {

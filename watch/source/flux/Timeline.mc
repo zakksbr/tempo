@@ -21,7 +21,11 @@ module Timeline {
 
     // remplacer = true depuis le menu, false depuis l'écran principal.
     function afficher(remplacer) {
-        var match = getApp().match;
+        afficherMatch(getApp().match, remplacer);
+    }
+
+    // Timeline d'un match donné (match en cours ou match précédent).
+    function afficherMatch(match, remplacer) {
         var liste = match.journal.liste;
         var dernier = (liste.size() == 0) ? 0 : liste.size() - 1;
         var menu = new WatchUi.Menu2({:title => "TIMELINE", :focus => dernier});
