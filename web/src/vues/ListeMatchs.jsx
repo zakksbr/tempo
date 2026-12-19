@@ -1,6 +1,6 @@
 // Liste des matchs (maquettes 11.1 et 12) : à venir, terminés, passés sans compte rendu.
 import { CATEGORIES, COMPETITIONS, PALETTE, heure, jourCourt } from '../regles.js';
-import logoSymbole from '../logo-symbole.svg';
+import logoIcone from '../logo-icone.svg';
 
 function Ligne({ m, choisi }) {
   let detail = `${CATEGORIES[m.categorie]} · ${COMPETITIONS[m.competition]}`;
@@ -29,7 +29,7 @@ export default function ListeMatchs({ matchs, erreur, selection, grand }) {
     <div className="liste">
       {!grand && (
         <>
-          <div className="nav"><img className="symbole" src={logoSymbole} alt="Tempo" /><a className="action" href="#/nouveau">Ajouter</a></div>
+          <div className="nav"><img className="icone-app" src={logoIcone} alt="Tempo" /><a className="action" href="#/nouveau">Ajouter</a></div>
           <h1 className="titre">Matchs</h1>
         </>
       )}

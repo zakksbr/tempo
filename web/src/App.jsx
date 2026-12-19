@@ -8,7 +8,7 @@ import ListeMatchs from './vues/ListeMatchs.jsx';
 import VueMatch from './vues/VueMatch.jsx';
 import Formulaire from './vues/Formulaire.jsx';
 import Montre from './vues/Montre.jsx';
-import logoHorizontal from './logo-horizontal.svg';
+import logoIcone from './logo-icone.svg';
 
 function lireAdresse() {
   const morceaux = window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -95,7 +95,8 @@ export default function App() {
     return (
       <div className="ordi">
         <header className="barre">
-          <img className="marque" src={logoHorizontal} alt="Tempo" />
+          <img className="icone-app" src={logoIcone} alt="" />
+          <span className="marque">Tempo</span>
           <a className={`onglet${ongletMontre ? '' : ' actif'}`} href="#/">Matchs</a>
           <a className={`onglet${ongletMontre ? ' actif' : ''}`} href="#/montre">Montre</a>
           <span className="espace" />
