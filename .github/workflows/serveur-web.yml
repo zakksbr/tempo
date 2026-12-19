@@ -1,0 +1,41 @@
+# Pipeline du serveur et du dashboard : à chaque push et pull request,
+# tests de l'API (node --test) et compilation du dashboard React.
+name: Serveur et dashboard
+on:
+  push:
+  pull_request:
+jobs:
+  serveur:
+    name: Tests de l'API
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer
+        run: npm ci
+      - name: Tester
+        run: npm test
+  web:
+    name: Compilation du dashboard
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer
+        run: npm ci
+      - name: Compiler
+        run: npm run build

@@ -1,0 +1,11 @@
+# Serveur Tempo sur le serveur maison.
+# Le port n'écoute que sur la machine elle-même : l'accès passe par Tailscale
+# (`tailscale serve --bg 3000`), en HTTPS avec un certificat valide pour la montre.
+services:
+  tempo:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./donnees:/donnees
