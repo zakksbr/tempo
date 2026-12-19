@@ -1,0 +1,51 @@
+// Base SQLite du serveur (module node:sqlite intégré à Node.js, sans dépendance).
+// Trois tables : les matchs saisis dans le dashboard, les comptes rendus envoyés
+// par la montre, et le journal des échanges avec la montre.
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS matchs (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  date         TEXT    NOT NULL,              -- "2026-12-20T15:00", heure de Paris
+  stade        TEXT    NOT NULL DEFAULT '',
+  equipe_dom   TEXT    NOT NULL,
+  equipe_ext   TEXT    NOT NULL,
+  couleur_dom  INTEGER NOT NULL DEFAULT 0,    -- index dans PALETTE (regles.js)
+  couleur_ext  INTEGER NOT NULL DEFAULT 4,
+  competition  INTEGER NOT NULL DEFAULT 0,    -- 0 championnat, 1 coupe avec prolongations, 2 coupe avec t.a.b.
+  categorie    INTEGER NOT NULL DEFAULT 1,    -- 0 U15 et moins, 1 U17, 2 U19, 3 seniors
+  duree        INTEGER NOT NULL DEFAULT 45,   -- minutes par période
+  carton_blanc INTEGER NOT NULL DEFAULT 1,
+  role         INTEGER NOT NULL DEFAULT 0,    -- 0 central, 1 assistant
+  notes        TEXT    NOT NULL DEFAULT '',
+  cree_le      TEXT    NOT NULL,
+  modifie_le   TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS comptes_rendus (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  match_id INTEGER NOT NULL REFERENCES matchs(id) ON DELETE CASCADE,
+  cle      TEXT    NOT NULL UNIQUE,           -- début du match + équipes : un renvoi ne crée pas de doublon
+  recu_le  TEXT    NOT NULL,
+  contenu  TEXT    NOT NULL                   -- JSON envoyé par la montre
+);
+
+CREATE TABLE IF NOT EXISTS echanges (
+  id     INTEGER PRIMARY KEY AUTOINCREMENT,
+  date   TEXT NOT NULL,
+  type   TEXT NOT NULL,                       -- 'matchs' (téléchargement) ou 'compte_rendu' (envoi)
+  detail TEXT NOT NULL DEFAULT ''
+);
+`;
+
+export function ouvrirBase(chemin) {
+  if (chemin !== ':memory:') {
+    mkdirSync(dirname(chemin), { recursive: true });
+  }
+  const db = new DatabaseSync(chemin);
+  db.exec('PRAGMA foreign_keys = ON;');
+  db.exec(SCHEMA);
+  return db;
+}

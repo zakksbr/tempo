@@ -1,0 +1,19 @@
+{
+  "name": "tempo-serveur",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Tempo : API des matchs, des comptes rendus de la montre et service du dashboard",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
