@@ -123,9 +123,10 @@ class TempoApp extends Application.AppBase {
 
     function enregistrerActivite() {
         Sauvegarde.archiver(match);
-        enregistrement.enregistrer(match.sprints.nombre());
         match.issue = "enregistree";
+        // compte rendu construit avant l'arrêt de l'activité (distance, cardio)
         envoyerCompteRendu();
+        enregistrement.enregistrer(match.sprints.nombre());
         sauvegarder();
         WatchUi.requestUpdate();
     }
@@ -133,9 +134,9 @@ class TempoApp extends Application.AppBase {
     // La timeline est gardée (matchs précédents), seule l'activité est supprimée.
     function supprimerActivite() {
         Sauvegarde.archiver(match);
-        enregistrement.supprimer();
         match.issue = "supprimee";
         envoyerCompteRendu();
+        enregistrement.supprimer();
         sauvegarder();
         WatchUi.requestUpdate();
     }
