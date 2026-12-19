@@ -11,7 +11,10 @@ module Boutons {
 
     const DELAI_TOUCHER = 600;   // ms
 
-    var dernierToucher = -100000;
+    // System.getTimer() compte les ms depuis le démarrage de la montre et
+    // repasse en négatif après environ 24 jours : on ne compare jamais deux
+    // instants, seulement l'écart entre eux (juste même après ce passage).
+    var dernierToucher = null;
 
     function estStart(evenement) {
         var touche = evenement.getKey();
@@ -23,7 +26,16 @@ module Boutons {
     }
 
     function toucherRecent() {
-        return System.getTimer() - dernierToucher < DELAI_TOUCHER;
+        return Boutons.ecart(dernierToucher, System.getTimer()) < DELAI_TOUCHER;
+    }
+
+    // Écart en ms entre deux valeurs de System.getTimer() ; très grand si debut est null.
+    function ecart(debut, maintenant) {
+        if (debut == null) {
+            return 0x7FFFFFFF;
+        }
+        var e = maintenant - debut;
+        return (e < 0) ? 0x7FFFFFFF : e;
     }
 }
 
@@ -50,7 +62,7 @@ module Retour {
 
     // Au relâchement : true si BACK a été maintenu assez longtemps.
     function relache() {
-        var maintenu = debut != null && System.getTimer() - debut >= MAINTIEN;
+        var maintenu = debut != null && Boutons.ecart(debut, System.getTimer()) >= MAINTIEN;
         debut = null;
         return maintenu;
     }

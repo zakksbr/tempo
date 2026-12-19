@@ -18,7 +18,7 @@ class ListeView extends WatchUi.View {
     var options;
     var index;
     var numeros;       // grands chiffres (liste des numéros)
-    var rappelFin;     // horodatage de fin du rappel « maintenir BACK »
+    var rappelDebut;   // début du rappel « maintenir BACK » (System.getTimer), ou null
     var minuteur;
     var sens;
 
@@ -29,7 +29,7 @@ class ListeView extends WatchUi.View {
         options = listeOptions;
         index = depart;
         numeros = grandsChiffres;
-        rappelFin = 0;
+        rappelDebut = null;
         minuteur = null;
         sens = 0;
     }
@@ -70,7 +70,7 @@ class ListeView extends WatchUi.View {
     }
 
     function afficherRappel() {
-        rappelFin = System.getTimer() + 2000;
+        rappelDebut = System.getTimer();
         Alertes.courte();
         WatchUi.requestUpdate();
     }
@@ -100,7 +100,7 @@ class ListeView extends WatchUi.View {
         dessinerChoisi(dc, options[index], h / 2, bande);
         dessinerBarre(dc, n);
 
-        if (System.getTimer() < rappelFin) {
+        if (Boutons.ecart(rappelDebut, System.getTimer()) < 2000) {
             Dessin.texte(dc, w / 2, h * 87 / 100, Graphics.FONT_XTINY, "Maintenir BACK : retour", Couleurs.ORANGE);
         }
     }

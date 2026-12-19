@@ -82,3 +82,13 @@ function testFinDeMiTempsNeLancePasLa2ePeriode(logger) {
     Test.assertEqual(Format.chrono(m.periode().chrono(3750)), "45:00");
     return true;
 }
+
+// Montre allumée depuis plus de 24 jours : System.getTimer() est négatif.
+// START ne doit pas être pris pour un toucher de l'écran.
+(:test)
+function testEcartTimerNegatif(logger) {
+    Test.assert(Boutons.ecart(null, -2000000000) > 600);
+    Test.assertEqual(Boutons.ecart(-2000000000, -1999999500), 500);
+    Test.assert(Boutons.ecart(1000, 500) > 600);
+    return true;
+}
