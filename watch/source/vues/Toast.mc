@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
@@ -61,12 +62,16 @@ class ToastDelegate extends WatchUi.BehaviorDelegate {
         BehaviorDelegate.initialize();
     }
 
+    // Le START qui a validé la saisie ne ferme pas la confirmation (voir Boutons.startAccepte).
     function onSelect() {
-        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        if (Boutons.startAccepte(System.getTimer())) {
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        }
         return true;
     }
 
     function onBack() {
+        Retour.consommer(System.getTimer());
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
         return true;
     }

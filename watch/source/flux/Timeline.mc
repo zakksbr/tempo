@@ -1,18 +1,28 @@
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 // Timeline du match (maquette 05.3) : tous les événements par minute,
 // le plus récent en bas. Ouverte avec BACK ou depuis le menu.
 class TimelineDelegate extends WatchUi.Menu2InputDelegate {
 
+    var ouvertA;   // System.getTimer() à l'ouverture
+
     function initialize() {
         Menu2InputDelegate.initialize();
+        ouvertA = System.getTimer();
     }
 
     function onSelect(element) {
     }
 
+    // La fin de l'appui sur BACK qui a ouvert la timeline ne la referme pas.
     function onBack() {
+        var maintenant = System.getTimer();
+        if (Boutons.ecart(ouvertA, maintenant) < 500) {
+            return;
+        }
+        Retour.consommer(maintenant);
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 }

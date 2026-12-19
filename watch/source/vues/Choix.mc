@@ -3,7 +3,7 @@ import Toybox.Lang;
 // Listes de choix (équipe, carton, motif, réglages…), dessinées par Liste.
 module Choix {
 
-    // Étape d'une saisie : BACK doit être maintenu pour revenir.
+    // Étape d'une saisie : BACK maintenu ou deux appuis pour revenir.
     // options : tableau de [identifiant, libellé, sous-libellé ou null, couleur ou null].
     // remplacer = true : remplace la vue courante, sinon s'empile dessus.
     function afficher(titre, options, rappel, remplacer) {

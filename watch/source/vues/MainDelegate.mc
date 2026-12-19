@@ -1,4 +1,5 @@
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.Time;
 import Toybox.WatchUi;
 
@@ -11,8 +12,10 @@ import Toybox.WatchUi;
 // Mode assistant (maquette 09) : START coup d'envoi, UP remplacement, DOWN rien.
 // Tirs au but (maquette 08) : UP marqué, DOWN raté.
 // Pendant une pause : UP remplacement (noté à la minute de reprise).
-// Match terminé : UP / DOWN timeline, BACK maintenu pour supprimer l'activité.
-// Avant le coup d'envoi, BACK maintenu pour quitter (le GPS reste calé).
+// Match terminé : UP / DOWN timeline ; BACK maintenu 1,5 s ou deux appuis pour
+// supprimer l'activité ; une fois l'activité enregistrée, BACK quitte l'appli.
+// Avant le coup d'envoi : BACK maintenu 1,5 s ou deux appuis pour revenir à
+// l'accueil (le GPS reste calé).
 // L'écran tactile est ignoré pour éviter les fausses saisies sous la pluie :
 // START n'est pris en compte que sur le vrai bouton, jamais sur un toucher
 // de l'écran (voir Boutons).
@@ -22,10 +25,16 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
         BehaviorDelegate.initialize();
     }
 
-    // Vrai bouton START.
+    // Vrai bouton START, ou BACK quand la montre l'envoie par onKey.
     function onKey(evenement) {
         if (Boutons.estStart(evenement)) {
             start();
+            return true;
+        }
+        if (Retour.estBack(evenement)) {
+            if (Retour.appuiCourt(false, System.getTimer())) {
+                appuiBack();
+            }
             return true;
         }
         return false;
@@ -40,6 +49,10 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function start() {
+        // un même appui sur START ne compte qu'une fois (onKey puis onSelect)
+        if (!Boutons.startAccepte(System.getTimer())) {
+            return;
+        }
         var app = getApp();
         var match = app.match;
         var maintenant = Time.now().value();
@@ -208,39 +221,57 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    // BACK : timeline pendant le match. Avant le match ou une fois l'activité
-    // enregistrée, BACK quitte l'appli. Match terminé non enregistré :
-    // proposition de supprimer l'activité.
+    // BACK : timeline pendant le match (un appui).
+    // Avant le coup d'envoi : retour à l'accueil ; match terminé non enregistré :
+    // suppression de l'activité ; dans les deux cas, BACK maintenu 1,5 s ou deux
+    // appuis (un seul appui affiche un rappel). Activité enregistrée ou
+    // supprimée : BACK quitte l'appli.
     function onBack() {
+        if (Retour.appuiCourt(false, System.getTimer())) {
+            appuiBack();
+        }
+        return true;
+    }
+
+    function appuiBack() {
         var match = getApp().match;
         if (match.etat == Etat.AVANT) {
-            // quitter : BACK maintenu (voir onKeyReleased)
-            return Retour.mesurable();
-        }
-        if (match.etat == Etat.TERMINE) {
-            if (match.issue != null) {
-                return false;
+            if (Retour.secondAppui(System.getTimer())) {
+                versAccueil();
+            } else {
+                match.definirMessage("Encore BACK : accueil", Time.now().value());
+                Alertes.courte();
+                WatchUi.requestUpdate();
             }
-            // BACK maintenu (voir onKeyReleased), sauf si la montre
-            // n'envoie pas les appuis séparément
-            if (!Retour.mesurable()) {
+        } else if (match.etat == Etat.TERMINE && match.issue == null) {
+            if (Retour.secondAppui(System.getTimer())) {
                 demanderSuppression();
+            } else {
+                match.definirMessage("Encore BACK : supprimer", Time.now().value());
+                Alertes.courte();
+                WatchUi.requestUpdate();
             }
-            return true;
+        } else if (match.etat == Etat.TERMINE) {
+            System.exit();
+        } else {
+            Timeline.afficher(false);
         }
-        Timeline.afficher(false);
-        return true;
     }
 
     function demanderSuppression() {
         Confirmer.demander("Supprimer\nl'activité ?", "Elle ne sera pas enregistrée", method(:surSuppression), false);
     }
 
+    // Avant le coup d'envoi : retour à l'accueil (matchs chargés, synchro, nouveau match).
+    function versAccueil() {
+        Accueil.afficher();
+    }
+
     function onKeyPressed(evenement) {
         if (Retour.estBack(evenement)) {
             var match = getApp().match;
             if (match.etat == Etat.AVANT) {
-                Retour.presse(method(:quitter));
+                Retour.presse(method(:versAccueil));
             } else if (match.etat == Etat.TERMINE && match.issue == null) {
                 Retour.presse(method(:demanderSuppression));
             } else {
@@ -250,30 +281,10 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
         return false;
     }
 
-    function quitter() {
-        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-    }
-
-    // Match terminé, activité pas encore enregistrée : la suppression
-    // demande BACK maintenu, un appui court affiche seulement un rappel.
     function onKeyReleased(evenement) {
-        if (!Retour.estBack(evenement)) {
-            return false;
-        }
-        var maintenu = Retour.relache();
-        var match = getApp().match;
-        if (match.etat == Etat.AVANT) {
-            if (!maintenu) {
-                match.definirMessage("Maintenir BACK : quitter", Time.now().value());
-                WatchUi.requestUpdate();
-            }
-            return true;
-        }
-        if (match.etat == Etat.TERMINE && match.issue == null) {
-            if (!maintenu) {
-                match.definirMessage("Maintenir BACK : supprimer", Time.now().value());
-                Alertes.courte();
-                WatchUi.requestUpdate();
+        if (Retour.estBack(evenement)) {
+            if (!Retour.relache() && Retour.appuiCourt(true, System.getTimer())) {
+                appuiBack();
             }
             return true;
         }

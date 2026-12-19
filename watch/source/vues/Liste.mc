@@ -8,8 +8,8 @@ import Toybox.WatchUi;
 // élément choisi en gros entre deux traits, voisins en gris, barre de
 // défilement sur le bord droit. UP / DOWN défilent (UP maintenu : défilement
 // rapide ; DOWN maintenu est pris par la montre pour la musique), START valide.
-// Dans les saisies, BACK doit être MAINTENU 1,5 s pour revenir en arrière :
-// un appui court affiche seulement un rappel.
+// Dans les saisies, un seul appui sur BACK ne fait rien perdre (rappel affiché) :
+// BACK maintenu 1,5 s ou deux appuis en moins de 3 s pour revenir en arrière.
 //
 // options : tableau de [identifiant, libellé, sous-libellé ou null, couleur ou null].
 class ListeView extends WatchUi.View {
@@ -19,9 +19,10 @@ class ListeView extends WatchUi.View {
     var options;
     var index;
     var numeros;       // grands chiffres (liste des numéros)
-    var rappelDebut;   // début du rappel « maintenir BACK » (System.getTimer), ou null
+    var rappelDebut;   // début du rappel « encore BACK » (System.getTimer), ou null
     var minuteur;
     var sens;
+    var debutDefilement;
 
     function initialize(texteTitre, listeOptions, depart, grandsChiffres) {
         View.initialize();
@@ -33,6 +34,7 @@ class ListeView extends WatchUi.View {
         rappelDebut = null;
         minuteur = null;
         sens = 0;
+        debutDefilement = null;
     }
 
     function onHide() {
@@ -45,10 +47,12 @@ class ListeView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
-    // UP / DOWN maintenus : défilement rapide après 0,45 s.
+    // UP maintenu : défilement rapide après 0,45 s, jusqu'au relâchement.
+    // Arrêt de sécurité au bout de 4 s si la montre n'envoie pas le relâchement.
     function demarrerDefilement(pas) {
         arreterDefilement();
         sens = pas;
+        debutDefilement = System.getTimer();
         minuteur = new Timer.Timer();
         minuteur.start(method(:premierPas), 450, false);
     }
@@ -61,6 +65,10 @@ class ListeView extends WatchUi.View {
     }
 
     function pasRapide() {
+        if (Boutons.ecart(debutDefilement, System.getTimer()) > 4000) {
+            arreterDefilement();
+            return;
+        }
         deplacer(sens);
     }
 
@@ -109,8 +117,8 @@ class ListeView extends WatchUi.View {
         dessinerChoisi(dc, options[index], h / 2, bande);
         dessinerBarre(dc, n);
 
-        if (Boutons.ecart(rappelDebut, System.getTimer()) < 2000) {
-            Dessin.texte(dc, w / 2, h * 87 / 100, Graphics.FONT_XTINY, "Maintenir BACK : retour", Couleurs.ORANGE);
+        if (Boutons.ecart(rappelDebut, System.getTimer()) < Retour.DELAI_DOUBLE) {
+            Dessin.texte(dc, w / 2, h * 87 / 100, Graphics.FONT_XTINY, "Encore BACK : retour", Couleurs.ORANGE);
         }
     }
 
@@ -181,23 +189,42 @@ class ListeDelegate extends WatchUi.BehaviorDelegate {
 
     var vue;
     var rappel;
-    var maintien;   // BACK doit être maintenu pour revenir
+    var maintien;   // saisie : un appui sur BACK seul ne revient pas en arrière
+    var racine;     // première vue de l'appli (accueil) : BACK quitte l'appli
 
     function initialize(v, methode, backMaintenu) {
         BehaviorDelegate.initialize();
         vue = v;
         rappel = methode;
         maintien = backMaintenu;
+        racine = false;
     }
 
     function valider() {
         vue.arreterDefilement();
-        rappel.invoke(vue.options[vue.index][0]);
+        if (Boutons.startAccepte(System.getTimer())) {
+            rappel.invoke(vue.options[vue.index][0]);
+        }
     }
 
     function retour() {
         vue.arreterDefilement();
+        if (racine) {
+            System.exit();
+        }
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+    }
+
+    // Appui court sur BACK : menu, retour tout de suite ; saisie, rappel au
+    // premier appui et retour au second (moins de 3 s).
+    function appuiBack() {
+        if (!maintien) {
+            retour();
+        } else if (Retour.secondAppui(System.getTimer())) {
+            retour();
+        } else {
+            vue.afficherRappel();
+        }
     }
 
     function onKeyPressed(evenement) {
@@ -213,12 +240,8 @@ class ListeDelegate extends WatchUi.BehaviorDelegate {
     function onKeyReleased(evenement) {
         var touche = evenement.getKey();
         if (touche == WatchUi.KEY_ESC) {
-            if (Retour.relache()) {
-                // déjà revenu en arrière au bout de 1,5 s
-            } else if (!maintien) {
-                retour();
-            } else {
-                vue.afficherRappel();
+            if (!Retour.relache() && Retour.appuiCourt(true, System.getTimer())) {
+                appuiBack();
             }
             return true;
         }
@@ -234,9 +257,8 @@ class ListeDelegate extends WatchUi.BehaviorDelegate {
             return true;
         }
         if (Retour.estBack(evenement)) {
-            // décidé au relâchement ; sans appuis séparés, comportement normal
-            if (!Retour.mesurable()) {
-                retour();
+            if (Retour.appuiCourt(false, System.getTimer())) {
+                appuiBack();
             }
             return true;
         }
@@ -244,8 +266,8 @@ class ListeDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onBack() {
-        if (!Retour.mesurable()) {
-            retour();
+        if (Retour.appuiCourt(false, System.getTimer())) {
+            appuiBack();
         }
         return true;
     }

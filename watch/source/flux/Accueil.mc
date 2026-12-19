@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
@@ -86,22 +87,21 @@ class AccueilFlux {
 
 module Accueil {
 
-    // Vue et délégué de l'accueil (getInitialView).
+    // Vue et délégué de l'accueil (getInitialView). L'accueil est toujours la
+    // première vue de l'appli : BACK y quitte l'appli.
     function vue() {
         var flux = new AccueilFlux();
         var v = new ListeView("TEMPO", flux.options(), 0, false);
         v.logo = WatchUi.loadResource(Rez.Drawables.Logo);
-        return [v, new ListeDelegate(v, flux.method(:surChoix), false)];
+        var d = new ListeDelegate(v, flux.method(:surChoix), false);
+        d.racine = true;
+        return [v, d];
     }
 
-    // remplacer = true : remplace la vue courante par l'accueil.
-    function afficher(remplacer) {
+    // Remplace la vue courante (première vue de l'appli) par l'accueil.
+    function afficher() {
         var a = vue();
-        if (remplacer) {
-            WatchUi.switchToView(a[0], a[1], WatchUi.SLIDE_IMMEDIATE);
-        } else {
-            WatchUi.pushView(a[0], a[1], WatchUi.SLIDE_IMMEDIATE);
-        }
+        WatchUi.switchToView(a[0], a[1], WatchUi.SLIDE_IMMEDIATE);
     }
 }
 
@@ -130,7 +130,7 @@ class SynchroView extends WatchUi.View {
 
     function retour() {
         minuteur = null;
-        Accueil.afficher(true);
+        Accueil.afficher();
     }
 
     function onHide() {
@@ -176,8 +176,9 @@ class SynchroDelegate extends WatchUi.BehaviorDelegate {
 
     // BACK : retour à l'accueil (la réponse éventuelle est ignorée).
     function onBack() {
+        Retour.consommer(System.getTimer());
         Synchro.enCours = null;
-        Accueil.afficher(true);
+        Accueil.afficher();
         return true;
     }
 

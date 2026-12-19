@@ -79,7 +79,7 @@ class ReglagesMatch {
         if (id.equals("accueil")) {
             // retire la liste des réglages, puis remplace l'écran principal par l'accueil
             WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-            Accueil.afficher(true);
+            Accueil.afficher();
             return;
         }
         if (id.equals("duree")) {
