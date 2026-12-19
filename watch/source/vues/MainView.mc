@@ -306,8 +306,21 @@ class MainView extends WatchUi.View {
                 (message != null) ? message : "DOWN : timeline", (message != null) ? Couleurs.ORANGE : Couleurs.GRIS);
         } else {
             var texte = match.issue.equals("enregistree") ? "Activité enregistrée" : "Activité supprimée";
-            Dessin.texte(dc, w / 2, h * 69 / 100, Graphics.FONT_SMALL, texte, Couleurs.VERT);
-            Dessin.texte(dc, w / 2, h * 79 / 100, Graphics.FONT_XTINY, "DOWN : timeline · BACK : quitter", Couleurs.GRIS);
+            Dessin.texte(dc, w / 2, h * 67 / 100, Graphics.FONT_SMALL, texte, Couleurs.VERT);
+            // maquette 10.6 : envoi de la timeline au dashboard
+            var envoi = "";
+            var couleurEnvoi = Couleurs.GRIS;
+            if (match.envoi != null && match.envoi.equals("envoye")) {
+                envoi = "Timeline envoyée";
+                couleurEnvoi = Couleurs.VERT;
+            } else if (match.envoi != null && match.envoi.equals("attente")) {
+                envoi = "Timeline en attente de synchro";
+                couleurEnvoi = Couleurs.ORANGE;
+            } else if (match.envoi != null) {
+                envoi = "Envoi de la timeline…";
+            }
+            Dessin.texte(dc, w / 2, h * 76 / 100, Graphics.FONT_XTINY, envoi, couleurEnvoi);
+            Dessin.texte(dc, w / 2, h * 85 / 100, Graphics.FONT_XTINY, "DOWN : timeline", Couleurs.GRIS);
         }
     }
 

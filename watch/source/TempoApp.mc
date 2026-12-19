@@ -11,6 +11,7 @@ class TempoApp extends Application.AppBase {
     var match;
     var enregistrement;
     var minuteur;
+    var transfert;    // envoi du compte rendu en cours, après le match
 
     function initialize() {
         AppBase.initialize();
@@ -49,7 +50,12 @@ class TempoApp extends Application.AppBase {
         enregistrement.couperCapteurs();
     }
 
+    // Avant le coup d'envoi : accueil (matchs chargés, synchro, nouveau match).
+    // Match en cours ou terminé : écran principal directement.
     function getInitialView() {
+        if (match.etat == Etat.AVANT) {
+            return Accueil.vue();
+        }
         return [new MainView(), new MainDelegate()];
     }
 
@@ -88,6 +94,8 @@ class TempoApp extends Application.AppBase {
         m.categorie = lireReglage("categorie", 1);
         m.cartonBlanc = lireReglage("cartonBlanc", true);
         m.competition = lireReglage("competition", Categories.CHAMPIONNAT);
+        var duree = lireReglage("duree", 0);
+        m.duree = (duree == 0) ? null : duree;
         m.role = lireReglage("role", Categories.CENTRAL);
         return m;
     }
@@ -117,6 +125,7 @@ class TempoApp extends Application.AppBase {
         Sauvegarde.archiver(match);
         enregistrement.enregistrer(match.sprints.nombre());
         match.issue = "enregistree";
+        envoyerCompteRendu();
         sauvegarder();
         WatchUi.requestUpdate();
     }
@@ -126,7 +135,24 @@ class TempoApp extends Application.AppBase {
         Sauvegarde.archiver(match);
         enregistrement.supprimer();
         match.issue = "supprimee";
+        envoyerCompteRendu();
         sauvegarder();
+        WatchUi.requestUpdate();
+    }
+
+    // Maquette 10.6 : la timeline part vers le dashboard juste après le match.
+    // Téléphone injoignable : elle reste en file et partira à la prochaine synchronisation.
+    function envoyerCompteRendu() {
+        Envois.ajouter(Rapport.construire(match));
+        Envois.retirerCharge(match.idServeur);
+        match.envoi = "encours";
+        transfert = new Transfert(method(:surEnvoi), false);
+        transfert.demarrer();
+    }
+
+    function surEnvoi(ok, message) {
+        transfert = null;
+        match.envoi = ok ? "envoye" : "attente";
         WatchUi.requestUpdate();
     }
 }

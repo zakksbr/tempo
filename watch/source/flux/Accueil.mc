@@ -1,0 +1,216 @@
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.Timer;
+import Toybox.WatchUi;
+
+// Accueil de la montre (maquette 10) : au lancement, avant le coup d'envoi.
+//   Matchs chargés   matchs téléchargés depuis le dashboard, utilisables sans téléphone
+//   Synchroniser     envoie les timelines en attente, télécharge les matchs à venir
+//   Nouveau match    réglé sur la montre (UP maintenu sur l'écran suivant)
+class AccueilFlux {
+
+    var choix;   // match chargé en cours de confirmation
+
+    function initialize() {
+        choix = null;
+    }
+
+    function options() {
+        var options = [];
+        var charges = Envois.matchsCharges();
+        if (charges.size() > 0) {
+            options.add(["charges", "Matchs chargés", charges.size().toString() + " à venir", null]);
+        }
+        var attente = Envois.nombre();
+        var detail = (attente > 0)
+            ? attente.toString() + " timeline" + ((attente > 1) ? "s" : "") + " à envoyer"
+            : ((Envois.derniereSynchro() == null) ? "jamais faite" : "dernière " + Format.dateCourte(Envois.derniereSynchro()));
+        options.add(["synchro", "Synchroniser", detail, null]);
+        options.add(["nouveau", "Nouveau match", "réglé sur la montre", null]);
+        return options;
+    }
+
+    function surChoix(id) {
+        if (id.equals("nouveau")) {
+            var app = getApp();
+            app.match = app.nouveauMatch();
+            app.sauvegarder();
+            WatchUi.switchToView(new MainView(), new MainDelegate(), WatchUi.SLIDE_IMMEDIATE);
+        } else if (id.equals("synchro")) {
+            Synchro.lancer();
+        } else if (id.equals("charges")) {
+            afficherCharges();
+        }
+    }
+
+    // Maquette 10.3 : du plus proche au plus lointain (ordre du serveur).
+    function afficherCharges() {
+        var liste = Envois.matchsCharges();
+        var options = [];
+        for (var i = 0; i < liste.size(); i += 1) {
+            var d = liste[i];
+            options.add([i, d["dom"] + " - " + d["ext"], d["jour"] + " · " + d["heure"], Couleurs.equipe(d["cdom"])]);
+        }
+        Choix.menu("MATCHS CHARGÉS", options, method(:surCharge), false);
+    }
+
+    // Maquette 10.4 : résumé du match, START pour le charger.
+    function surCharge(index) {
+        choix = Envois.matchsCharges()[index];
+        var d = choix;
+        var resume = Categories.libelle(d["cat"]) + " · 2 × " + d["duree"].toString() + " · "
+            + Categories.libelleCompetition(d["comp"]) + " · " + Categories.libelleRole(d["role"]);
+        Confirmer.demander(d["dom"] + " - " + d["ext"] + "\nCharger ?", resume, method(:surConfirmation), false);
+    }
+
+    function surConfirmation(oui) {
+        if (!oui) {
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+            return;
+        }
+        var app = getApp();
+        app.match = Sauvegarde.depuisServeur(choix);
+        app.sauvegarder();
+        // retire la confirmation et la liste, puis remplace l'accueil par l'écran principal
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        WatchUi.switchToView(new MainView(), new MainDelegate(), WatchUi.SLIDE_IMMEDIATE);
+    }
+}
+
+module Accueil {
+
+    // Vue et délégué de l'accueil (getInitialView).
+    function vue() {
+        var flux = new AccueilFlux();
+        var v = new ListeView("TEMPO", flux.options(), 0, false);
+        return [v, new ListeDelegate(v, flux.method(:surChoix), false)];
+    }
+
+    // remplacer = true : remplace la vue courante par l'accueil.
+    function afficher(remplacer) {
+        var a = vue();
+        if (remplacer) {
+            WatchUi.switchToView(a[0], a[1], WatchUi.SLIDE_IMMEDIATE);
+        } else {
+            WatchUi.pushView(a[0], a[1], WatchUi.SLIDE_IMMEDIATE);
+        }
+    }
+}
+
+// Maquette 10.2 : synchronisation en cours, puis résultat pendant 3 s.
+class SynchroView extends WatchUi.View {
+
+    var etat;      // "encours", "ok" ou "erreur"
+    var message;
+    var minuteur;
+
+    function initialize() {
+        View.initialize();
+        etat = "encours";
+        message = "via Garmin Connect";
+        minuteur = null;
+    }
+
+    function terminer(ok, texte) {
+        etat = ok ? "ok" : "erreur";
+        message = texte;
+        Alertes.courte();
+        WatchUi.requestUpdate();
+        minuteur = new Timer.Timer();
+        minuteur.start(method(:retour), 3000, false);
+    }
+
+    function retour() {
+        minuteur = null;
+        Accueil.afficher(true);
+    }
+
+    function onHide() {
+        if (minuteur != null) {
+            minuteur.stop();
+            minuteur = null;
+        }
+    }
+
+    function onUpdate(dc) {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.clear();
+        Dessin.texte(dc, w / 2, h * 22 / 100, Graphics.FONT_XTINY, "SYNCHRONISATION", Couleurs.GRIS);
+        var couleur = Couleurs.BLEU_PAUSE;
+        if (etat.equals("ok")) {
+            couleur = Couleurs.VERT;
+        } else if (etat.equals("erreur")) {
+            couleur = Couleurs.ROUGE;
+        }
+        dc.setPenWidth(8);
+        dc.setColor(Couleurs.TRAIT, Graphics.COLOR_TRANSPARENT);
+        dc.drawCircle(w / 2, h * 45 / 100, h * 13 / 100);
+        dc.setColor(couleur, Graphics.COLOR_TRANSPARENT);
+        if (etat.equals("encours")) {
+            dc.drawArc(w / 2, h * 45 / 100, h * 13 / 100, Graphics.ARC_CLOCKWISE, 90, 0);
+        } else {
+            dc.drawCircle(w / 2, h * 45 / 100, h * 13 / 100);
+        }
+        dc.setPenWidth(1);
+        var texte = Graphics.fitTextToArea(message, Graphics.FONT_XTINY, w * 70 / 100, h * 20 / 100, true);
+        Dessin.texte(dc, w / 2, h * 72 / 100, Graphics.FONT_XTINY, (texte == null) ? message : texte,
+            etat.equals("erreur") ? Couleurs.ORANGE : Graphics.COLOR_WHITE);
+    }
+}
+
+class SynchroDelegate extends WatchUi.BehaviorDelegate {
+
+    function initialize() {
+        BehaviorDelegate.initialize();
+    }
+
+    // BACK : retour à l'accueil (la réponse éventuelle est ignorée).
+    function onBack() {
+        Synchro.enCours = null;
+        Accueil.afficher(true);
+        return true;
+    }
+
+    function onTap(evenement) {
+        return true;
+    }
+}
+
+// Une synchronisation lancée depuis l'accueil (gardée en mémoire le temps des échanges).
+class SynchroFlux {
+
+    var vue;
+    var transfert;
+
+    function initialize() {
+        vue = new SynchroView();
+        transfert = null;
+    }
+
+    function demarrer() {
+        WatchUi.switchToView(vue, new SynchroDelegate(), WatchUi.SLIDE_IMMEDIATE);
+        transfert = new Transfert(method(:surFin), true);
+        transfert.demarrer();
+    }
+
+    function surFin(ok, message) {
+        transfert = null;
+        if (Synchro.enCours == self) {
+            vue.terminer(ok, message);
+        }
+    }
+}
+
+module Synchro {
+
+    var enCours = null;
+
+    // Remplace l'accueil par l'écran de synchronisation et lance les échanges.
+    function lancer() {
+        enCours = new SynchroFlux();
+        enCours.demarrer();
+    }
+}
