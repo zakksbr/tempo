@@ -1,0 +1,139 @@
+// Tests de l'API : `npm test` (node --test), base SQLite en mémoire.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { ouvrirBase } from '../src/base.js';
+import { creerApp } from '../src/app.js';
+import { aujourdhui, libelles, versLocal } from '../src/dates.js';
+import { minuteFin, construireTimeline } from '../src/timeline.js';
+
+let serveur;
+let url;
+
+before(async () => {
+  const app = creerApp(ouvrirBase(':memory:'));
+  await new Promise((ok) => { serveur = app.listen(0, ok); });
+  url = `http://localhost:${serveur.address().port}`;
+});
+
+after(() => serveur.close());
+
+async function api(chemin, options = {}) {
+  const r = await fetch(url + chemin, {
+    ...options,
+    headers: { 'Content-Type': 'application/json' },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+  const texte = await r.text();
+  return { status: r.status, corps: texte && r.headers.get('content-type')?.includes('json') ? JSON.parse(texte) : texte };
+}
+
+// Un match daté de demain, pour qu'il soit « à venir ».
+function demain(heure = '15:00') {
+  const d = new Date(Date.now() + 24 * 3600 * 1000);
+  return `${aujourdhui(d)}T${heure}`;
+}
+
+const fiche = () => ({
+  date: demain(), stade: 'Stade', equipe_dom: 'cub', equipe_ext: 'MORON',
+  couleur_dom: 0, couleur_ext: 4, competition: 0, categorie: 1, carton_blanc: true, role: 0, notes: '',
+});
+
+test('dates : libellés pour la montre et heure de Paris', () => {
+  assert.deepEqual(libelles('2026-12-20T15:00'), { jour: 'dim. 20/12', heure: '15:00' });
+  // 20/12/2026 14:00 UTC = 15:00 à Paris (heure d'hiver)
+  assert.equal(versLocal(Date.UTC(2026, 11, 20, 14, 0) / 1000), '2026-12-20T15:00');
+});
+
+test('création : noms en majuscules, durée selon la catégorie', async () => {
+  const r = await api('/api/matchs', { method: 'POST', body: fiche() });
+  assert.equal(r.status, 201);
+  assert.equal(r.corps.equipe_dom, 'CUB');
+  assert.equal(r.corps.duree, 45);
+  assert.equal(r.corps.carton_blanc, true);
+});
+
+test('création refusée : nom trop long, date invalide', async () => {
+  const r = await api('/api/matchs', { method: 'POST', body: { ...fiche(), equipe_dom: 'UN NOM BIEN TROP LONG', date: '20/12' } });
+  assert.equal(r.status, 400);
+  assert.equal(r.corps.erreurs.length, 2);
+});
+
+test('montre : matchs à venir au format compact', async () => {
+  await api('/api/matchs', { method: 'POST', body: { ...fiche(), date: '2020-01-01T15:00', equipe_dom: 'ANCIEN' } });
+  const r = await api('/api/montre/matchs');
+  assert.equal(r.status, 200);
+  assert.ok(Array.isArray(r.corps.matchs));
+  assert.ok(r.corps.matchs.every((m) => m.dom !== 'ANCIEN'));
+  const m = r.corps.matchs[0];
+  assert.equal(m.dom, 'CUB');
+  assert.equal(m.heure, '15:00');
+  assert.equal(m.blanc, true);
+  const etat = await api('/api/montre');
+  assert.ok(etat.corps.derniereSynchro);
+  assert.ok(etat.corps.matchsCharges.length >= 1);
+});
+
+// Compte rendu tel que la montre l'envoie (Rapport.mc).
+function compteRendu(matchId) {
+  const debut = 1766239200; // 20/12/2026 15:00 à Paris
+  return {
+    v: 1, matchId, debut, equipes: ['CUB', 'MORON'], couleurs: [0x2F80ED, 0xF2994A],
+    categorie: 1, competition: 0, role: 0, duree: 45, cartonBlanc: true,
+    periodes: [
+      { type: 0, depart: 0, duree: 45, debut, fin: debut + 2830, arrets: 112, ta: 2 },
+      { type: 1, depart: 45, duree: 45, debut: debut + 3700, fin: debut + 3700 + 2900, arrets: 204, ta: 4 },
+    ],
+    journal: [
+      { type: 'carton', eq: 0, num: 7, c: 'J', motif: 'A2', min: '12', ts: debut + 680 },
+      { type: 'but', eq: 0, num: 9, min: '38', ts: debut + 2230 },
+      { type: 'remplacement', eq: 0, num: 7, entrant: 14, min: '45', ts: debut + 3000 },
+      { type: 'but', eq: 1, num: 11, min: '52', ts: debut + 4100 },
+    ],
+    tab: null,
+    sprints: [{ debut: debut + 500, duree: 3, dist: 18, vmax: 24 }],
+    issue: 'enregistree',
+  };
+}
+
+test('compte rendu rattaché au match du dashboard, sans doublon au renvoi', async () => {
+  const cree = await api('/api/matchs', { method: 'POST', body: fiche() });
+  const id = cree.corps.id;
+  const r1 = await api('/api/montre/comptes-rendus', { method: 'POST', body: compteRendu(id) });
+  assert.equal(r1.status, 201);
+  assert.equal(r1.corps.id, id);
+  const r2 = await api('/api/montre/comptes-rendus', { method: 'POST', body: compteRendu(id) });
+  assert.equal(r2.corps.deja, true);
+
+  const detail = await api(`/api/matchs/${id}`);
+  assert.deepEqual(detail.corps.compteRendu.score, [1, 1]);
+  const t = detail.corps.compteRendu.timeline;
+  assert.equal(t[0].min, "12'");
+  assert.equal(t[0].type, 'carton');
+  assert.equal(t[1].texte, '9 CUB · 1-0');
+  // fin de la 1re période à 47:10 -> 45+3, avant le changement noté à 45'
+  assert.equal(t[2].type, 'fin');
+  assert.equal(t[2].min, '45+3');
+  assert.equal(t[3].texte, '7 > 14 CUB');
+  assert.equal(detail.corps.compteRendu.donnees.sprints, 1);
+
+  // un match terminé ne part plus vers la montre
+  const montre = await api('/api/montre/matchs');
+  assert.ok(montre.corps.matchs.every((m) => m.id !== id));
+
+  const md = await api(`/api/matchs/${id}/export`);
+  assert.match(md.corps, /# CUB 1-1 MORON/);
+});
+
+test('compte rendu d\'un match créé sur la montre : le match est créé', async () => {
+  const r = await api('/api/montre/comptes-rendus', { method: 'POST', body: { ...compteRendu(null), debut: 1766300000 } });
+  assert.equal(r.status, 201);
+  const detail = await api(`/api/matchs/${r.corps.id}`);
+  assert.equal(detail.corps.match.equipe_ext, 'MORON');
+  assert.equal(detail.corps.match.couleur_ext, 4);
+});
+
+test('timeline : minute de fin de période', () => {
+  assert.equal(minuteFin({ depart: 0, duree: 45, debut: 0, fin: 2700 }), '45+1');
+  assert.equal(minuteFin({ depart: 45, duree: 45, debut: 0, fin: 2000 }), '79');
+  assert.deepEqual(construireTimeline({ equipes: ['A', 'B'], journal: [], periodes: [] }), []);
+});
