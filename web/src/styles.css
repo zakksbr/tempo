@@ -115,7 +115,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Ordinateur */
 .ordi { height: 100vh; display: flex; flex-direction: column; }
 .barre { height: 56px; flex-shrink: 0; display: flex; align-items: center; gap: 28px; padding: 0 24px; border-bottom: 1px solid var(--trait); }
-.barre .marque { font-size: 19px; font-weight: 700; margin-right: 12px; }
+.barre .marque { height: 22px; margin-right: 12px; }
+.nav .symbole { width: 30px; height: 30px; }
 .barre .onglet { font-size: 15px; color: var(--gris); }
 .barre .onglet.actif { color: var(--orange); font-weight: 600; }
 .barre .espace { flex: 1; }
