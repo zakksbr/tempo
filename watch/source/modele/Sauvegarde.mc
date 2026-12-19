@@ -73,7 +73,7 @@ module Sauvegarde {
             "etat" => m.etat, "equipes" => m.equipes, "couleurs" => m.couleurs,
             "categorie" => m.categorie, "blanc" => m.cartonBlanc,
             "competition" => m.competition, "role" => m.role,
-            "periodes" => periodes, "pause" => m.debutPause, "apause" => m.alertePause,
+            "periodes" => periodes, "pause" => m.debutPause, "fpause" => m.finPause, "apause" => m.alertePause,
             "apause15" => m.alertePause15,
             "tab" => (m.tab == null) ? null : {"premier" => m.tab.premier, "tirs" => m.tab.tirs},
             "sprints" => m.sprints.liste, "sprint" => m.sprints.enCours, "dist" => m.sprints.derniereDistance,
@@ -91,6 +91,7 @@ module Sauvegarde {
         m.categorie = d["categorie"];
         m.cartonBlanc = d["blanc"];
         m.debutPause = d["pause"];
+        m.finPause = d["fpause"];
         m.alertePause = d["apause"];
         // champs ajoutés en V1b : absents d'une sauvegarde V1a
         m.competition = (d["competition"] == null) ? Categories.CHAMPIONNAT : d["competition"];

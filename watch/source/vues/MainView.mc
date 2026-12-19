@@ -88,6 +88,10 @@ class MainView extends WatchUi.View {
         if (match.etat == Etat.AVANT) {
             var enr = app.enregistrement;
             droite = ["GPS", enr.libelleGps(), enr.couleurGps()];
+        } else if (match.attenteReprise()) {
+            // pause terminée : on attend le coup d'envoi de la période suivante
+            gauche = ["PÉRIODE", Periode.libelleCourt(match.periodes.size()), Graphics.COLOR_WHITE];
+            droite = ["PAUSE", Format.court(match.dureePause(maintenant)), Couleurs.BLEU_PAUSE];
         } else if (match.etat == Etat.PAUSE) {
             var pause = match.typePause();
             if (pause == 2) {
@@ -138,6 +142,9 @@ class MainView extends WatchUi.View {
         if (match.etat == Etat.AVANT) {
             valeur = Format.chrono(0);
             couleur = Couleurs.GRIS_FONCE;
+        } else if (match.attenteReprise()) {
+            valeur = Format.chrono(match.prochainDepart() * 60);
+            couleur = Couleurs.GRIS_FONCE;
         } else if (match.etat == Etat.PAUSE) {
             valeur = Format.chrono(match.dureePause(maintenant));
             couleur = pauseDepassee(match, maintenant) ? Couleurs.ORANGE : Couleurs.BLEU_PAUSE;
@@ -165,6 +172,8 @@ class MainView extends WatchUi.View {
         var message = match.messageActif(maintenant);
         if (message != null) {
             Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, message, Couleurs.ORANGE);
+        } else if (match.attenteReprise()) {
+            Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, "START : coup d'envoi", Couleurs.GRIS);
         } else if (pauseDepassee(match, maintenant)) {
             Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, "15 min dépassées", Couleurs.ORANGE);
         } else if (match.etat == Etat.PAUSE && match.exclusions.liste.size() == 0 && match.blessures.liste.size() == 0) {
@@ -183,6 +192,10 @@ class MainView extends WatchUi.View {
             var message = match.messageActif(Time.now().value());
             Dessin.texte(dc, w / 2, y2 + 40, Graphics.FONT_XTINY, (message != null) ? message : "START : coup d'envoi",
                 (message != null) ? Couleurs.ORANGE : Couleurs.GRIS);
+            return;
+        }
+        if (match.attenteReprise()) {
+            Dessin.texte(dc, w / 2, y2 + 40, Graphics.FONT_XTINY, "START : coup d'envoi", Couleurs.GRIS);
             return;
         }
         var e = match.dernierRemplacement();

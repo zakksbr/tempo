@@ -13,6 +13,7 @@ class Match {
     var role;          // Categories.CENTRAL ou ASSISTANT
     var periodes;      // Periode[] : 2 mi-temps, puis 2 prolongations éventuelles
     var debutPause;    // horodatage du début de la pause
+    var finPause;      // horodatage de la fin de la pause, null tant qu'elle dure
     var alertePause;   // vibration des 10 min de pause déjà déclenchée
     var alertePause15; // alerte des 15 min de pause entre les prolongations
     var tab;           // TirsAuBut, null hors séance
@@ -34,6 +35,7 @@ class Match {
         role = Categories.CENTRAL;
         periodes = [];
         debutPause = null;
+        finPause = null;
         alertePause = false;
         alertePause15 = false;
         tab = null;
@@ -78,6 +80,7 @@ class Match {
         etat = Etat.EN_JEU;
         alertePause = false;
         alertePause15 = false;
+        finPause = null;
         // les exclusions figées pendant la pause repartent d'ici
         exclusions.derniereMaj = maintenant;
     }
@@ -120,6 +123,7 @@ class Match {
         etat = suivant;
         if (etat == Etat.PAUSE) {
             debutPause = maintenant;
+            finPause = null;
             alertePause = false;
             alertePause15 = false;
         } else if (etat == Etat.TAB) {
@@ -135,8 +139,23 @@ class Match {
     }
 
     // Secondes écoulées depuis le début de la pause.
+    // Arrêtée (figée) une fois la pause terminée.
     function dureePause(maintenant) {
-        return (debutPause == null) ? 0 : maintenant - debutPause;
+        if (debutPause == null) {
+            return 0;
+        }
+        return ((finPause != null) ? finPause : maintenant) - debutPause;
+    }
+
+    // Fin de la pause (START + validation) : le chrono de pause s'arrête,
+    // la période suivante attend son coup d'envoi (START).
+    function terminerPause(maintenant) {
+        finPause = maintenant;
+    }
+
+    // Pause terminée, coup d'envoi de la période suivante pas encore donné.
+    function attenteReprise() {
+        return etat == Etat.PAUSE && finPause != null;
     }
 
     // Minute de jeu au format feuille de match. Pendant une pause, minute de

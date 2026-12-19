@@ -47,9 +47,15 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
             lancerPeriode();
             return;
         } else if (match.etat == Etat.PAUSE) {
-            // Fin de la pause : uniquement après validation.
-            Confirmer.demander("Lancer la\n" + Periode.libelleType(match.periodes.size()) + " ?",
-                "Pause " + Format.court(match.dureePause(maintenant)), method(:surReprise), false);
+            if (match.attenteReprise()) {
+                // pause terminée : START donne le coup d'envoi, comme au début du match
+                lancerPeriode();
+            } else {
+                // fin de la pause : uniquement après validation ; la période
+                // suivante ne démarre pas, elle attend son coup d'envoi
+                Confirmer.demander((match.typePause() == 1) ? "Terminer la\nmi-temps ?" : "Terminer\nla pause ?",
+                    "Pause " + Format.court(match.dureePause(maintenant)), method(:surFinPause), false);
+            }
             return;
         } else if (match.etat == Etat.TAB) {
             if (match.tab.premier == null) {
@@ -77,10 +83,14 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
         WatchUi.requestUpdate();
     }
 
-    function surReprise(oui) {
+    function surFinPause(oui) {
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
         if (oui) {
-            lancerPeriode();
+            var app = getApp();
+            app.match.terminerPause(Time.now().value());
+            Alertes.courte();
+            app.sauvegarder();
+            WatchUi.requestUpdate();
         }
     }
 

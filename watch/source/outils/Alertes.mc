@@ -68,7 +68,7 @@ module Alertes {
                 triple();
                 change = true;
             }
-        } else if (match.etat == Etat.PAUSE) {
+        } else if (match.etat == Etat.PAUSE && !match.attenteReprise()) {
             // mi-temps et pause entre les prolongations : vibration à 10 min ;
             // pas d'alerte avant les prolongations
             var pause = match.typePause();
