@@ -145,6 +145,9 @@ class MainView extends WatchUi.View {
         } else if (match.attenteReprise()) {
             valeur = Format.chrono(match.prochainDepart() * 60);
             couleur = Couleurs.GRIS_FONCE;
+        } else if (match.etat == Etat.PAUSE && !match.pauseLancee()) {
+            valeur = Format.chrono(0);
+            couleur = Couleurs.GRIS_FONCE;
         } else if (match.etat == Etat.PAUSE) {
             valeur = Format.chrono(match.dureePause(maintenant));
             couleur = pauseDepassee(match, maintenant) ? Couleurs.ORANGE : Couleurs.BLEU_PAUSE;
@@ -174,6 +177,9 @@ class MainView extends WatchUi.View {
             Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, message, Couleurs.ORANGE);
         } else if (match.attenteReprise()) {
             Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, "START : coup d'envoi", Couleurs.GRIS);
+        } else if (match.etat == Etat.PAUSE && !match.pauseLancee()) {
+            Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY,
+                (match.typePause() == 1) ? "START : chrono mi-temps" : "START : chrono pause", Couleurs.GRIS);
         } else if (pauseDepassee(match, maintenant)) {
             Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, "15 min dépassées", Couleurs.ORANGE);
         } else if (match.etat == Etat.PAUSE && match.exclusions.liste.size() == 0 && match.blessures.liste.size() == 0) {
@@ -196,6 +202,10 @@ class MainView extends WatchUi.View {
         }
         if (match.attenteReprise()) {
             Dessin.texte(dc, w / 2, y2 + 40, Graphics.FONT_XTINY, "START : coup d'envoi", Couleurs.GRIS);
+            return;
+        }
+        if (match.etat == Etat.PAUSE && !match.pauseLancee()) {
+            Dessin.texte(dc, w / 2, y2 + 40, Graphics.FONT_XTINY, "START : chrono pause", Couleurs.GRIS);
             return;
         }
         var e = match.dernierRemplacement();

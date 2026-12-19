@@ -62,7 +62,12 @@ function testFinDeMiTempsNeLancePasLa2ePeriode(logger) {
     var m = new Match();
     m.demarrerPeriode(0);
     m.terminerPeriode(2800);
+    // fin de la 1re période : le chrono de mi-temps attend d'être lancé
+    Test.assert(!m.pauseLancee());
+    Test.assertEqual(m.dureePause(2900), 0);
+    m.lancerPause(2800);
     Test.assert(!m.attenteReprise());
+    Test.assertEqual(m.dureePause(3100), 300);
     m.terminerPause(3700);
     // la mi-temps est finie mais la 2e période attend son coup d'envoi
     Test.assertEqual(m.etat, Etat.PAUSE);

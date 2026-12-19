@@ -12,7 +12,7 @@ class Match {
     var competition;   // Categories.CHAMPIONNAT, COUPE_PROL ou COUPE_TAB
     var role;          // Categories.CENTRAL ou ASSISTANT
     var periodes;      // Periode[] : 2 mi-temps, puis 2 prolongations éventuelles
-    var debutPause;    // horodatage du début de la pause
+    var debutPause;    // horodatage du lancement du chrono de pause, null tant qu'il n'est pas lancé
     var finPause;      // horodatage de la fin de la pause, null tant qu'elle dure
     var alertePause;   // vibration des 10 min de pause déjà déclenchée
     var alertePause15; // alerte des 15 min de pause entre les prolongations
@@ -122,7 +122,8 @@ class Match {
         sprints.cloturer(maintenant);
         etat = suivant;
         if (etat == Etat.PAUSE) {
-            debutPause = maintenant;
+            // le chrono de pause attend que l'arbitre le lance (START)
+            debutPause = null;
             finPause = null;
             alertePause = false;
             alertePause15 = false;
@@ -145,6 +146,16 @@ class Match {
             return 0;
         }
         return ((finPause != null) ? finPause : maintenant) - debutPause;
+    }
+
+    // Chaque chrono se lance à la main : 1re période, mi-temps, 2e période.
+    function pauseLancee() {
+        return debutPause != null;
+    }
+
+    // Lancement du chrono de pause (START).
+    function lancerPause(maintenant) {
+        debutPause = maintenant;
     }
 
     // Fin de la pause (START + validation) : le chrono de pause s'arrête,

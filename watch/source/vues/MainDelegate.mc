@@ -50,6 +50,12 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
             if (match.attenteReprise()) {
                 // pause terminée : START donne le coup d'envoi, comme au début du match
                 lancerPeriode();
+            } else if (!match.pauseLancee()) {
+                // fin de période : START lance le chrono de la mi-temps
+                match.lancerPause(maintenant);
+                Alertes.courte();
+                app.sauvegarder();
+                WatchUi.requestUpdate();
             } else {
                 // fin de la pause : uniquement après validation ; la période
                 // suivante ne démarre pas, elle attend son coup d'envoi
