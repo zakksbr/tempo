@@ -1,12 +1,8 @@
-// Règles partagées : palette des équipes, catégories, compétitions, motifs IFAB,
+// Règles partagées : palette des équipes, motifs IFAB, durée par défaut
 // et validation d'une fiche de match envoyée par le dashboard.
 
 // Même ordre que Couleurs.liste() sur la montre.
 export const PALETTE = ['#2F80ED', '#EB5757', '#27AE60', '#F2C94C', '#F2994A', '#FFFFFF', '#9B51E0', '#828282'];
-
-export const CATEGORIES = ['U15 et moins', 'U17', 'U19', 'Seniors'];
-export const COMPETITIONS = ['Championnat', 'Coupe · prol.', 'Coupe · t.a.b.'];
-export const ROLES = ['Central', 'Assistant'];
 
 // Motifs IFAB (Loi 12), libellés du cahier des charges.
 export const MOTIFS = {

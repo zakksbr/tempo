@@ -20,7 +20,7 @@ function lireAdresse() {
   return { page: 'liste' };
 }
 
-export function aller(chemin) {
+function aller(chemin) {
   window.location.hash = chemin;
 }
 

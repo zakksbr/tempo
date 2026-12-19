@@ -11,13 +11,11 @@ import Toybox.Sensor;
 class Enregistrement {
 
     var session;
-    var gpsPret;
     var qualiteGps;   // Position.QUALITY_*, null tant que la montre n'a rien renvoyé
     var champSprints;
 
     function initialize() {
         session = null;
-        gpsPret = false;
         qualiteGps = null;
         champSprints = null;
     }
@@ -57,7 +55,6 @@ class Enregistrement {
             return;
         }
         qualiteGps = info.accuracy;
-        gpsPret = qualiteGps >= Position.QUALITY_USABLE;
     }
 
     // Étapes de l'acquisition du GPS :
