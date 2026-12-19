@@ -79,6 +79,7 @@ tailscale serve --bg 3000                    # HTTPS sur https://<machine>.<tail
 
 ## Organisation du dépôt
 
+- `docs/logo/` : logo de Tempo (SVG, PNG, icône iPhone pour la V3)
 - `docs/diagrammes/` : analyse UML (fichiers UMLet, à ouvrir avec l'extension UMLet de VS Code)
   - `contexteStatique.uxf`, `paquets.uxf`
   - `CU-*.uxf` : un diagramme de cas d'utilisation par paquet

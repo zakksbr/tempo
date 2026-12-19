@@ -1,0 +1,26 @@
+Tempo : logo (piste A, rond central)
+
+Couleurs
+  Encre   #101317
+  Jaune   #F7C600
+  Blanc   #FFFFFF
+Police du nom : Barlow Condensed Bold (déjà convertie en tracés dans les SVG)
+
+montre/
+  launcher_icon.png   54 x 54 px, fond transparent (taille attendue par la Forerunner 165)
+  launcher_icon.svg   même chose en vectoriel, si tu préfères le déclarer en SVG
+  -> à mettre dans resources/drawables/ du projet Connect IQ, à la place de launcher_icon.png
+
+iphone/
+  AppIcon-1024.png    1024 x 1024 px, carré plein sans transparence ; iOS arrondit lui-même les coins
+  -> à glisser dans Assets.xcassets / AppIcon dans Xcode
+
+web/  (dashboard React)
+  favicon.svg, favicon-32.png, apple-touch-icon.png (180), icon-192.png, icon-512.png
+  -> dans public/, puis :
+     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+     <link rel="icon" href="/favicon-32.png" sizes="32x32">
+     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+svg/ et png/
+  Symbole seul et logo horizontal (symbole + TEMPO), en version fond clair et fond sombre
