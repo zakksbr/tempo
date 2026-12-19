@@ -1,5 +1,6 @@
 import Toybox.Lang;
 import Toybox.System;
+import Toybox.Timer;
 import Toybox.WatchUi;
 
 // Distinguer le vrai bouton START d'un toucher de l'écran.
@@ -39,36 +40,94 @@ module Boutons {
     }
 }
 
-// BACK maintenu (≥ 0,8 s) pour revenir en arrière dans les saisies :
-// un appui court par erreur ne fait plus rien perdre.
-// La durée se mesure entre onKeyPressed et onKeyReleased. Si la montre
-// n'envoie jamais onKeyPressed, BACK garde son comportement normal
-// (sinon on ne pourrait plus revenir en arrière du tout).
+// BACK maintenu 1,5 s pour revenir en arrière (ou quitter, supprimer) :
+// un appui court par erreur ne fait rien perdre. L'action part d'elle-même
+// au bout de 1,5 s, BACK encore enfoncé (minuteur lancé par onKeyPressed),
+// sans dépendre du relâchement. Si la montre n'envoie jamais onKeyPressed,
+// BACK garde son comportement normal (sinon plus de retour possible).
 module Retour {
 
-    const MAINTIEN = 800;   // ms
+    const MAINTIEN = 1500;   // ms
 
     var pressionsRecues = false;
-    var debut = null;
+    var maintien = null;
 
     function estBack(evenement) {
         return evenement.getKey() == WatchUi.KEY_ESC;
     }
 
-    function presse() {
+    // onKeyPressed(BACK) : action lancée si BACK est encore enfoncé dans 1,5 s.
+    function presse(action) {
         pressionsRecues = true;
-        debut = System.getTimer();
+        if (maintien == null) {
+            maintien = new MaintienBack();
+        }
+        maintien.lancer(action);
     }
 
-    // Au relâchement : true si BACK a été maintenu assez longtemps.
+    // onKeyReleased(BACK) : true si l'action a déjà eu lieu (BACK maintenu).
     function relache() {
-        var maintenu = debut != null && Boutons.ecart(debut, System.getTimer()) >= MAINTIEN;
-        debut = null;
-        return maintenu;
+        return (maintien != null) ? maintien.relacher() : false;
+    }
+
+    // Vue quittée (autre écran, musique, notification) : plus d'action en attente.
+    function annuler() {
+        if (maintien != null) {
+            maintien.arreter();
+        }
     }
 
     // onKey(BACK) : la montre envoie-t-elle les appuis séparément ?
     function mesurable() {
         return pressionsRecues;
+    }
+}
+
+class MaintienBack {
+
+    var minuteur;
+    var action;
+    var fait;
+
+    function initialize() {
+        minuteur = null;
+        action = null;
+        fait = false;
+    }
+
+    function lancer(methode) {
+        arreter();
+        fait = false;
+        action = methode;
+        if (methode != null) {
+            minuteur = new Timer.Timer();
+            minuteur.start(method(:fin), Retour.MAINTIEN, false);
+        }
+    }
+
+    function fin() {
+        minuteur = null;
+        fait = true;
+        var a = action;
+        action = null;
+        if (a != null) {
+            Alertes.courte();
+            a.invoke();
+        }
+    }
+
+    function relacher() {
+        var f = fait;
+        arreter();
+        fait = false;
+        return f;
+    }
+
+    function arreter() {
+        if (minuteur != null) {
+            minuteur.stop();
+            minuteur = null;
+        }
+        action = null;
     }
 }

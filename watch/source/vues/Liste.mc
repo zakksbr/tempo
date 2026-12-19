@@ -6,9 +6,10 @@ import Toybox.WatchUi;
 
 // Liste aux boutons, dessinée par l'appli (maquettes 03, 04, 06) :
 // élément choisi en gros entre deux traits, voisins en gris, barre de
-// défilement sur le bord droit. UP / DOWN défilent (maintenus : défilement
-// rapide), START valide. Dans les saisies, BACK doit être MAINTENU pour
-// revenir en arrière : un appui court affiche seulement un rappel.
+// défilement sur le bord droit. UP / DOWN défilent (UP maintenu : défilement
+// rapide ; DOWN maintenu est pris par la montre pour la musique), START valide.
+// Dans les saisies, BACK doit être MAINTENU 1,5 s pour revenir en arrière :
+// un appui court affiche seulement un rappel.
 //
 // options : tableau de [identifiant, libellé, sous-libellé ou null, couleur ou null].
 class ListeView extends WatchUi.View {
@@ -36,6 +37,7 @@ class ListeView extends WatchUi.View {
 
     function onHide() {
         arreterDefilement();
+        Retour.annuler();
     }
 
     function deplacer(pas) {
@@ -90,7 +92,14 @@ class ListeView extends WatchUi.View {
         var bande = h * 23 / 100;
         var haut = h / 2 - bande / 2;
         var ecart = h * 19 / 100;
-        if (n > 1) {
+        if (n == 2) {
+            // deux choix : l'autre une seule fois, à sa place dans la liste
+            if (index == 0) {
+                dessinerVoisin(dc, options[1], h / 2 + ecart + bande / 4);
+            } else {
+                dessinerVoisin(dc, options[0], h / 2 - ecart - bande / 4);
+            }
+        } else if (n > 2) {
             dessinerVoisin(dc, options[Liste.suivant(index, n, -1)], h / 2 - ecart - bande / 4);
             dessinerVoisin(dc, options[Liste.suivant(index, n, 1)], h / 2 + ecart + bande / 4);
         }
@@ -194,11 +203,9 @@ class ListeDelegate extends WatchUi.BehaviorDelegate {
     function onKeyPressed(evenement) {
         var touche = evenement.getKey();
         if (touche == WatchUi.KEY_ESC) {
-            Retour.presse();
+            Retour.presse(maintien ? method(:retour) : null);
         } else if (touche == WatchUi.KEY_UP) {
             vue.demarrerDefilement(-1);
-        } else if (touche == WatchUi.KEY_DOWN) {
-            vue.demarrerDefilement(1);
         }
         return false;
     }
@@ -206,14 +213,16 @@ class ListeDelegate extends WatchUi.BehaviorDelegate {
     function onKeyReleased(evenement) {
         var touche = evenement.getKey();
         if (touche == WatchUi.KEY_ESC) {
-            if (Retour.relache() || !maintien) {
+            if (Retour.relache()) {
+                // déjà revenu en arrière au bout de 1,5 s
+            } else if (!maintien) {
                 retour();
             } else {
                 vue.afficherRappel();
             }
             return true;
         }
-        if (touche == WatchUi.KEY_UP || touche == WatchUi.KEY_DOWN) {
+        if (touche == WatchUi.KEY_UP) {
             vue.arreterDefilement();
         }
         return false;

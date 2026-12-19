@@ -238,9 +238,20 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
 
     function onKeyPressed(evenement) {
         if (Retour.estBack(evenement)) {
-            Retour.presse();
+            var match = getApp().match;
+            if (match.etat == Etat.AVANT) {
+                Retour.presse(method(:quitter));
+            } else if (match.etat == Etat.TERMINE && match.issue == null) {
+                Retour.presse(method(:demanderSuppression));
+            } else {
+                Retour.presse(null);
+            }
         }
         return false;
+    }
+
+    function quitter() {
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 
     // Match terminé, activité pas encore enregistrée : la suppression
@@ -252,18 +263,14 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
         var maintenu = Retour.relache();
         var match = getApp().match;
         if (match.etat == Etat.AVANT) {
-            if (maintenu) {
-                WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-            } else {
+            if (!maintenu) {
                 match.definirMessage("Maintenir BACK : quitter", Time.now().value());
                 WatchUi.requestUpdate();
             }
             return true;
         }
         if (match.etat == Etat.TERMINE && match.issue == null) {
-            if (maintenu) {
-                demanderSuppression();
-            } else {
+            if (!maintenu) {
                 match.definirMessage("Maintenir BACK : supprimer", Time.now().value());
                 Alertes.courte();
                 WatchUi.requestUpdate();
