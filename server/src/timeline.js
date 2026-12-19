@@ -30,7 +30,8 @@ export function minuteFin(p) {
 }
 
 // Lignes de la timeline, dans l'ordre du match.
-// Chaque ligne : { min, type, couleur?, eq?, texte }.
+// Chaque ligne : { min, type, couleur?, eq?, texte, detail? }.
+// `texte` avec le nom de l'équipe (export), `detail` sans (frise du dashboard, équipe donnée par le côté).
 export function construireTimeline(cr) {
   const equipes = cr.equipes ?? ['DOMICILE', 'EXTÉRIEUR'];
   const elements = [];
@@ -61,16 +62,17 @@ export function construireTimeline(cr) {
     const min = e.min === 'TAB' ? 'TAB' : `${e.min}'`;
     if (e.type === 'but') {
       score[e.eq] += 1;
-      lignes.push({ min, type: 'but', eq: e.eq, texte: `${e.num} ${nom} · ${score[0]}-${score[1]}` });
+      lignes.push({ min, type: 'but', eq: e.eq, texte: `${e.num} ${nom} · ${score[0]}-${score[1]}`, detail: `${e.num} · ${score[0]}-${score[1]}` });
     } else if (e.type === 'carton') {
       const texte = e.c === 'B'
         ? `${e.num} ${nom} · exclusion 10 min`
         : `${e.num} ${nom} · ${e.motif} ${MOTIFS[e.motif] ?? ''}`.trim();
-      lignes.push({ min, type: 'carton', couleur: e.c, eq: e.eq, texte });
+      const detail = e.c === 'B' ? `${e.num} · exclusion 10 min` : `${e.num} · ${MOTIFS[e.motif] ?? e.motif}`;
+      lignes.push({ min, type: 'carton', couleur: e.c, eq: e.eq, texte, detail });
     } else if (e.type === 'remplacement') {
-      lignes.push({ min, type: 'remplacement', eq: e.eq, texte: `${e.num} > ${e.entrant} ${nom}` });
+      lignes.push({ min, type: 'remplacement', eq: e.eq, texte: `${e.num} > ${e.entrant} ${nom}`, detail: `${e.num} > ${e.entrant}` });
     } else if (e.type === 'blessure') {
-      lignes.push({ min, type: 'blessure', eq: e.eq, texte: `${e.num} ${nom} · blessure ${duree(e.duree)}` });
+      lignes.push({ min, type: 'blessure', eq: e.eq, texte: `${e.num} ${nom} · blessure ${duree(e.duree)}`, detail: `${e.num} · blessure ${duree(e.duree)}` });
     } else if (e.type === 'tab') {
       const gagnant = e.s0 > e.s1 ? equipes[0] : equipes[1];
       lignes.push({ min: 'TAB', type: 'tab', texte: `Tirs au but ${e.s0}-${e.s1} · ${gagnant}` });
