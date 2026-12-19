@@ -2,9 +2,9 @@ import Toybox.Lang;
 
 // Séance de tirs au but (V1b, maquette 08) : un appui par tir, marqué ou raté.
 // Les équipes alternent à partir de celle qui commence.
+// Nombre de tirs de la série : Categories.TAB_SERIE (constante de module,
+// lisible aussi depuis les vues).
 class TirsAuBut {
-
-    const SERIE = 5;   // tirs par équipe avant la mort subite
 
     var premier;   // équipe qui tire en premier (0 ou 1), null tant qu'elle n'est pas choisie
     var tirs;      // [{"eq", "ok"}] dans l'ordre
@@ -71,7 +71,7 @@ class TirsAuBut {
     function restants(equipe) {
         var n = nombre(equipe);
         var autre = nombre(1 - equipe);
-        var r = SERIE - n;
+        var r = Categories.TAB_SERIE - n;
         if (autre - n > r) {
             r = autre - n;
         }

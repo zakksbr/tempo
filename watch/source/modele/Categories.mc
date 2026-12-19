@@ -7,6 +7,8 @@ module Categories {
     const DUREE_MI_TEMPS = 15;       // minutes, toutes catégories
     const DUREE_PROLONGATION = 15;   // minutes (V1b)
     const DUREE_EXCLUSION = 600;     // secondes, carton blanc
+    const DUREE_BLESSURE = 60;       // secondes : le chrono de blessure s'arrête seul à 1 min
+    const TAB_SERIE = 5;             // tirs au but par équipe avant la mort subite
 
     // Réglage "competition" (V1b) : que faire après la 2e période à égalité.
     const CHAMPIONNAT = 0;   // fin du match

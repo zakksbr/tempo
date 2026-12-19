@@ -344,10 +344,10 @@ class MainView extends WatchUi.View {
         var n1 = tab.nombre(1);
         var plus = (n0 > n1) ? n0 : n1;
         var fin = plus + ((n0 == n1) ? 1 : 0);
-        if (fin < TirsAuBut.SERIE) {
-            fin = TirsAuBut.SERIE;
+        if (fin < Categories.TAB_SERIE) {
+            fin = Categories.TAB_SERIE;
         }
-        var debut = fin - TirsAuBut.SERIE;
+        var debut = fin - Categories.TAB_SERIE;
         var auTir = (tab.vainqueur() == null) ? tab.equipeAuTir() : null;
 
         var police = Graphics.FONT_TINY;
@@ -359,7 +359,7 @@ class MainView extends WatchUi.View {
         var c = 12;
         var r = 10;
         var pas = 26;
-        var total = c + 6 + largeurNom + 10 + TirsAuBut.SERIE * pas;
+        var total = c + 6 + largeurNom + 10 + Categories.TAB_SERIE * pas;
         var x0 = (w - total) / 2;
         for (var e = 0; e < 2; e += 1) {
             var y = (e == 0) ? h * 53 / 100 : h * 64 / 100;
