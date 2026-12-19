@@ -1,8 +1,7 @@
 // Copie cohérente de la base pendant que le serveur tourne (VACUUM INTO) :
 // restic peut ensuite sauvegarder cette copie sans risque de fichier à moitié écrit.
-// Sur le serveur, avant restic :
-//   docker compose -f /srv/apps/tempo/docker-compose.yml exec -T tempo node src/sauvegarde.js
-// Copie écrite par défaut dans /donnees/sauvegarde/tempo.db (soit /srv/apps/tempo/data/sauvegarde/).
+// Avec Docker : docker compose exec -T tempo node src/sauvegarde.js
+// Copie écrite par défaut dans /donnees/sauvegarde/tempo.db (dossier data/ du compose).
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

@@ -57,35 +57,9 @@ flowchart LR
 
 ## Serveur et dashboard
 
-Le serveur (Node.js 22, base SQLite intégrée à Node, Express) sert l'API et le dashboard React compilé, à la même adresse.
+Le serveur (Node.js 22, base SQLite intégrée à Node, Express) sert l'API et le dashboard React compilé, à la même adresse. Il est livré en image Docker (`Dockerfile`, `docker-compose.yml`) et n'est accessible qu'en HTTPS via Tailscale.
 
-**Sur le Mac, pour développer :**
-
-```bash
-cd server && npm install && npm run dev      # API sur http://localhost:3000
-cd web && npm install && npm run dev         # dashboard sur http://localhost:5173 (appels /api renvoyés vers le serveur)
-cd server && npm test                        # tests de l'API
-```
-
-**Sur le serveur maison** (Debian, x86_64, dossier `/srv/apps/tempo`, image construite sur place) :
-
-```bash
-cd /srv/apps && git clone git@github.com:zakksbr/tempo.git && cd tempo
-docker compose up -d --build                                   # base dans ./data, port 3000 sur la machine seulement
-sudo tailscale serve --bg --https=8445 http://127.0.0.1:3000   # https://serveur-zak.taild2afb7.ts.net:8445
-```
-
-Mise à jour : `cd /srv/apps/tempo && git pull && docker compose up -d --build`.
-
-Sauvegarde : avant la ligne `restic ... backup /srv/apps` de `/usr/local/bin/sauvegarde.sh`, ajouter une copie cohérente de la base :
-
-```bash
-docker compose -f /srv/apps/tempo/docker-compose.yml exec -T tempo node src/sauvegarde.js
-```
-
-La copie est écrite dans `/srv/apps/tempo/data/sauvegarde/tempo.db`, puis sauvegardée par restic avec le reste de `/srv/apps`.
-
-Le dashboard s'ouvre à `https://serveur-zak.taild2afb7.ts.net:8445` sur le Mac et l'iPhone, Tailscale actif. Sur l'iPhone, Partager puis « Sur l'écran d'accueil » l'installe comme une appli. La montre utilise la même adresse (réglage `serveur` de `watch/resources/settings/properties.xml`).
+Développement : `npm run dev` dans `server/` (API) et dans `web/` (dashboard, appels `/api` renvoyés vers le serveur) ; `npm test` dans `server/` pour les tests de l'API.
 
 ## Organisation du dépôt
 
