@@ -188,7 +188,7 @@ function testFinDesTirsAuButDansLeJournal(logger) {
     Test.assertEqual(m.score(0), 0);
     var lignes = m.journal.decrire(m.journal.dernier(), m.equipes);
     Test.assertEqual(lignes[0], "T.A.B. 1-0");
-    Test.assertEqual(lignes[1], "DOMICILE gagne");
+    Test.assertEqual(lignes[1], "DOM gagne");
     return true;
 }
 

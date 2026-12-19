@@ -62,10 +62,10 @@ export default function Formulaire({ initial, attente, grand, onEnregistrer, onA
       <div className="champ"><label htmlFor="stade">Stade</label>
         <input id="stade" value={f.stade} onChange={champ('stade')} maxLength={80} placeholder="Facultatif" /></div>
       <div className="champ"><label htmlFor="dom">Domicile</label>
-        <input id="dom" value={f.equipe_dom} onChange={(e) => maj('equipe_dom')(e.target.value.toUpperCase())} maxLength={12} required /></div>
+        <input id="dom" value={f.equipe_dom} onChange={(e) => maj('equipe_dom')(e.target.value.toUpperCase())} maxLength={6} placeholder="Abréviation" required /></div>
       <Couleurs nom="domicile" valeur={f.couleur_dom} onChoisir={maj('couleur_dom')} />
       <div className="champ"><label htmlFor="ext">Extérieur</label>
-        <input id="ext" value={f.equipe_ext} onChange={(e) => maj('equipe_ext')(e.target.value.toUpperCase())} maxLength={12} required /></div>
+        <input id="ext" value={f.equipe_ext} onChange={(e) => maj('equipe_ext')(e.target.value.toUpperCase())} maxLength={6} placeholder="Abréviation" required /></div>
       <Couleurs nom="extérieur" valeur={f.couleur_ext} onChoisir={maj('couleur_ext')} />
     </div>
   );

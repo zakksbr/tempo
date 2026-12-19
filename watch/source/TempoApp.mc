@@ -84,8 +84,8 @@ class TempoApp extends Application.AppBase {
     function nouveauMatch() {
         var m = new Match();
         m.equipes = [
-            lireReglage("equipeDomicile", "DOMICILE").toUpper(),
-            lireReglage("equipeExterieur", "EXTÉRIEUR").toUpper()
+            lireReglage("equipeDomicile", "DOM").toUpper(),
+            lireReglage("equipeExterieur", "EXT").toUpper()
         ];
         m.couleurs = [
             Couleurs.equipe(lireReglage("couleurDomicile", 0)),

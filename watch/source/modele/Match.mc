@@ -30,7 +30,7 @@ class Match {
 
     function initialize() {
         etat = Etat.AVANT;
-        equipes = ["DOMICILE", "EXTÉRIEUR"];
+        equipes = ["DOM", "EXT"];
         couleurs = [Couleurs.equipe(0), Couleurs.equipe(4)];
         categorie = 1;
         duree = null;

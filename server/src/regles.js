@@ -56,8 +56,8 @@ function entier(valeur, min, max, nom, erreurs) {
 
 function nomEquipe(valeur, nom, erreurs) {
   const texte = String(valeur ?? '').trim().toUpperCase();
-  if (texte.length === 0 || texte.length > 12) {
-    erreurs.push(`${nom} : de 1 à 12 caractères`);
+  if (texte.length === 0 || texte.length > 6) {
+    erreurs.push(`${nom} : abréviation de 1 à 6 caractères`);
   }
   return texte;
 }
