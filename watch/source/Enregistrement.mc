@@ -84,8 +84,16 @@ class Enregistrement {
     }
 
     // Au premier coup d'envoi.
+    // Au coup d'envoi de chaque période : crée l'activité la première fois,
+    // puis reprend l'enregistrement mis en pause pendant la mi-temps.
     function demarrer() {
-        if (session != null || !(Toybox has :ActivityRecording)) {
+        if (!(Toybox has :ActivityRecording)) {
+            return;
+        }
+        if (session != null) {
+            if (!session.isRecording()) {
+                session.start();
+            }
             return;
         }
         session = ActivityRecording.createSession({
@@ -107,12 +115,21 @@ class Enregistrement {
         }
     }
 
+    // Mi-temps, pauses des prolongations, fin du match : l'enregistrement
+    // (GPS, distance, cardio) s'arrête jusqu'au coup d'envoi suivant.
+    // Le GPS reste allumé pour ne pas perdre le signal.
+    function pause() {
+        if (session != null && session.isRecording()) {
+            session.stop();
+        }
+    }
+
     function enregistrer(nombreSprints) {
         if (session != null) {
             if (champSprints != null) {
                 champSprints.setData(nombreSprints);
             }
-            session.stop();
+            pause();
             session.save();
             session = null;
             champSprints = null;
@@ -121,7 +138,7 @@ class Enregistrement {
 
     function supprimer() {
         if (session != null) {
-            session.stop();
+            pause();
             session.discard();
             session = null;
             champSprints = null;

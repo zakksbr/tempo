@@ -24,8 +24,11 @@ class TempoApp extends Application.AppBase {
         enregistrement = new Enregistrement();
         enregistrement.activerCapteurs();
         // reprise après une fermeture en plein match : une nouvelle activité démarre
-        if (match.etat == Etat.EN_JEU || match.etat == Etat.PAUSE) {
+        if (match.etat == Etat.EN_JEU || match.etat == Etat.TAB) {
             enregistrement.demarrer();
+        } else if (match.etat == Etat.PAUSE) {
+            enregistrement.demarrer();
+            enregistrement.pause();
         }
         minuteur = new Timer.Timer();
         minuteur.start(method(:chaqueSeconde), 1000, true);
@@ -34,6 +37,13 @@ class TempoApp extends Application.AppBase {
     function onStop(etat) {
         if (minuteur != null) {
             minuteur.stop();
+        }
+        // fermeture en plein match (batterie, système) : l'activité déjà
+        // enregistrée est sauvée au lieu d'être perdue ; une nouvelle
+        // activité reprend à la réouverture
+        if (match.etat == Etat.EN_JEU || match.etat == Etat.PAUSE || match.etat == Etat.TAB
+            || (match.etat == Etat.TERMINE && match.issue == null)) {
+            enregistrement.enregistrer(match.sprints.nombre());
         }
         sauvegarder();
         enregistrement.couperCapteurs();
@@ -104,13 +114,16 @@ class TempoApp extends Application.AppBase {
     }
 
     function enregistrerActivite() {
+        Sauvegarde.archiver(match);
         enregistrement.enregistrer(match.sprints.nombre());
         match.issue = "enregistree";
         sauvegarder();
         WatchUi.requestUpdate();
     }
 
+    // La timeline est gardée (matchs précédents), seule l'activité est supprimée.
     function supprimerActivite() {
+        Sauvegarde.archiver(match);
         enregistrement.supprimer();
         match.issue = "supprimee";
         sauvegarder();

@@ -17,7 +17,7 @@ class MenuPrincipal {
             options.add(["annulerTir", "Annuler le dernier tir", null, null]);
             options.add(["finTab", "Fin de la séance", null, null]);
             options.add(["timeline", "Timeline", null, null]);
-            Choix.afficher("TIRS AU BUT", options, method(:surChoix), false);
+            Choix.menu("TIRS AU BUT", options, method(:surChoix), false);
             return;
         }
         if (match.assistant()) {
@@ -26,7 +26,7 @@ class MenuPrincipal {
             }
             options.add(["annuler", "Annuler le dernier", null, null]);
             options.add(["timeline", "Timeline", null, null]);
-            Choix.afficher("MENU", options, method(:surChoix), false);
+            Choix.menu("MENU", options, method(:surChoix), false);
             return;
         }
         // blessures en cours en tête de liste
@@ -43,7 +43,7 @@ class MenuPrincipal {
         options.add(["blessure", "Chrono blessure", null, null]);
         options.add(["annuler", "Annuler le dernier", null, null]);
         options.add(["timeline", "Timeline", null, null]);
-        Choix.afficher("MENU", options, method(:surChoix), false);
+        Choix.menu("MENU", options, method(:surChoix), false);
     }
 
     function surChoix(id) {
@@ -126,6 +126,9 @@ class MenuPrincipal {
         var app = getApp();
         app.match.terminerPeriodeVers(Time.now().value(), suivant);
         app.enregistrement.tour();
+        if (suivant != Etat.TAB) {
+            app.enregistrement.pause();
+        }
         app.sauvegarder();
         Alertes.courte();
         if (suivant == Etat.TAB) {
@@ -170,6 +173,7 @@ class MenuPrincipal {
             var app = getApp();
             app.match.terminerTAB(Time.now().value());
             app.enregistrement.tour();
+            app.enregistrement.pause();
             app.sauvegarder();
             Alertes.courte();
         }
