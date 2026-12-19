@@ -15,17 +15,28 @@ module Alertes {
         vibrer([new Attention.VibeProfile(100, 200)]);
     }
 
-    // 10 min avant la fin d'une période, 10 min de pause, 1 min de blessure.
+    // 10 min avant la fin d'une période, 10 min de pause.
     function longue() {
         vibrer([new Attention.VibeProfile(100, 1000)]);
     }
 
-    // Fin du temps réglementaire, fin d'exclusion.
+    // Fin du temps réglementaire.
     function double() {
         vibrer([
             new Attention.VibeProfile(100, 350),
             new Attention.VibeProfile(0, 200),
             new Attention.VibeProfile(100, 350)
+        ]);
+    }
+
+    // Fin d'un chrono de blessure ou d'une exclusion : trois vibrations longues.
+    function finChrono() {
+        vibrer([
+            new Attention.VibeProfile(100, 700),
+            new Attention.VibeProfile(0, 250),
+            new Attention.VibeProfile(100, 700),
+            new Attention.VibeProfile(0, 250),
+            new Attention.VibeProfile(100, 700)
         ]);
     }
 
@@ -87,15 +98,16 @@ module Alertes {
         }
         var finies = match.exclusions.mettreAJour(maintenant, match.etat == Etat.EN_JEU);
         for (var i = 0; i < finies.size(); i += 1) {
-            double();
+            finChrono();
             match.definirMessage("Fin d'exclusion : " + finies[i]["num"].toString() + " "
                 + match.equipes[finies[i]["eq"]], maintenant);
             change = true;
         }
-        var blessures = match.blessures.aUneMinute(maintenant);
+        var blessures = match.terminerBlessures(maintenant);
         for (var j = 0; j < blessures.size(); j += 1) {
-            longue();
-            match.definirMessage("Blessure " + blessures[j]["num"].toString() + " : 1 min", maintenant);
+            finChrono();
+            match.definirMessage("Fin blessure : " + blessures[j]["num"].toString() + " "
+                + match.equipes[blessures[j]["eq"]], maintenant);
             change = true;
         }
         return change;

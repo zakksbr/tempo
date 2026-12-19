@@ -92,3 +92,20 @@ function testEcartTimerNegatif(logger) {
     Test.assert(Boutons.ecart(1000, 500) > 600);
     return true;
 }
+
+// Blessure : à 1 min, le chrono disparaît et reste dans le journal (1:00).
+(:test)
+function testBlessureRetireeAUneMinute(logger) {
+    var m = new Match();
+    m.demarrerPeriode(0);
+    m.demarrerBlessure(0, 7, 600);
+    Test.assertEqual(m.terminerBlessures(659).size(), 0);
+    Test.assertEqual(m.blessures.liste.size(), 1);
+    var finies = m.terminerBlessures(661);
+    Test.assertEqual(finies.size(), 1);
+    Test.assertEqual(finies[0]["duree"], 60);
+    Test.assertEqual(m.blessures.liste.size(), 0);
+    Test.assertEqual(m.journal.dernier()["type"], "blessure");
+    return true;
+}
+

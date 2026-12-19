@@ -229,6 +229,22 @@ class Match {
         return b;
     }
 
+    // Chronos de blessure arrivés à 1 min : arrêtés et gardés dans le journal
+    // (durée 1:00). Renvoie les blessures terminées.
+    function terminerBlessures(maintenant) {
+        var finies = [];
+        var i = 0;
+        while (i < blessures.liste.size()) {
+            var b = blessures.liste[i];
+            if (blessures.duree(b, maintenant) >= blessures.DUREE_ALERTE) {
+                finies.add(arreterBlessure(i, b["debut"] + blessures.DUREE_ALERTE));
+            } else {
+                i += 1;
+            }
+        }
+        return finies;
+    }
+
     // Dernier remplacement saisi (écran principal du mode assistant), ou null.
     function dernierRemplacement() {
         var l = journal.liste;

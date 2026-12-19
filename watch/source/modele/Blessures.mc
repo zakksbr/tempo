@@ -1,7 +1,7 @@
 import Toybox.Lang;
 
 // Chronos de blessure : lancés et arrêtés depuis le menu.
-// Vibration automatique quand un chrono atteint 1 min ; il continue ensuite.
+// À 1 min, la montre vibre et le chrono disparaît de l'écran (Match.terminerBlessures).
 class Blessures {
 
     const DUREE_ALERTE = 60;
