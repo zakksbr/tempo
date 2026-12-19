@@ -1,0 +1,8 @@
+<!--
+  Adresse du serveur Tempo, propre à chaque installation : ce fichier n'est pas versionné.
+  Le copier dans resources/settings/serveur.xml et remplacer l'adresse.
+  Sans ce fichier, l'appli fonctionne sans synchronisation.
+-->
+<properties>
+    <property id="serveur" type="string">https://MACHINE.TAILNET.ts.net:PORT</property>
+</properties>

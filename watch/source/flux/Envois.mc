@@ -7,7 +7,7 @@ import Toybox.Time;
 //   - comptes rendus des matchs terminés : file d'attente sur la montre, envoyés
 //     juste après le match puis à chaque synchronisation tant qu'ils ne sont pas partis ;
 //   - matchs à venir : téléchargés à la synchronisation et gardés sur la montre.
-// Adresse du serveur : réglage "serveur" (resources/settings/properties.xml).
+// Adresse du serveur : réglage "serveur" (resources/settings/serveur.xml, non versionné).
 module Envois {
 
     const CLE_FILE = "envois";
@@ -65,8 +65,17 @@ module Envois {
         return Application.Storage.getValue(CLE_SYNCHRO);
     }
 
+    // Réglage "serveur" (resources/settings/serveur.xml, non versionné), null s'il n'existe pas.
+    function serveur() {
+        try {
+            return Application.Properties.getValue("serveur");
+        } catch (e) {
+            return null;
+        }
+    }
+
     function adresse(chemin) {
-        var base = Application.Properties.getValue("serveur");
+        var base = serveur();
         if (base == null) {
             return null;
         }
@@ -77,8 +86,8 @@ module Envois {
     }
 
     function adresseReglee() {
-        var base = Application.Properties.getValue("serveur");
-        return base != null && base.find("https://") == 0 && base.find("VOTRE-TAILNET") == null;
+        var base = serveur();
+        return base != null && base.find("https://") == 0 && base.find("MACHINE.TAILNET") == null;
     }
 
     // Message affiché selon le code de réponse de makeWebRequest.

@@ -35,7 +35,7 @@ L'échauffement sur la montre passe en V2 : le programme viendra du serveur.
 - Après le match : compte rendu (timeline, arrêts, temps additionnel, sprints) envoyé au serveur dès l'enregistrement, ou à la prochaine synchronisation si le téléphone est injoignable
 - Durée des périodes réglable (2 × 30 à 2 × 45), sinon selon la catégorie
 
-Adresse du serveur : `https://serveur-zak.taild2afb7.ts.net:8445`, dans `resources/settings/properties.xml` (réglage `serveur`).
+Adresse du serveur : fichier `resources/settings/serveur.xml`, non versionné (modèle : `serveur.exemple.xml`, à copier dans `resources/settings/` sous le nom `serveur.xml`).
 
 ## Organisation
 

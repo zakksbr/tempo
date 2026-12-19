@@ -1,7 +1,4 @@
 <settings>
-    <setting propertyKey="@Properties.serveur" title="@Strings.Serveur">
-        <settingConfig type="alphaNumeric" maxLength="100" />
-    </setting>
     <setting propertyKey="@Properties.equipeDomicile" title="@Strings.EquipeDomicile">
         <settingConfig type="alphaNumeric" maxLength="12" />
     </setting>

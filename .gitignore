@@ -22,6 +22,8 @@
 
 # --- Montre : Connect IQ / Monkey C ---
 watch/bin/
+# adresse du serveur, propre à l'installation
+watch/resources/settings/serveur.xml
 watch/gen/
 *.prg
 *.prg.debug.xml
