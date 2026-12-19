@@ -47,11 +47,35 @@ flowchart LR
 
 | Méthode et chemin | Appelé par | Rôle |
 | --- | --- | --- |
-| `GET /api/matchs` | Montre, front, appli iPhone | Liste des matchs, dont le match du jour |
-| `POST /api/matchs` | Front, appli iPhone | Enregistrer un match |
-| `POST /api/matchs/{id}/compte-rendu` | Montre (via l'iPhone) | Recevoir événements, arrêts, sprints et tracé GPS |
-| `GET /api/matchs/{id}/export` | Front, LLM | Exporter un match en JSON ou en Markdown |
-| `GET /api/stats` | Front, LLM | Statistiques de la saison |
+| `GET /api/matchs` | Dashboard | Liste des matchs (à venir, terminés avec score) |
+| `GET /api/matchs/{id}` | Dashboard | Fiche du match, timeline et données si la montre les a envoyées |
+| `POST /api/matchs`, `PUT /api/matchs/{id}`, `DELETE /api/matchs/{id}` | Dashboard | Créer, modifier, supprimer un match |
+| `GET /api/matchs/{id}/export` | Dashboard, LLM | Compte rendu en Markdown (`?format=json` pour le JSON brut) |
+| `GET /api/montre` | Dashboard | État de la montre : dernière synchronisation, timelines reçues |
+| `GET /api/montre/matchs` | Montre (via l'iPhone) | Matchs à venir, format compact |
+| `POST /api/montre/comptes-rendus` | Montre (via l'iPhone) | Compte rendu d'un match terminé (timeline, arrêts, sprints) |
+
+## Serveur et dashboard
+
+Le serveur (Node.js 22, base SQLite intégrée à Node, Express) sert l'API et le dashboard React compilé, à la même adresse.
+
+**Sur le Mac, pour développer :**
+
+```bash
+cd server && npm install && npm run dev      # API sur http://localhost:3000
+cd web && npm install && npm run dev         # dashboard sur http://localhost:5173 (appels /api renvoyés vers le serveur)
+cd server && npm test                        # tests de l'API
+```
+
+**Sur le serveur maison (Docker) :**
+
+```bash
+git clone git@github.com:zakksbr/tempo.git && cd tempo
+docker compose up -d --build                 # base dans ./donnees, port 3000 sur la machine seulement
+tailscale serve --bg 3000                    # HTTPS sur https://<machine>.<tailnet>.ts.net
+```
+
+`tailscale serve` fournit le certificat HTTPS valide qu'exige la montre. L'adresse obtenue se met dans `watch/resources/settings/properties.xml` (réglage `serveur`) avant de compiler l'appli montre. Sur l'iPhone et le Mac, le dashboard s'ouvre à la même adresse, Tailscale actif ; sur l'iPhone, Partager puis « Sur l'écran d'accueil » l'installe comme une appli.
 
 ## Organisation du dépôt
 
@@ -59,9 +83,10 @@ flowchart LR
   - `contexteStatique.uxf`, `paquets.uxf`
   - `CU-*.uxf` : un diagramme de cas d'utilisation par paquet
   - `classes.uxf`, `etats-match.uxf`, `architecture.uxf`
-- `watch/` : appli montre en Monkey C (V1a), voir `watch/README.md`
-- `server/` : back-end Node.js (V2, à venir)
-- `web/` : appli React (V2, à venir)
+- `watch/` : appli montre en Monkey C, voir `watch/README.md`
+- `server/` : API Node.js et base SQLite (V2)
+- `web/` : dashboard React, téléphone et ordinateur (V2)
+- `Dockerfile`, `docker-compose.yml` : image du serveur avec le dashboard compilé
 - `ios/` : appli iPhone (V3, à venir)
 
 ## Documentation
@@ -72,7 +97,7 @@ classes, associations) sont sur Notion, dans la page
 
 ## Intégration continue
 
-À chaque push et pull request, GitHub Actions compile l'appli montre pour la Forerunner 165 et lance ses tests unitaires dans le simulateur Connect IQ (`.github/workflows/watch.yml`). Le badge en haut de cette page indique le résultat du dernier passage.
+À chaque push et pull request, GitHub Actions compile l'appli montre pour la Forerunner 165 et lance ses tests unitaires dans le simulateur Connect IQ (`.github/workflows/watch.yml`), lance les tests de l'API et compile le dashboard (`.github/workflows/serveur-web.yml`). Le badge en haut de cette page indique le résultat du dernier passage.
 
 ## Confidentialité
 

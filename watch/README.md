@@ -1,4 +1,4 @@
-# Tempo — appli montre (V1a, V1b)
+# Tempo — appli montre (V1a, V1b, V2)
 
 Application Connect IQ pour Garmin Forerunner 165, écrite en Monkey C.
 
@@ -27,6 +27,15 @@ Application Connect IQ pour Garmin Forerunner 165, écrite en Monkey C.
 - Sprints au-dessus de 18 km/h : comptés pendant le match, total sur l'écran de fin et dans l'activité
 
 L'échauffement sur la montre passe en V2 : le programme viendra du serveur.
+
+## Contenu de la V2
+
+- Accueil au lancement : matchs chargés depuis le dashboard, synchronisation, nouveau match réglé sur la montre
+- Synchronisation via l'appli Garmin Connect de l'iPhone (Tailscale actif) : envoi des timelines en attente, puis téléchargement de tous les matchs à venir, gardés sur la montre
+- Après le match : compte rendu (timeline, arrêts, temps additionnel, sprints) envoyé au serveur dès l'enregistrement, ou à la prochaine synchronisation si le téléphone est injoignable
+- Durée des périodes réglable (2 × 30 à 2 × 45), sinon selon la catégorie
+
+Avant de compiler : mettre l'adresse du serveur (`https://<machine>.<tailnet>.ts.net`, donnée par `tailscale serve`) dans `resources/settings/properties.xml`, réglage `serveur`.
 
 ## Organisation
 
