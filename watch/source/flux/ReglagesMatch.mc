@@ -1,7 +1,5 @@
 import Toybox.Application;
 import Toybox.Lang;
-import Toybox.Time;
-import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
 // Réglages du match depuis la montre, avant le coup d'envoi (UP maintenu) :
@@ -28,7 +26,7 @@ class NomEquipeDelegate extends WatchUi.TextPickerDelegate {
         if (nom.length() > 0) {
             var app = getApp();
             Application.Properties.setValue(cle, nom);
-            app.match = app.nouveauMatch();
+            app.match.equipes[cle.equals("equipeDomicile") ? 0 : 1] = nom;
             app.sauvegarder();
         }
         return true;
@@ -57,10 +55,12 @@ class ReglagesMatch {
             ["role", "Rôle", Categories.libelleRole(match.role), null],
             ["competition", "Compétition", Categories.libelleCompetition(match.competition), null],
             ["categorie", "Catégorie", Categories.libelle(match.categorie), null],
+            ["duree", "Durée", "2 × " + match.dureePeriode().toString() + " min", null],
             ["blanc", "Carton blanc", match.cartonBlanc ? "Autorisé" : "Non autorisé", null],
             ["couleurDomicile", "Couleur " + match.equipes[0], null, match.couleurs[0]],
             ["couleurExterieur", "Couleur " + match.equipes[1], null, match.couleurs[1]],
-            ["historique", "Matchs précédents", "timeline", null]
+            ["historique", "Matchs précédents", "timeline", null],
+            ["accueil", "Accueil", "matchs chargés, synchro", null]
         ];
         options.addAll(reglages);
         Choix.menu("RÉGLAGES", options, method(:surReglage), false);
@@ -77,6 +77,22 @@ class ReglagesMatch {
         }
         if (id.equals("historique")) {
             afficherHistorique();
+            return;
+        }
+        if (id.equals("accueil")) {
+            // retire la liste des réglages, puis remplace l'écran principal par l'accueil
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+            Accueil.afficher(true);
+            return;
+        }
+        if (id.equals("duree")) {
+            Choix.menu("DURÉE", [
+                [0, "Selon catégorie", "2 × " + Categories.dureePeriode(match.categorie).toString() + " min", null],
+                [30, "2 × 30 min", null, null],
+                [35, "2 × 35 min", null, null],
+                [40, "2 × 40 min", null, null],
+                [45, "2 × 45 min", null, null]
+            ], method(:surValeur), true);
             return;
         }
         if (id.equals("categorie")) {
@@ -112,10 +128,28 @@ class ReglagesMatch {
         }
     }
 
+    // Le réglage s'applique au match en cours (y compris un match chargé depuis
+    // le dashboard) et devient la valeur par défaut des prochains nouveaux matchs.
     function surValeur(valeur) {
         var app = getApp();
-        Application.Properties.setValue(cible.equals("blanc") ? "cartonBlanc" : cible, valeur);
-        app.match = app.nouveauMatch();
+        var m = app.match;
+        var cle = cible.equals("blanc") ? "cartonBlanc" : cible;
+        Application.Properties.setValue(cle, valeur);
+        if (cle.equals("role")) {
+            m.role = valeur;
+        } else if (cle.equals("competition")) {
+            m.competition = valeur;
+        } else if (cle.equals("categorie")) {
+            m.categorie = valeur;
+        } else if (cle.equals("cartonBlanc")) {
+            m.cartonBlanc = valeur;
+        } else if (cle.equals("duree")) {
+            m.duree = (valeur == 0) ? null : valeur;
+        } else if (cle.equals("couleurDomicile")) {
+            m.couleurs[0] = Couleurs.equipe(valeur);
+        } else if (cle.equals("couleurExterieur")) {
+            m.couleurs[1] = Couleurs.equipe(valeur);
+        }
         app.sauvegarder();
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
@@ -131,7 +165,7 @@ class ReglagesMatch {
         for (var i = 0; i < liste.size(); i += 1) {
             var m = Sauvegarde.depuisArchive(liste[i]);
             options.add([i, m.equipes[0] + " " + m.score(0).toString() + "-" + m.score(1).toString() + " " + m.equipes[1],
-                dateCourte(liste[i]["date"]), null]);
+                Format.dateCourte(liste[i]["date"]), null]);
         }
         Choix.menu("MATCHS PRÉCÉDENTS", options, method(:surMatchPrecedent), true);
     }
@@ -139,15 +173,5 @@ class ReglagesMatch {
     function surMatchPrecedent(index) {
         var liste = Sauvegarde.historique();
         Timeline.afficherMatch(Sauvegarde.depuisArchive(liste[index]), true);
-    }
-
-    // "19/12 15:30"
-    function dateCourte(secondes) {
-        if (secondes == null) {
-            return null;
-        }
-        var d = Gregorian.info(new Time.Moment(secondes), Time.FORMAT_SHORT);
-        return d.day.format("%02d") + "/" + d.month.format("%02d") + " "
-            + d.hour.format("%02d") + ":" + d.min.format("%02d");
     }
 }

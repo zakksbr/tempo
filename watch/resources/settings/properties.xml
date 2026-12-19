@@ -1,4 +1,8 @@
 <properties>
+    <!-- adresse HTTPS du serveur Tempo sur le tailnet (tailscale serve), à régler avant de compiler -->
+    <property id="serveur" type="string">https://tempo.VOTRE-TAILNET.ts.net</property>
+    <!-- minutes par période, 0 = selon la catégorie -->
+    <property id="duree" type="number">0</property>
     <!-- noms modifiables sur la montre (UP maintenu avant le coup d'envoi) -->
     <property id="equipeDomicile" type="string">DOMICILE</property>
     <property id="equipeExterieur" type="string">EXTÉRIEUR</property>

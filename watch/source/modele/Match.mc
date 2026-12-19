@@ -8,6 +8,9 @@ class Match {
     var equipes;       // noms [domicile, extérieur]
     var couleurs;      // couleurs [domicile, extérieur]
     var categorie;     // index (voir Categories)
+    var duree;         // minutes par période, null = selon la catégorie (40 ou 45)
+    var idServeur;     // identifiant du match dans le dashboard, null si créé sur la montre
+    var envoi;         // envoi du compte rendu : null, "encours", "envoye" ou "attente" (non sauvegardé)
     var cartonBlanc;   // carton blanc autorisé dans cette catégorie
     var competition;   // Categories.CHAMPIONNAT, COUPE_PROL ou COUPE_TAB
     var role;          // Categories.CENTRAL ou ASSISTANT
@@ -30,6 +33,9 @@ class Match {
         equipes = ["DOMICILE", "EXTÉRIEUR"];
         couleurs = [Couleurs.equipe(0), Couleurs.equipe(4)];
         categorie = 1;
+        duree = null;
+        idServeur = null;
+        envoi = null;
         cartonBlanc = true;
         competition = Categories.CHAMPIONNAT;
         role = Categories.CENTRAL;
@@ -53,19 +59,24 @@ class Match {
         return (periodes.size() == 0) ? null : periodes[periodes.size() - 1];
     }
 
+    // Durée d'une période : réglée sur la montre ou dans le dashboard, sinon selon la catégorie.
+    function dureePeriode() {
+        return (duree == null) ? Categories.dureePeriode(categorie) : duree;
+    }
+
     function assistant() {
         return role == Categories.ASSISTANT;
     }
 
     // Durée de la prochaine période, en minutes : 40 ou 45, puis 15 en prolongation.
     function prochaineDuree() {
-        return (periodes.size() < 2) ? Categories.dureePeriode(categorie) : Categories.DUREE_PROLONGATION;
+        return (periodes.size() < 2) ? dureePeriode() : Categories.DUREE_PROLONGATION;
     }
 
     // Minute de départ de la prochaine période : 0, 45, puis 90 et 105 (80 et 95 en U15).
     function prochainDepart() {
         var n = periodes.size();
-        var d = Categories.dureePeriode(categorie);
+        var d = dureePeriode();
         if (n <= 2) {
             return n * d;
         }

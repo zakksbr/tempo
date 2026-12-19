@@ -1,4 +1,6 @@
 import Toybox.Lang;
+import Toybox.Time;
+import Toybox.Time.Gregorian;
 
 // Mise en forme des durées.
 module Format {
@@ -19,5 +21,15 @@ module Format {
             secondes = 0;
         }
         return (secondes / 60).toString() + ":" + (secondes % 60).format("%02d");
+    }
+
+    // Horodatage (secondes) -> "19/12 15:30".
+    function dateCourte(secondes) {
+        if (secondes == null) {
+            return null;
+        }
+        var d = Gregorian.info(new Time.Moment(secondes), Time.FORMAT_SHORT);
+        return d.day.format("%02d") + "/" + d.month.format("%02d") + " "
+            + d.hour.format("%02d") + ":" + d.min.format("%02d");
     }
 }

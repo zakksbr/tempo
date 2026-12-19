@@ -48,6 +48,20 @@ module Sauvegarde {
             "journal" => m.journal.liste};
     }
 
+    // Match téléchargé depuis le dashboard (GET /api/montre/matchs, format compact).
+    function depuisServeur(d) {
+        var m = new Match();
+        m.idServeur = d["id"];
+        m.equipes = [d["dom"], d["ext"]];
+        m.couleurs = [Couleurs.equipe(d["cdom"]), Couleurs.equipe(d["cext"])];
+        m.competition = d["comp"];
+        m.categorie = d["cat"];
+        m.duree = d["duree"];
+        m.cartonBlanc = (d["blanc"] == true);
+        m.role = d["role"];
+        return m;
+    }
+
     function depuisArchive(d) {
         var m = new Match();
         m.etat = Etat.TERMINE;
@@ -73,6 +87,7 @@ module Sauvegarde {
             "etat" => m.etat, "equipes" => m.equipes, "couleurs" => m.couleurs,
             "categorie" => m.categorie, "blanc" => m.cartonBlanc,
             "competition" => m.competition, "role" => m.role,
+            "duree" => m.duree, "idServeur" => m.idServeur,
             "periodes" => periodes, "pause" => m.debutPause, "fpause" => m.finPause, "apause" => m.alertePause,
             "apause15" => m.alertePause15,
             "tab" => (m.tab == null) ? null : {"premier" => m.tab.premier, "tirs" => m.tab.tirs},
@@ -96,6 +111,8 @@ module Sauvegarde {
         // champs ajoutés en V1b : absents d'une sauvegarde V1a
         m.competition = (d["competition"] == null) ? Categories.CHAMPIONNAT : d["competition"];
         m.role = (d["role"] == null) ? Categories.CENTRAL : d["role"];
+        m.duree = d["duree"];
+        m.idServeur = d["idServeur"];
         m.alertePause15 = (d["apause15"] == true);
         var t = d["tab"];
         if (t != null) {
