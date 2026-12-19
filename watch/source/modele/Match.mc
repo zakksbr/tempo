@@ -236,8 +236,8 @@ class Match {
         var i = 0;
         while (i < blessures.liste.size()) {
             var b = blessures.liste[i];
-            if (blessures.duree(b, maintenant) >= blessures.DUREE_ALERTE) {
-                finies.add(arreterBlessure(i, b["debut"] + blessures.DUREE_ALERTE));
+            if (blessures.duree(b, maintenant) >= Categories.DUREE_BLESSURE) {
+                finies.add(arreterBlessure(i, b["debut"] + Categories.DUREE_BLESSURE));
             } else {
                 i += 1;
             }

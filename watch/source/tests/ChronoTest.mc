@@ -135,13 +135,14 @@ function testSauvegardeAllerRetour(logger) {
 }
 
 (:test)
-function testBlessureAlerteUneSeuleFoisAUneMinute(logger) {
-    var b = new Blessures();
-    b.demarrer(0, 7, "12'", 1000);
-    Test.assertEqual(b.aUneMinute(1059).size(), 0);
-    Test.assertEqual(b.aUneMinute(1060).size(), 1);
-    Test.assertEqual(b.aUneMinute(1090).size(), 0);
-    Test.assertEqual(b.liste.size(), 1);
+function testBlessureSArreteSeuleAUneMinute(logger) {
+    var m = new Match();
+    m.demarrerPeriode(0);
+    m.demarrerBlessure(0, 7, 1000);
+    Test.assertEqual(m.terminerBlessures(1059).size(), 0);
+    Test.assertEqual(m.terminerBlessures(1060).size(), 1);
+    Test.assertEqual(m.terminerBlessures(1090).size(), 0);
+    Test.assertEqual(m.blessures.liste.size(), 0);
     return true;
 }
 

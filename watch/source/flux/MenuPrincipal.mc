@@ -6,7 +6,10 @@ import Toybox.WatchUi;
 // Toute action qui modifie le match demande une confirmation.
 class MenuPrincipal {
 
+    var blessuresMenu;   // chronos de blessure affichés dans le menu ("stop0", "stop1"…)
+
     function initialize() {
+        blessuresMenu = [];
     }
 
     function ouvrir() {
@@ -31,6 +34,7 @@ class MenuPrincipal {
         }
         // blessures en cours en tête de liste
         var blessures = match.blessures.liste;
+        blessuresMenu = blessures;
         for (var i = 0; i < blessures.size(); i += 1) {
             var b = blessures[i];
             options.add(["stop" + i.toString(), "Arrêter blessure " + b["num"].toString(),
@@ -201,8 +205,15 @@ class MenuPrincipal {
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 
-    function arreterBlessure(index) {
+    // Le chrono a pu s'arrêter seul à 1 min pendant que le menu était ouvert.
+    function arreterBlessure(position) {
         var app = getApp();
+        var choisie = blessuresMenu[position];
+        var index = app.match.blessures.indexDe(choisie);
+        if (index < 0) {
+            Toast.afficher("Blessure " + choisie["num"].toString(), "déjà arrêtée à 1:00", null);
+            return;
+        }
         var b = app.match.arreterBlessure(index, Time.now().value());
         app.sauvegarder();
         Toast.afficher("Blessure " + b["num"].toString(), "durée " + Format.court(b["duree"]), null);
