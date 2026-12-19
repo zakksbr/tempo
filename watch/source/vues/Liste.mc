@@ -14,6 +14,7 @@ import Toybox.WatchUi;
 class ListeView extends WatchUi.View {
 
     var titre;
+    var logo;          // image affichée à la place du titre (accueil), ou null
     var options;
     var index;
     var numeros;       // grands chiffres (liste des numéros)
@@ -24,6 +25,7 @@ class ListeView extends WatchUi.View {
     function initialize(texteTitre, listeOptions, depart, grandsChiffres) {
         View.initialize();
         titre = texteTitre;
+        logo = null;
         options = listeOptions;
         index = depart;
         numeros = grandsChiffres;
@@ -78,7 +80,11 @@ class ListeView extends WatchUi.View {
         var h = dc.getHeight();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        Dessin.texte(dc, w / 2, h * 15 / 100, Graphics.FONT_XTINY, titre, Couleurs.GRIS);
+        if (logo != null) {
+            dc.drawBitmap(w / 2 - logo.getWidth() / 2, h * 15 / 100 - logo.getHeight() / 2, logo);
+        } else {
+            Dessin.texte(dc, w / 2, h * 15 / 100, Graphics.FONT_XTINY, titre, Couleurs.GRIS);
+        }
 
         var n = options.size();
         var bande = h * 23 / 100;

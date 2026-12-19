@@ -1,3 +1,6 @@
 <drawables>
+    <!-- logo Tempo (docs/logo) : icône de l'appli, 54 x 54 -->
     <bitmap id="LauncherIcon" filename="launcher_icon.png" />
+    <!-- symbole en haut de l'accueil, 44 x 44 -->
+    <bitmap id="Logo" filename="logo_accueil.png" />
 </drawables>

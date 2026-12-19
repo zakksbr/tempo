@@ -84,6 +84,7 @@ module Accueil {
     function vue() {
         var flux = new AccueilFlux();
         var v = new ListeView("TEMPO", flux.options(), 0, false);
+        v.logo = WatchUi.loadResource(Rez.Drawables.Logo);
         return [v, new ListeDelegate(v, flux.method(:surChoix), false)];
     }
 
