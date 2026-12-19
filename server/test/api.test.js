@@ -58,6 +58,43 @@ test('création refusée : nom trop long, date invalide', async () => {
   assert.equal(r.corps.erreurs.length, 2);
 });
 
+test('création refusée : abréviation de plus de 6 caractères', async () => {
+  const r = await api('/api/matchs', { method: 'POST', body: { ...fiche(), equipe_ext: 'TAILLANAISE' } });
+  assert.equal(r.status, 400);
+  assert.match(r.corps.erreurs[0], /6 caractères/);
+  const ok = await api('/api/matchs', { method: 'POST', body: { ...fiche(), equipe_ext: 'taille' } });
+  assert.equal(ok.status, 201);
+  assert.equal(ok.corps.equipe_ext, 'TAILLE');
+});
+
+test('modification puis suppression d\'un match, compte rendu compris', async () => {
+  const cree = await api('/api/matchs', { method: 'POST', body: fiche() });
+  const id = cree.corps.id;
+  const modifie = await api(`/api/matchs/${id}`, { method: 'PUT', body: { ...fiche(), equipe_dom: 'aur', duree: 40, competition: 2 } });
+  assert.equal(modifie.status, 200);
+  assert.equal(modifie.corps.equipe_dom, 'AUR');
+  assert.equal(modifie.corps.duree, 40);
+  const montre = await api('/api/montre/matchs');
+  const compact = montre.corps.matchs.find((m) => m.id === id);
+  assert.equal(compact.dom, 'AUR');
+  assert.equal(compact.duree, 40);
+  assert.equal(compact.comp, 2);
+  const refuse = await api(`/api/matchs/${id}`, { method: 'PUT', body: { ...fiche(), date: 'demain' } });
+  assert.equal(refuse.status, 400);
+  const inconnu = await api('/api/matchs/99999', { method: 'PUT', body: fiche() });
+  assert.equal(inconnu.status, 404);
+  await api('/api/montre/comptes-rendus', { method: 'POST', body: { ...compteRendu(id), debut: 1766500000 } });
+  const supprime = await api(`/api/matchs/${id}`, { method: 'DELETE' });
+  assert.equal(supprime.status, 204);
+  assert.equal((await api(`/api/matchs/${id}`)).status, 404);
+  assert.equal((await api(`/api/matchs/${id}/export`)).status, 404);
+});
+
+test('compte rendu refusé : incomplet', async () => {
+  const r = await api('/api/montre/comptes-rendus', { method: 'POST', body: { equipes: ['A'] } });
+  assert.equal(r.status, 400);
+});
+
 test('montre : matchs à venir au format compact', async () => {
   await api('/api/matchs', { method: 'POST', body: { ...fiche(), date: '2020-01-01T15:00', equipe_dom: 'ANCIEN' } });
   const r = await api('/api/montre/matchs');
