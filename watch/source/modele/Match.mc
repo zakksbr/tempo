@@ -139,10 +139,11 @@ class Match {
         return (debutPause == null) ? 0 : maintenant - debutPause;
     }
 
-    // Minute de jeu au format feuille de match, "MT" pendant une pause.
+    // Minute de jeu au format feuille de match. Pendant une pause, minute de
+    // la reprise (45, 90, 105) : un changement à la mi-temps est noté à la 45e.
     function minuteTexte(maintenant) {
         if (etat == Etat.PAUSE) {
-            return (typePause() == 2) ? "AP" : "MT";
+            return prochainDepart().toString();
         }
         if (etat == Etat.TAB) {
             return "TAB";
