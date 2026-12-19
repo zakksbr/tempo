@@ -137,3 +137,16 @@ test('timeline : minute de fin de période', () => {
   assert.equal(minuteFin({ depart: 45, duree: 45, debut: 0, fin: 2000 }), '79');
   assert.deepEqual(construireTimeline({ equipes: ['A', 'B'], journal: [], periodes: [] }), []);
 });
+
+test('sauvegarde : copie cohérente de la base', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { sauvegarder } = await import('../src/sauvegarde.js');
+  const dossier = mkdtempSync(join(tmpdir(), 'tempo-'));
+  const db = ouvrirBase(join(dossier, 'tempo.db'));
+  db.prepare("INSERT INTO echanges (date, type) VALUES ('x', 'matchs')").run();
+  sauvegarder(join(dossier, 'tempo.db'), join(dossier, 'sauvegarde', 'tempo.db'));
+  const copie = ouvrirBase(join(dossier, 'sauvegarde', 'tempo.db'));
+  assert.equal(copie.prepare('SELECT COUNT(*) AS n FROM echanges').get().n, 1);
+});
