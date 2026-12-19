@@ -48,8 +48,8 @@ class MainView extends WatchUi.View {
 
     // Avant le coup d'envoi : anneau autour de l'écran, comme les activités
     // Garmin (un quart par étape, vert plein quand le signal est bon).
-    // Pendant le match : « GPS » en haut de l'écran tant que le signal
-    // n'est pas au moins moyen.
+    // Pendant le jeu : « GPS » en haut de l'écran tant que le signal n'est
+    // pas au moins moyen. Rien pendant les pauses (vestiaires).
     function dessinerGps(dc, app, match) {
         var enr = app.enregistrement;
         var n = enr.niveauGps();
@@ -68,7 +68,7 @@ class MainView extends WatchUi.View {
                 dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, 90, (450 - 90 * n) % 360);
             }
             dc.setPenWidth(1);
-        } else if ((match.etat == Etat.EN_JEU || match.etat == Etat.PAUSE) && n < 3) {
+        } else if (match.etat == Etat.EN_JEU && n < 3) {
             Dessin.texte(dc, cx, dc.getHeight() * 9 / 100, Graphics.FONT_XTINY, "GPS " + enr.libelleGps(), enr.couleurGps());
         }
     }
@@ -167,6 +167,8 @@ class MainView extends WatchUi.View {
             Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, message, Couleurs.ORANGE);
         } else if (pauseDepassee(match, maintenant)) {
             Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, "15 min dépassées", Couleurs.ORANGE);
+        } else if (match.etat == Etat.PAUSE && match.exclusions.liste.size() == 0 && match.blessures.liste.size() == 0) {
+            Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, "UP : changement", Couleurs.GRIS);
         } else if (match.etat == Etat.AVANT) {
             Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, "START : coup d'envoi", Couleurs.GRIS);
         } else {
@@ -178,7 +180,9 @@ class MainView extends WatchUi.View {
     function dessinerBasAssistant(dc, match, y2) {
         var w = dc.getWidth();
         if (match.etat == Etat.AVANT) {
-            Dessin.texte(dc, w / 2, y2 + 40, Graphics.FONT_XTINY, "START : coup d'envoi", Couleurs.GRIS);
+            var message = match.messageActif(Time.now().value());
+            Dessin.texte(dc, w / 2, y2 + 40, Graphics.FONT_XTINY, (message != null) ? message : "START : coup d'envoi",
+                (message != null) ? Couleurs.ORANGE : Couleurs.GRIS);
             return;
         }
         var e = match.dernierRemplacement();
@@ -270,14 +274,17 @@ class MainView extends WatchUi.View {
         }
         details += match.sprints.nombre().toString() + " sprints";
         Dessin.texte(dc, w / 2, h * 59 / 100, Graphics.FONT_XTINY, details, Couleurs.GRIS);
+        var message = match.messageActif(Time.now().value());
         if (match.issue == null) {
             Dessin.texte(dc, w / 2, h * 70 / 100, Graphics.FONT_SMALL, "Enregistrer ?", Graphics.COLOR_WHITE);
             Dessin.coche(dc);
             Dessin.croix(dc);
+            Dessin.texte(dc, w / 2, h * 81 / 100, Graphics.FONT_XTINY,
+                (message != null) ? message : "DOWN : timeline", (message != null) ? Couleurs.ORANGE : Couleurs.GRIS);
         } else {
             var texte = match.issue.equals("enregistree") ? "Activité enregistrée" : "Activité supprimée";
             Dessin.texte(dc, w / 2, h * 69 / 100, Graphics.FONT_SMALL, texte, Couleurs.VERT);
-            Dessin.texte(dc, w / 2, h * 79 / 100, Graphics.FONT_XTINY, "BACK : quitter", Couleurs.GRIS);
+            Dessin.texte(dc, w / 2, h * 79 / 100, Graphics.FONT_XTINY, "DOWN : timeline · BACK : quitter", Couleurs.GRIS);
         }
     }
 

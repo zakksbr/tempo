@@ -10,6 +10,9 @@ import Toybox.WatchUi;
 //   UP maintenu menu (avant le coup d'envoi : réglages du match)
 // Mode assistant (maquette 09) : START coup d'envoi, UP remplacement, DOWN rien.
 // Tirs au but (maquette 08) : UP marqué, DOWN raté.
+// Pendant une pause : UP remplacement (noté à la minute de reprise).
+// Match terminé : UP / DOWN timeline, BACK maintenu pour supprimer l'activité.
+// Avant le coup d'envoi, BACK maintenu pour quitter (le GPS reste calé).
 // L'écran tactile est ignoré pour éviter les fausses saisies sous la pluie :
 // START n'est pris en compte que sur le vrai bouton, jamais sur un toucher
 // de l'écran (voir Boutons).
@@ -94,6 +97,10 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
         var match = getApp().match;
         if (match.etat == Etat.TAB) {
             tir(true);
+        } else if (match.etat == Etat.TERMINE) {
+            Timeline.afficher(false);
+        } else if (match.etat == Etat.PAUSE) {
+            new SaisieRemplacement().demarrer(false);
         } else if (match.assistant()) {
             if (match.etat == Etat.EN_JEU || match.etat == Etat.PAUSE) {
                 new SaisieRemplacement().demarrer(false);
@@ -111,6 +118,8 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
         var match = getApp().match;
         if (match.etat == Etat.TAB) {
             tir(false);
+        } else if (match.etat == Etat.TERMINE) {
+            Timeline.afficher(false);
         } else if (match.assistant()) {
             return true;
         } else if (match.etat == Etat.EN_JEU && match.periode().taEnAttente()) {
@@ -166,6 +175,7 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
             var app = getApp();
             app.match.terminerTAB(Time.now().value());
             app.enregistrement.tour();
+            app.enregistrement.pause();
             Alertes.courte();
             app.sauvegarder();
             WatchUi.requestUpdate();
@@ -188,17 +198,63 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
     function onBack() {
         var match = getApp().match;
         if (match.etat == Etat.AVANT) {
-            return false;
+            // quitter : BACK maintenu (voir onKeyReleased)
+            return Retour.mesurable();
         }
         if (match.etat == Etat.TERMINE) {
             if (match.issue != null) {
                 return false;
             }
-            Confirmer.demander("Supprimer\nl'activité ?", "Elle ne sera pas enregistrée", method(:surSuppression), false);
+            // BACK maintenu (voir onKeyReleased), sauf si la montre
+            // n'envoie pas les appuis séparément
+            if (!Retour.mesurable()) {
+                demanderSuppression();
+            }
             return true;
         }
         Timeline.afficher(false);
         return true;
+    }
+
+    function demanderSuppression() {
+        Confirmer.demander("Supprimer\nl'activité ?", "Elle ne sera pas enregistrée", method(:surSuppression), false);
+    }
+
+    function onKeyPressed(evenement) {
+        if (Retour.estBack(evenement)) {
+            Retour.presse();
+        }
+        return false;
+    }
+
+    // Match terminé, activité pas encore enregistrée : la suppression
+    // demande BACK maintenu, un appui court affiche seulement un rappel.
+    function onKeyReleased(evenement) {
+        if (!Retour.estBack(evenement)) {
+            return false;
+        }
+        var maintenu = Retour.relache();
+        var match = getApp().match;
+        if (match.etat == Etat.AVANT) {
+            if (maintenu) {
+                WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+            } else {
+                match.definirMessage("Maintenir BACK : quitter", Time.now().value());
+                WatchUi.requestUpdate();
+            }
+            return true;
+        }
+        if (match.etat == Etat.TERMINE && match.issue == null) {
+            if (maintenu) {
+                demanderSuppression();
+            } else {
+                match.definirMessage("Maintenir BACK : supprimer", Time.now().value());
+                Alertes.courte();
+                WatchUi.requestUpdate();
+            }
+            return true;
+        }
+        return false;
     }
 
     function surSuppression(oui) {
