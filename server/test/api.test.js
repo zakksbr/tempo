@@ -132,6 +132,20 @@ test('compte rendu d\'un match créé sur la montre : le match est créé', asyn
   assert.equal(detail.corps.match.couleur_ext, 4);
 });
 
+test('compte rendu reconstitué : sans arrêts, avec distance et cardio', async () => {
+  const cr = { ...compteRendu(null), debut: 1766400000, stade: 'Stade 6', distance: 9012.4, fcMoyenne: 141.6, fcMax: 188 };
+  cr.periodes = cr.periodes.map((p) => ({ ...p, arrets: null, ta: null }));
+  const r = await api('/api/montre/comptes-rendus', { method: 'POST', body: cr });
+  const detail = await api(`/api/matchs/${r.corps.id}`);
+  assert.equal(detail.corps.match.stade, 'Stade 6');
+  const fin = detail.corps.compteRendu.timeline.find((l) => l.type === 'fin');
+  assert.equal(fin.texte, '1re mi-temps');
+  const d = detail.corps.compteRendu.donnees;
+  assert.equal(d.distance, 9012);
+  assert.equal(d.fcMoyenne, 142);
+  assert.equal(d.periodes[0].arrets, null);
+});
+
 test('timeline : minute de fin de période', () => {
   assert.equal(minuteFin({ depart: 0, duree: 45, debut: 0, fin: 2700 }), '45+1');
   assert.equal(minuteFin({ depart: 45, duree: 45, debut: 0, fin: 2000 }), '79');

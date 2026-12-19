@@ -5,7 +5,10 @@
 //     journal:  [{ type, eq, num, min, ts, ... }],
 //     tab:      { premier, tirs: [{ eq, ok }] } | null,
 //     sprints:  [{ debut, duree, dist, vmax }],
+//     distance, fcMoyenne, fcMax,     (facultatifs : activité de la montre, périodes de jeu)
+//     stade, notes,                   (facultatifs : match créé sur la montre ou importé)
 //     issue }
+// `arrets` peut valoir null (match reconstitué sans compteur d'arrêts).
 import { MOTIFS } from './regles.js';
 
 const PERIODES = ['1re mi-temps', '2e mi-temps', '1re prolongation', '2e prolongation'];
@@ -47,7 +50,8 @@ export function construireTimeline(cr) {
   for (const x of elements) {
     if (x.periode) {
       const p = x.periode;
-      let texte = `${PERIODES[p.type] ?? 'Période'} · arrêts ${duree(p.arrets)}`;
+      let texte = PERIODES[p.type] ?? 'Période';
+      if (p.arrets != null) texte += ` · arrêts ${duree(p.arrets)}`;
       if (p.ta != null) texte += ` · temps additionnel +${p.ta}`;
       lignes.push({ min: minuteFin(p), type: 'fin', texte });
       continue;
@@ -93,13 +97,16 @@ export function donnees(cr) {
   return {
     periodes: (cr.periodes ?? []).map((p) => ({
       libelle: PERIODES[p.type] ?? 'Période',
-      arrets: duree(p.arrets),
+      arrets: p.arrets == null ? null : duree(p.arrets),
       ta: p.ta ?? null,
     })),
     sprints: sprints.length,
     vitesseMax: sprints.reduce((m, s) => Math.max(m, s.vmax ?? 0), 0),
     distanceSprints: sprints.reduce((t, s) => t + (s.dist ?? 0), 0),
     tirsAuBut: tab,
+    distance: typeof cr.distance === 'number' ? Math.round(cr.distance) : null,
+    fcMoyenne: typeof cr.fcMoyenne === 'number' ? Math.round(cr.fcMoyenne) : null,
+    fcMax: typeof cr.fcMax === 'number' ? Math.round(cr.fcMax) : null,
     cartons: (cr.journal ?? []).filter((e) => e.type === 'carton').length,
     remplacements: (cr.journal ?? []).filter((e) => e.type === 'remplacement').length,
   };
@@ -116,9 +123,12 @@ export function enMarkdown(match, cr, lignes) {
   if (match.stade) out.push(`- Stade : ${match.stade}`);
   if (d.tirsAuBut) out.push(`- Tirs au but : ${d.tirsAuBut[0]}-${d.tirsAuBut[1]}`);
   for (const p of d.periodes) {
-    out.push(`- ${p.libelle} : arrêts ${p.arrets}${p.ta != null ? `, temps additionnel +${p.ta}` : ''}`);
+    const details = [p.arrets != null ? `arrêts ${p.arrets}` : null, p.ta != null ? `temps additionnel +${p.ta}` : null].filter(Boolean);
+    out.push(`- ${p.libelle}${details.length ? ` : ${details.join(', ')}` : ''}`);
   }
   out.push(`- Sprints au-dessus de 18 km/h : ${d.sprints}`);
+  if (d.distance != null) out.push(`- Distance de l'arbitre : ${(d.distance / 1000).toFixed(2)} km`);
+  if (d.fcMoyenne != null) out.push(`- Fréquence cardiaque : moyenne ${d.fcMoyenne}, max ${d.fcMax ?? '?'}`);
   out.push('');
   out.push('## Timeline');
   out.push('');

@@ -155,10 +155,11 @@ export function creerApp(db, { dossierWeb } = {}) {
     if (matchId == null) {
       const categorie = Number.isInteger(cr.categorie) ? cr.categorie : 1;
       const maintenant = horodatage();
-      const r = db.prepare(`INSERT INTO matchs (date, equipe_dom, equipe_ext, couleur_dom, couleur_ext,
+      const r = db.prepare(`INSERT INTO matchs (date, stade, notes, equipe_dom, equipe_ext, couleur_dom, couleur_ext,
           competition, categorie, duree, carton_blanc, role, cree_le, modifie_le)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-        versLocal(cr.debut), String(cr.equipes[0]).slice(0, 12), String(cr.equipes[1]).slice(0, 12),
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+        versLocal(cr.debut), String(cr.stade ?? '').slice(0, 80), String(cr.notes ?? '').slice(0, 500),
+        String(cr.equipes[0]).slice(0, 12), String(cr.equipes[1]).slice(0, 12),
         indexCouleur(cr.couleurs?.[0]), indexCouleur(cr.couleurs?.[1]),
         Number.isInteger(cr.competition) ? cr.competition : 0, categorie,
         Number.isInteger(cr.duree) ? cr.duree : dureeParDefaut(categorie),
