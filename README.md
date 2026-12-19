@@ -67,15 +67,25 @@ cd web && npm install && npm run dev         # dashboard sur http://localhost:51
 cd server && npm test                        # tests de l'API
 ```
 
-**Sur le serveur maison (Docker) :**
+**Sur le serveur maison** (Debian, x86_64, dossier `/srv/apps/tempo`, image construite sur place) :
 
 ```bash
-git clone git@github.com:zakksbr/tempo.git && cd tempo
-docker compose up -d --build                 # base dans ./donnees, port 3000 sur la machine seulement
-tailscale serve --bg 3000                    # HTTPS sur https://<machine>.<tailnet>.ts.net
+cd /srv/apps && git clone git@github.com:zakksbr/tempo.git && cd tempo
+docker compose up -d --build                                   # base dans ./data, port 3000 sur la machine seulement
+sudo tailscale serve --bg --https=8445 http://127.0.0.1:3000   # https://serveur-zak.taild2afb7.ts.net:8445
 ```
 
-`tailscale serve` fournit le certificat HTTPS valide qu'exige la montre. L'adresse obtenue se met dans `watch/resources/settings/properties.xml` (réglage `serveur`) avant de compiler l'appli montre. Sur l'iPhone et le Mac, le dashboard s'ouvre à la même adresse, Tailscale actif ; sur l'iPhone, Partager puis « Sur l'écran d'accueil » l'installe comme une appli.
+Mise à jour : `cd /srv/apps/tempo && git pull && docker compose up -d --build`.
+
+Sauvegarde : avant la ligne `restic ... backup /srv/apps` de `/usr/local/bin/sauvegarde.sh`, ajouter une copie cohérente de la base :
+
+```bash
+docker compose -f /srv/apps/tempo/docker-compose.yml exec -T tempo node src/sauvegarde.js
+```
+
+La copie est écrite dans `/srv/apps/tempo/data/sauvegarde/tempo.db`, puis sauvegardée par restic avec le reste de `/srv/apps`.
+
+Le dashboard s'ouvre à `https://serveur-zak.taild2afb7.ts.net:8445` sur le Mac et l'iPhone, Tailscale actif. Sur l'iPhone, Partager puis « Sur l'écran d'accueil » l'installe comme une appli. La montre utilise la même adresse (réglage `serveur` de `watch/resources/settings/properties.xml`).
 
 ## Organisation du dépôt
 

@@ -35,7 +35,7 @@ L'échauffement sur la montre passe en V2 : le programme viendra du serveur.
 - Après le match : compte rendu (timeline, arrêts, temps additionnel, sprints) envoyé au serveur dès l'enregistrement, ou à la prochaine synchronisation si le téléphone est injoignable
 - Durée des périodes réglable (2 × 30 à 2 × 45), sinon selon la catégorie
 
-Avant de compiler : mettre l'adresse du serveur (`https://<machine>.<tailnet>.ts.net`, donnée par `tailscale serve`) dans `resources/settings/properties.xml`, réglage `serveur`.
+Adresse du serveur : `https://serveur-zak.taild2afb7.ts.net:8445`, dans `resources/settings/properties.xml` (réglage `serveur`).
 
 ## Organisation
 
