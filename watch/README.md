@@ -6,15 +6,15 @@ Application Connect IQ pour Garmin Forerunner 165, écrite en Monkey C.
 
 - Chrono continu sur tout le match (0 → 45+, puis 45 → 90+), arrêté manuellement depuis le menu
 - Compteur d'arrêts (START, vibration à chaque arrêt et reprise) et temps additionnel proposé, ajustable (UP / DOWN)
-- Vibrations : 10 min avant la fin, fin du temps réglementaire, fin du temps additionnel, 10 min de mi-temps, fin d'exclusion, 1 min de chrono blessure
+- Vibrations : 10 min avant la fin, fin du temps réglementaire, fin du temps additionnel, 10 min de mi-temps, fin d'exclusion et fin du chrono blessure (trois vibrations longues)
 - Chaque chrono se lance à la main : coup d'envoi de la 1re période (START), chrono de la mi-temps (START après la fin de période), fin de la mi-temps (START puis validation), coup d'envoi de la 2e période (START) ; l'écran tactile ne déclenche rien
 - Buts (UP), cartons jaune / rouge / blanc avec numéro et motif IFAB (DOWN), second jaune
 - Remplacements depuis le menu : équipe, numéro sortant, numéro entrant ; pendant la mi-temps avec UP, notés à la minute de reprise (45')
-- Listes de saisie aux boutons : UP / DOWN maintenus pour défiler vite, BACK **maintenu** pour revenir en arrière (un appui court ne fait rien perdre)
-- Exclusions temporaires (10 min, figées pendant la mi-temps), chronos de blessure (vibration à 1 min, le chrono continue)
+- Listes de saisie aux boutons : UP maintenu pour défiler vite (DOWN maintenu ouvre la musique de la montre), BACK maintenu 1,5 s ou deux appuis pour revenir en arrière (un seul appui ne fait rien perdre)
+- Exclusions temporaires (10 min, figées pendant la mi-temps), chronos de blessure (arrêtés seuls à 1 min) ; les deux disparaissent de l'écran à la fin du décompte
 - Timeline (BACK), annulation du dernier événement, menu (UP maintenu) ; après le match, timeline avec UP / DOWN, et timeline des 5 derniers matchs dans les réglages (Matchs précédents)
 - Activité « Football » (GPS, cardio) enregistrée dans Garmin Connect, avec le tracé GPS des périodes de jeu (carte dans Garmin Connect et Strava) ; enregistrement en pause pendant la mi-temps et les pauses des prolongations, GPS gardé allumé
-- Fin du match : suppression de l'activité avec BACK maintenu ; si l'appli se ferme en plein match, l'activité déjà enregistrée est sauvée
+- Fin du match : suppression de l'activité avec BACK maintenu ou deux appuis ; si l'appli se ferme en plein match, l'activité déjà enregistrée est sauvée
 - État du GPS : avant le coup d'envoi, anneau autour de l'écran et champ GPS (RECH. gris, FAIBLE rouge, MOYEN orange, OK vert) ; pendant le jeu, « GPS » en haut de l'écran tant que le signal est faible (rien pendant les pauses)
 - Sauvegarde après chaque saisie : le match reprend si l'appli se ferme
 
@@ -84,6 +84,6 @@ Tests : `Cmd + Shift + P` → **Monkey C: Run Tests**.
 
 Avant le coup d'envoi, **UP maintenu** ouvre les réglages sur la montre : rôle (central ou assistant), compétition, catégorie, carton blanc autorisé, couleurs des deux équipes.
 
-Les noms des équipes se saisissent sur la montre, dans ces mêmes réglages (*Équipe domicile*, *Équipe extérieur*, clavier de la montre). Ils restent en mémoire pour les matchs suivants. Autres possibilités :
+Les noms des équipes, en abréviations de 6 caractères au plus, se saisissent sur la montre, dans ces mêmes réglages (*Équipe domicile*, *Équipe extérieur*, clavier de la montre). Ils restent en mémoire pour les matchs suivants. Autres possibilités :
 - dans l'appli **Garmin Connect** de l'iPhone (*Appareil → Activités et applis → Tempo → Réglages*), mais ces réglages n'apparaissent que pour une appli installée depuis le store Connect IQ (une appli *beta* privée suffit) ;
 - avec une appli installée à la main, en modifiant les valeurs par défaut dans `resources/settings/properties.xml` avant de recompiler.
