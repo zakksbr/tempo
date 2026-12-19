@@ -8,6 +8,8 @@ import Toybox.Time;
 //     juste après le match puis à chaque synchronisation tant qu'ils ne sont pas partis ;
 //   - matchs à venir : téléchargés à la synchronisation et gardés sur la montre.
 // Adresse du serveur : réglage "serveur" (resources/settings/serveur.xml, non versionné).
+// Stockage : une écriture refusée (plus de 32 Ko par valeur) ne doit jamais
+// arrêter l'appli ; la file garde alors moins de comptes rendus.
 module Envois {
 
     const CLE_FILE = "envois";
@@ -17,7 +19,22 @@ module Envois {
 
     function file() {
         var l = Application.Storage.getValue(CLE_FILE);
-        return (l == null) ? [] : l;
+        return (l instanceof Lang.Array) ? l : [];
+    }
+
+    // Écrit la file ; trop grosse, les comptes rendus les plus anciens sont abandonnés.
+    function ecrireFile(l) {
+        while (true) {
+            try {
+                Application.Storage.setValue(CLE_FILE, l);
+                return;
+            } catch (e) {
+                if (l.size() == 0) {
+                    return;
+                }
+                l = l.slice(1, null);
+            }
+        }
     }
 
     function nombre() {
@@ -30,20 +47,27 @@ module Envois {
         if (l.size() > TAILLE_FILE) {
             l = l.slice(l.size() - TAILLE_FILE, null);
         }
-        Application.Storage.setValue(CLE_FILE, l);
+        Envois.ecrireFile(l);
     }
 
     function retirerPremier() {
         var l = file();
         if (l.size() > 0) {
-            Application.Storage.setValue(CLE_FILE, l.slice(1, null));
+            Envois.ecrireFile(l.slice(1, null));
         }
     }
 
     // Matchs à venir gardés sur la montre (format compact du serveur).
     function matchsCharges() {
         var l = Application.Storage.getValue(CLE_MATCHS);
-        return (l == null) ? [] : l;
+        return (l instanceof Lang.Array) ? l : [];
+    }
+
+    function ecrireMatchs(l) {
+        try {
+            Application.Storage.setValue(CLE_MATCHS, l);
+        } catch (e) {
+        }
     }
 
     // Match joué : il disparaît des matchs chargés sans attendre la synchronisation.
@@ -58,7 +82,7 @@ module Envois {
                 restants.add(l[i]);
             }
         }
-        Application.Storage.setValue(CLE_MATCHS, restants);
+        Envois.ecrireMatchs(restants);
     }
 
     function derniereSynchro() {
@@ -137,11 +161,15 @@ class Transfert {
             }
             return;
         }
-        Communications.makeWebRequest(Envois.adresse("/api/montre/comptes-rendus"), l[0], {
-            :method => Communications.HTTP_REQUEST_METHOD_POST,
-            :headers => {"Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON},
-            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
-        }, method(:surEnvoi));
+        try {
+            Communications.makeWebRequest(Envois.adresse("/api/montre/comptes-rendus"), l[0], {
+                :method => Communications.HTTP_REQUEST_METHOD_POST,
+                :headers => {"Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON},
+                :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+            }, method(:surEnvoi));
+        } catch (e) {
+            rappel.invoke(false, "Envoi impossible");
+        }
     }
 
     function surEnvoi(code, donnees) {
@@ -155,17 +183,24 @@ class Transfert {
     }
 
     function telechargerMatchs() {
-        Communications.makeWebRequest(Envois.adresse("/api/montre/matchs"), null, {
-            :method => Communications.HTTP_REQUEST_METHOD_GET,
-            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
-        }, method(:surMatchs));
+        try {
+            Communications.makeWebRequest(Envois.adresse("/api/montre/matchs"), null, {
+                :method => Communications.HTTP_REQUEST_METHOD_GET,
+                :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+            }, method(:surMatchs));
+        } catch (e) {
+            rappel.invoke(false, "Synchronisation impossible");
+        }
     }
 
     function surMatchs(code, donnees) {
-        if (code == 200 && donnees != null && donnees["matchs"] != null) {
+        if (code == 200 && donnees instanceof Lang.Dictionary && donnees["matchs"] instanceof Lang.Array) {
             var matchs = donnees["matchs"];
-            Application.Storage.setValue(Envois.CLE_MATCHS, matchs);
-            Application.Storage.setValue(Envois.CLE_SYNCHRO, Time.now().value());
+            Envois.ecrireMatchs(matchs);
+            try {
+                Application.Storage.setValue(Envois.CLE_SYNCHRO, Time.now().value());
+            } catch (e) {
+            }
             charges = matchs.size();
             var message = charges.toString() + " match" + ((charges > 1) ? "s" : "") + " chargé" + ((charges > 1) ? "s" : "");
             if (envoyes > 0) {

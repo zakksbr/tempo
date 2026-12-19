@@ -122,33 +122,35 @@ class TempoApp extends Application.AppBase {
     }
 
     function enregistrerActivite() {
-        Sauvegarde.archiver(match);
-        match.issue = "enregistree";
-        // compte rendu construit avant l'arrêt de l'activité (distance, cardio)
-        envoyerCompteRendu();
-        enregistrement.enregistrer(match.sprints.nombre());
-        sauvegarder();
-        WatchUi.requestUpdate();
+        terminerActivite("enregistree");
     }
 
     // La timeline est gardée (matchs précédents), seule l'activité est supprimée.
     function supprimerActivite() {
-        Sauvegarde.archiver(match);
-        match.issue = "supprimee";
-        envoyerCompteRendu();
-        enregistrement.supprimer();
-        sauvegarder();
-        WatchUi.requestUpdate();
+        terminerActivite("supprimee");
     }
 
-    // Maquette 10.6 : la timeline part vers le dashboard juste après le match.
-    // Téléphone injoignable : elle reste en file et partira à la prochaine synchronisation.
-    function envoyerCompteRendu() {
-        Envois.ajouter(Rapport.construire(match));
+    // Fin du match. Le compte rendu est construit avant l'arrêt de l'activité
+    // (distance, cardio) ; l'activité est enregistrée (ou supprimée) avant
+    // tout ce qui touche au stockage de la montre.
+    // Maquette 10.6 : la timeline part ensuite vers le dashboard. Téléphone
+    // injoignable : elle reste en file et partira à la prochaine synchronisation.
+    function terminerActivite(issue) {
+        match.issue = issue;
+        var rapport = Rapport.construire(match);
+        if (issue.equals("enregistree")) {
+            enregistrement.enregistrer(match.sprints.nombre());
+        } else {
+            enregistrement.supprimer();
+        }
+        Sauvegarde.archiver(match);
+        Envois.ajouter(rapport);
         Envois.retirerCharge(match.idServeur);
+        sauvegarder();
         match.envoi = "encours";
         transfert = new Transfert(method(:surEnvoi), false);
         transfert.demarrer();
+        WatchUi.requestUpdate();
     }
 
     function surEnvoi(ok, message) {

@@ -49,18 +49,24 @@ class AccueilFlux {
         var options = [];
         for (var i = 0; i < liste.size(); i += 1) {
             var d = liste[i];
-            options.add([i, d["dom"] + " - " + d["ext"], d["jour"] + " · " + d["heure"], Couleurs.equipe(d["cdom"])]);
+            var m = Sauvegarde.depuisServeur(d);
+            var quand = (d["jour"] == null || d["heure"] == null) ? null : d["jour"] + " · " + d["heure"];
+            options.add([i, m.equipes[0] + " - " + m.equipes[1], quand, m.couleurs[0]]);
         }
         Choix.menu("MATCHS CHARGÉS", options, method(:surCharge), false);
     }
 
     // Maquette 10.4 : résumé du match, START pour le charger.
     function surCharge(index) {
-        choix = Envois.matchsCharges()[index];
-        var d = choix;
-        var resume = Categories.libelle(d["cat"]) + " · 2 × " + d["duree"].toString() + " · "
-            + Categories.libelleCompetition(d["comp"]) + " · " + Categories.libelleRole(d["role"]);
-        Confirmer.demander(d["dom"] + " - " + d["ext"] + "\nCharger ?", resume, method(:surConfirmation), false);
+        var liste = Envois.matchsCharges();
+        if (index >= liste.size()) {
+            return;
+        }
+        choix = liste[index];
+        var m = Sauvegarde.depuisServeur(choix);
+        var resume = Categories.libelle(m.categorie) + " · 2 × " + m.dureePeriode().toString() + " · "
+            + Categories.libelleCompetition(m.competition) + " · " + Categories.libelleRole(m.role);
+        Confirmer.demander(m.equipes[0] + " - " + m.equipes[1] + "\nCharger ?", resume, method(:surConfirmation), false);
     }
 
     function surConfirmation(oui) {
