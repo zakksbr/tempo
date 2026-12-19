@@ -7,7 +7,7 @@ Application Connect IQ pour Garmin Forerunner 165, écrite en Monkey C.
 - Chrono continu sur tout le match (0 → 45+, puis 45 → 90+), arrêté manuellement depuis le menu
 - Compteur d'arrêts (START, vibration à chaque arrêt et reprise) et temps additionnel proposé, ajustable (UP / DOWN)
 - Vibrations : 10 min avant la fin, fin du temps réglementaire, fin du temps additionnel, 10 min de mi-temps, fin d'exclusion, 1 min de chrono blessure
-- Fin de la mi-temps : START puis validation (START) arrête le chrono de pause ; la 2e période attend ensuite son coup d'envoi (START), comme au début du match ; l'écran tactile ne déclenche rien
+- Chaque chrono se lance à la main : coup d'envoi de la 1re période (START), chrono de la mi-temps (START après la fin de période), fin de la mi-temps (START puis validation), coup d'envoi de la 2e période (START) ; l'écran tactile ne déclenche rien
 - Buts (UP), cartons jaune / rouge / blanc avec numéro et motif IFAB (DOWN), second jaune
 - Remplacements depuis le menu : équipe, numéro sortant, numéro entrant ; pendant la mi-temps avec UP, notés à la minute de reprise (45')
 - Listes de saisie aux boutons : UP / DOWN maintenus pour défiler vite, BACK **maintenu** pour revenir en arrière (un appui court ne fait rien perdre)
