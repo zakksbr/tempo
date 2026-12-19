@@ -19,11 +19,7 @@ class NomEquipeDelegate extends WatchUi.TextPickerDelegate {
     }
 
     function onTextEntered(texte, change) {
-        var nom = texte.toUpper();
-        // abréviation : 6 caractères au plus
-        if (nom.length() > 6) {
-            nom = nom.substring(0, 6);
-        }
+        var nom = Format.abreviation(texte, "");
         if (nom.length() > 0) {
             var app = getApp();
             Application.Properties.setValue(cle, nom);

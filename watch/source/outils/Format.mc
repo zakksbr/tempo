@@ -2,8 +2,19 @@ import Toybox.Lang;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
 
-// Mise en forme des durées.
+// Mise en forme des durées et des noms d'équipe.
 module Format {
+
+    const LONGUEUR_NOM = 6;   // noms d'équipe : abréviations de 6 caractères au plus
+
+    // Nom d'équipe affiché sur la montre : majuscules, 6 caractères au plus.
+    function abreviation(nom, defaut) {
+        var texte = (nom == null) ? "" : nom.toString().toUpper();
+        if (texte.length() > LONGUEUR_NOM) {
+            texte = texte.substring(0, LONGUEUR_NOM);
+        }
+        return (texte.length() == 0) ? defaut : texte;
+    }
 
     // Secondes -> "mm:ss". Les minutes peuvent dépasser 99 (prolongations).
     function chrono(secondes) {

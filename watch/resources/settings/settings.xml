@@ -1,9 +1,9 @@
 <settings>
     <setting propertyKey="@Properties.equipeDomicile" title="@Strings.EquipeDomicile">
-        <settingConfig type="alphaNumeric" maxLength="12" />
+        <settingConfig type="alphaNumeric" maxLength="6" />
     </setting>
     <setting propertyKey="@Properties.equipeExterieur" title="@Strings.EquipeExterieur">
-        <settingConfig type="alphaNumeric" maxLength="12" />
+        <settingConfig type="alphaNumeric" maxLength="6" />
     </setting>
     <setting propertyKey="@Properties.couleurDomicile" title="@Strings.CouleurDomicile">
         <settingConfig type="list">
