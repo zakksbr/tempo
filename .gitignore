@@ -44,6 +44,7 @@ yarn-error.log*
 # --- Données personnelles : tracés GPS, exports ---
 *.fit
 donnees/
+data/
 exports/
 
 # --- iPhone (Xcode / Swift) ---

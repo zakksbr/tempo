@@ -1,6 +1,6 @@
 <properties>
-    <!-- adresse HTTPS du serveur Tempo sur le tailnet (tailscale serve), à régler avant de compiler -->
-    <property id="serveur" type="string">https://tempo.VOTRE-TAILNET.ts.net</property>
+    <!-- adresse HTTPS du serveur Tempo sur le tailnet (tailscale serve, port 8445) -->
+    <property id="serveur" type="string">https://serveur-zak.taild2afb7.ts.net:8445</property>
     <!-- minutes par période, 0 = selon la catégorie -->
     <property id="duree" type="number">0</property>
     <!-- noms modifiables sur la montre (UP maintenu avant le coup d'envoi) -->

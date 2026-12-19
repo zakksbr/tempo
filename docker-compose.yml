@@ -1,6 +1,8 @@
-# Serveur Tempo sur le serveur maison.
-# Le port n'écoute que sur la machine elle-même : l'accès passe par Tailscale
-# (`tailscale serve --bg 3000`), en HTTPS avec un certificat valide pour la montre.
+# Serveur Tempo sur le serveur maison (dossier /srv/apps/tempo).
+# Le port n'écoute que sur la machine elle-même, comme Nextcloud et Dolibarr :
+# l'accès passe par Tailscale, en HTTPS (certificat valide exigé par la montre) :
+#   sudo tailscale serve --bg --https=8445 http://127.0.0.1:3000
+# Base SQLite dans ./data (couverte par la sauvegarde de nuit de /srv/apps).
 services:
   tempo:
     build: .
@@ -8,4 +10,4 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
-      - ./donnees:/donnees
+      - ./data:/donnees
