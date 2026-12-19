@@ -56,3 +56,24 @@ function testArchiveGardeLaTimeline(logger) {
     Test.assertEqual(lignes[0], "16' JAUNE 4");
     return true;
 }
+
+(:test)
+function testFinDeMiTempsNeLancePasLa2ePeriode(logger) {
+    var m = new Match();
+    m.demarrerPeriode(0);
+    m.terminerPeriode(2800);
+    Test.assert(!m.attenteReprise());
+    m.terminerPause(3700);
+    // la mi-temps est finie mais la 2e période attend son coup d'envoi
+    Test.assertEqual(m.etat, Etat.PAUSE);
+    Test.assert(m.attenteReprise());
+    Test.assertEqual(m.periodes.size(), 1);
+    // chrono de pause figé à 15:00
+    Test.assertEqual(m.dureePause(3800), 900);
+    var copie = Sauvegarde.depuisDict(Sauvegarde.versDict(m));
+    Test.assert(copie.attenteReprise());
+    m.demarrerPeriode(3750);
+    Test.assert(!m.attenteReprise());
+    Test.assertEqual(Format.chrono(m.periode().chrono(3750)), "45:00");
+    return true;
+}
