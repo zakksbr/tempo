@@ -71,6 +71,18 @@ class Periode {
         return taPropose != null && taAnnonce == null;
     }
 
+    function validerTempsAdditionnel() {
+        taAnnonce = taPropose;
+    }
+
+    // Proposition corrigée par l'arbitre, jamais négative.
+    function ajusterTempsAdditionnel(minutes) {
+        taPropose += minutes;
+        if (taPropose < 0) {
+            taPropose = 0;
+        }
+    }
+
     // Minute de jeu au format feuille de match : "24", ou "45+2" en temps additionnel.
     function minuteTexte(maintenant) {
         var c = chrono(maintenant);

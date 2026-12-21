@@ -127,26 +127,17 @@ class MenuPrincipal {
     }
 
     function appliquer(suivant) {
-        var app = getApp();
-        app.match.terminerPeriodeVers(Time.now().value(), suivant);
-        app.enregistrement.tour();
-        if (suivant != Etat.TAB) {
-            app.enregistrement.pause();
-        }
-        app.sauvegarder();
-        Alertes.courte();
+        Deroulement.terminerPeriode(suivant);
         if (suivant == Etat.TAB) {
             // maquette 08.1 : équipe qui commence la séance
-            Choix.equipes("1er TIREUR", app.match, method(:surPremier), true);
+            Choix.equipes("1er TIREUR", getApp().match, method(:surPremier), true);
         } else {
             WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
         }
     }
 
     function surPremier(equipe) {
-        var app = getApp();
-        app.match.tab.premier = equipe;
-        app.sauvegarder();
+        Deroulement.choisirPremierTireur(equipe);
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 
@@ -164,22 +155,14 @@ class MenuPrincipal {
 
     function surAnnulationTir(oui) {
         if (oui) {
-            var app = getApp();
-            app.match.tab.annulerDernier();
-            app.sauvegarder();
-            Alertes.courte();
+            Deroulement.annulerTir();
         }
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 
     function surFinTAB(oui) {
         if (oui) {
-            var app = getApp();
-            app.match.terminerTAB(Time.now().value());
-            app.enregistrement.tour();
-            app.enregistrement.pause();
-            app.sauvegarder();
-            Alertes.courte();
+            Deroulement.terminerTirsAuBut();
         }
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
@@ -197,10 +180,7 @@ class MenuPrincipal {
 
     function surAnnulation(oui) {
         if (oui) {
-            var app = getApp();
-            app.match.annulerDernier();
-            app.sauvegarder();
-            Alertes.courte();
+            Deroulement.annulerDernierEvenement();
         }
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }

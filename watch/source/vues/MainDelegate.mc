@@ -26,73 +26,58 @@ class MainDelegate extends DelegueStartBack {
     }
 
     function appuiStart() {
-        var app = getApp();
-        var match = app.match;
-        var maintenant = Time.now().value();
+        var match = getApp().match;
         if (match.etat == Etat.AVANT) {
-            lancerPeriode();
-            return;
-        } else if (match.etat == Etat.PAUSE) {
-            if (match.attenteReprise()) {
-                // pause terminée : START donne le coup d'envoi, comme au début du match
-                lancerPeriode();
-            } else if (!match.pauseLancee()) {
-                // fin de période : START lance le chrono de la mi-temps
-                match.lancerPause(maintenant);
-                Alertes.courte();
-                app.sauvegarder();
-                WatchUi.requestUpdate();
-            } else {
-                // fin de la pause : uniquement après validation ; la période
-                // suivante ne démarre pas, elle attend son coup d'envoi
-                Confirmer.demander((match.typePause() == 1) ? "Terminer la\nmi-temps ?" : "Terminer\nla pause ?",
-                    "Pause " + Format.court(match.dureePause(maintenant)), method(:surFinPause), false);
-            }
-            return;
-        } else if (match.etat == Etat.TAB) {
-            if (match.tab.premier == null) {
-                choisirPremier();
-            } else if (match.tab.vainqueur() != null) {
-                proposerFinTAB();
-            }
-            return;
+            Deroulement.lancerPeriode();
         } else if (match.etat == Etat.EN_JEU) {
-            // en assistant : ni compteur d'arrêts ni temps additionnel
-            if (match.assistant()) {
-                return;
-            }
-            var p = match.periode();
-            if (p.taEnAttente()) {
-                p.taAnnonce = p.taPropose;
-            } else {
-                p.arrets.basculer(maintenant);
-            }
-            Alertes.courte();
-        } else if (match.etat == Etat.TERMINE && match.issue == null) {
-            app.enregistrerActivite();
+            startEnJeu(match);
+        } else if (match.etat == Etat.PAUSE) {
+            startEnPause(match);
+        } else if (match.etat == Etat.TAB) {
+            startTirsAuBut(match.tab);
+        } else if (match.issue == null) {
+            getApp().enregistrerActivite();
         }
-        app.sauvegarder();
-        WatchUi.requestUpdate();
+    }
+
+    // En assistant : ni compteur d'arrêts ni temps additionnel.
+    function startEnJeu(match) {
+        if (match.assistant()) {
+            return;
+        }
+        if (match.periode().taEnAttente()) {
+            Deroulement.validerTempsAdditionnel();
+        } else {
+            Deroulement.basculerArret();
+        }
+    }
+
+    // Chaque chrono se lance à la main : pause, fin de la pause (après
+    // validation), puis coup d'envoi de la période suivante.
+    function startEnPause(match) {
+        if (match.attenteReprise()) {
+            Deroulement.lancerPeriode();
+        } else if (!match.pauseLancee()) {
+            Deroulement.lancerPause();
+        } else {
+            Confirmer.demander((match.typePause() == 1) ? "Terminer la\nmi-temps ?" : "Terminer\nla pause ?",
+                "Pause " + Format.court(match.dureePause(Time.now().value())), method(:surFinPause), false);
+        }
+    }
+
+    function startTirsAuBut(tab) {
+        if (tab.premier == null) {
+            choisirPremier();
+        } else if (tab.vainqueur() != null) {
+            proposerFinTAB();
+        }
     }
 
     function surFinPause(oui) {
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
         if (oui) {
-            var app = getApp();
-            app.match.terminerPause(Time.now().value());
-            Alertes.courte();
-            app.sauvegarder();
-            WatchUi.requestUpdate();
+            Deroulement.terminerPause();
         }
-    }
-
-    function lancerPeriode() {
-        var app = getApp();
-        app.match.demarrerPeriode(Time.now().value());
-        app.enregistrement.demarrer();
-        Alertes.courte();
-        app.sauvegarder();
-        WatchUi.requestUpdate();
     }
 
     function onPreviousPage() {
@@ -101,17 +86,14 @@ class MainDelegate extends DelegueStartBack {
             tir(true);
         } else if (match.etat == Etat.TERMINE) {
             Timeline.afficher(false);
-        } else if (match.etat == Etat.PAUSE) {
+        } else if (match.etat == Etat.PAUSE || (match.etat == Etat.EN_JEU && match.assistant())) {
             new SaisieRemplacement().demarrer(false);
-        } else if (match.assistant()) {
-            if (match.etat == Etat.EN_JEU || match.etat == Etat.PAUSE) {
-                new SaisieRemplacement().demarrer(false);
+        } else if (match.etat == Etat.EN_JEU) {
+            if (match.periode().taEnAttente()) {
+                ajusterTempsAdditionnel(1);
+            } else {
+                new SaisieBut().demarrer();
             }
-        } else if (match.etat == Etat.EN_JEU && match.periode().taEnAttente()) {
-            match.periode().taPropose += 1;
-            WatchUi.requestUpdate();
-        } else if (match.etat == Etat.EN_JEU || match.etat == Etat.PAUSE) {
-            new SaisieBut().demarrer();
         }
         return true;
     }
@@ -125,28 +107,26 @@ class MainDelegate extends DelegueStartBack {
         } else if (match.assistant()) {
             return true;
         } else if (match.etat == Etat.EN_JEU && match.periode().taEnAttente()) {
-            if (match.periode().taPropose > 0) {
-                match.periode().taPropose -= 1;
-            }
-            WatchUi.requestUpdate();
+            ajusterTempsAdditionnel(-1);
         } else if (match.etat == Etat.EN_JEU || match.etat == Etat.PAUSE) {
             new SaisieCarton().demarrer();
         }
         return true;
     }
 
+    function ajusterTempsAdditionnel(minutes) {
+        getApp().match.periode().ajusterTempsAdditionnel(minutes);
+        WatchUi.requestUpdate();
+    }
+
     // Tirs au but : un appui par tir, marqué (UP) ou raté (DOWN).
     function tir(marque) {
-        var app = getApp();
-        var tab = app.match.tab;
+        var tab = getApp().match.tab;
         if (tab.premier == null) {
             choisirPremier();
             return;
         }
-        tab.tirer(marque);
-        Alertes.courte();
-        app.sauvegarder();
-        WatchUi.requestUpdate();
+        Deroulement.tirer(marque);
         if (tab.vainqueur() != null) {
             proposerFinTAB();
         }
@@ -157,9 +137,7 @@ class MainDelegate extends DelegueStartBack {
     }
 
     function surPremier(equipe) {
-        var app = getApp();
-        app.match.tab.premier = equipe;
-        app.sauvegarder();
+        Deroulement.choisirPremierTireur(equipe);
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 
@@ -174,13 +152,7 @@ class MainDelegate extends DelegueStartBack {
     function surFinTAB(oui) {
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
         if (oui) {
-            var app = getApp();
-            app.match.terminerTAB(Time.now().value());
-            app.enregistrement.tour();
-            app.enregistrement.pause();
-            Alertes.courte();
-            app.sauvegarder();
-            WatchUi.requestUpdate();
+            Deroulement.terminerTirsAuBut();
         }
     }
 
@@ -202,26 +174,25 @@ class MainDelegate extends DelegueStartBack {
     function appuiBack() {
         var match = getApp().match;
         if (match.etat == Etat.AVANT) {
-            if (Retour.secondAppui(System.getTimer())) {
-                versAccueil();
-            } else {
-                match.definirMessage("Encore BACK : accueil", Time.now().value());
-                Alertes.courte();
-                WatchUi.requestUpdate();
-            }
-        } else if (match.etat == Etat.TERMINE && match.issue == null) {
-            if (Retour.secondAppui(System.getTimer())) {
-                demanderSuppression();
-            } else {
-                match.definirMessage("Encore BACK : supprimer", Time.now().value());
-                Alertes.courte();
-                WatchUi.requestUpdate();
-            }
-        } else if (match.etat == Etat.TERMINE) {
-            System.exit();
-        } else {
+            demanderSecondAppui("Encore BACK : accueil", method(:versAccueil));
+        } else if (match.etat != Etat.TERMINE) {
             Timeline.afficher(false);
+        } else if (match.issue == null) {
+            demanderSecondAppui("Encore BACK : supprimer", method(:demanderSuppression));
+        } else {
+            System.exit();
         }
+    }
+
+    // Premier appui : rappel affiché ; second appui en moins de 3 s : action.
+    function demanderSecondAppui(rappel, action) {
+        if (Retour.secondAppui(System.getTimer())) {
+            action.invoke();
+            return;
+        }
+        getApp().match.definirMessage(rappel, Time.now().value());
+        Alertes.courte();
+        WatchUi.requestUpdate();
     }
 
     function demanderSuppression() {
