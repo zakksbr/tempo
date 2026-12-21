@@ -15,12 +15,12 @@ class SaisieBut {
 
     function demarrer() {
         minute = getApp().match.minuteTexte(Time.now().value());
-        Choix.equipes("BUT · " + minute + "'", getApp().match, method(:surEquipe), false);
+        Choix.equipes("But à la " + minute + "e", getApp().match, method(:surEquipe), false);
     }
 
     function surEquipe(id) {
         equipe = id;
-        NumeroPicker.afficher(getApp().match.equipes[equipe] + " · BUTEUR", method(:surNumero));
+        NumeroPicker.afficher(equipe, "buteur", NumeroPicker.DEPART, method(:surNumero));
     }
 
     function surNumero(numero) {
@@ -29,6 +29,6 @@ class SaisieBut {
         match.ajouterBut(equipe, numero, minute, Time.now().value());
         app.sauvegarder();
         Toast.afficher(match.equipes[0] + " " + match.score(0).toString() + "-" + match.score(1).toString() + " " + match.equipes[1],
-            "BUT · " + minute + "' · buteur " + numero.toString(), null);
+            "But " + minute + "', buteur " + numero.toString(), null);
     }
 }

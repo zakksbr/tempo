@@ -28,17 +28,17 @@ class SaisieCarton {
         if (match.cartonBlanc) {
             options.add(["B", "Blanc", null, 0xFFFFFF]);
         }
-        Choix.afficher("CARTON · " + minute + "'", options, method(:surCouleur), false);
+        Choix.afficher("Carton à la " + minute + "e", options, method(:surCouleur), false);
     }
 
     function surCouleur(id) {
         couleur = id;
-        Choix.equipes(nomCouleur() + " · ÉQUIPE", getApp().match, method(:surEquipe), true);
+        Choix.equipes("Carton " + nomCouleur(), getApp().match, method(:surEquipe), true);
     }
 
     function surEquipe(id) {
         equipe = id;
-        NumeroPicker.afficher(getApp().match.equipes[equipe] + " · NUMÉRO", method(:surNumero));
+        NumeroPicker.afficher(equipe, nomCouleur(), NumeroPicker.DEPART, method(:surNumero));
     }
 
     function surNumero(n) {
@@ -52,7 +52,7 @@ class SaisieCarton {
             var minuteJaune = match.journal.minuteJaune(equipe, numero);
             if (minuteJaune != null) {
                 Confirmer.demander(numero.toString() + " " + match.equipes[equipe] + "\ndéjà averti à " + minuteJaune + "'",
-                    "Rouge pour second avertissement ?", method(:surSecondJaune), true);
+                    "Rouge pour\nsecond avertissement ?", method(:surSecondJaune), true);
                 return;
             }
         }
@@ -72,9 +72,9 @@ class SaisieCarton {
         var liste = couleur.equals("J") ? Motifs.avertissements() : Motifs.exclusions();
         var options = [];
         for (var i = 0; i < liste.size(); i += 1) {
-            options.add([liste[i][0], liste[i][0] + " " + liste[i][1], null, null]);
+            options.add([liste[i][0], liste[i][1], liste[i][0], null]);
         }
-        Choix.afficher("MOTIF · " + nomCouleur(), options, method(:enregistrer), true);
+        Choix.afficher("Motif du " + nomCouleur(), options, method(:enregistrer), true);
     }
 
     function enregistrer(motif) {
@@ -88,20 +88,20 @@ class SaisieCarton {
         } else if (couleur.equals("B")) {
             carte = 0xFFFFFF;
         }
-        var detail = minute + "' · " + motif + " " + Motifs.libelle(motif);
+        var detail = minute + "', " + Motifs.libelle(motif);
         if (couleur.equals("B")) {
-            detail = minute + "' · exclusion 10:00";
+            detail = minute + "', exclusion 10:00";
         }
         Toast.afficher(numero.toString() + " " + match.equipes[equipe], detail, carte);
     }
 
     function nomCouleur() {
         if (couleur.equals("R")) {
-            return "ROUGE";
+            return "rouge";
         }
         if (couleur.equals("B")) {
-            return "BLANC";
+            return "blanc";
         }
-        return "JAUNE";
+        return "jaune";
     }
 }

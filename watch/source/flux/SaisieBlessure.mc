@@ -13,18 +13,18 @@ class SaisieBlessure {
 
     // Appelée depuis le menu : remplace la vue du menu.
     function demarrer() {
-        Choix.equipes("BLESSURE · ÉQUIPE", getApp().match, method(:surEquipe), true);
+        Choix.equipes("Blessure", getApp().match, method(:surEquipe), true);
     }
 
     function surEquipe(id) {
         equipe = id;
-        NumeroPicker.afficher(getApp().match.equipes[equipe] + " · BLESSÉ", method(:surNumero));
+        NumeroPicker.afficher(equipe, "blessé", NumeroPicker.DEPART, method(:surNumero));
     }
 
     function surNumero(numero) {
         var app = getApp();
         app.match.demarrerBlessure(equipe, numero, Time.now().value());
         app.sauvegarder();
-        Toast.afficher("Blessure " + numero.toString(), app.match.equipes[equipe] + " · chrono lancé", null);
+        Toast.afficher("Blessure " + numero.toString(), app.match.equipes[equipe] + ", chrono lancé", null);
     }
 }

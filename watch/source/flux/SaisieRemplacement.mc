@@ -1,7 +1,7 @@
 import Toybox.Lang;
 import Toybox.Time;
 
-// Saisie d'un remplacement (arbitre central comme assistant) : équipe,
+// Saisie d'un changement (arbitre central comme assistant) : équipe,
 // numéro sortant, numéro entrant. La minute est relevée à l'ouverture.
 // Depuis le menu en central, avec UP en mode assistant.
 class SaisieRemplacement {
@@ -20,17 +20,17 @@ class SaisieRemplacement {
     function demarrer(remplacer) {
         var match = getApp().match;
         minute = match.minuteTexte(Time.now().value());
-        Choix.equipes("CHANGEMENT · " + minute + "'", match, method(:surEquipe), remplacer);
+        Choix.equipes("Changement à la " + minute + "e", match, method(:surEquipe), remplacer);
     }
 
     function surEquipe(id) {
         equipe = id;
-        NumeroPicker.afficher(getApp().match.equipes[equipe] + " · SORTANT", method(:surSortant));
+        NumeroPicker.afficher(equipe, "sortant", NumeroPicker.DEPART, method(:surSortant));
     }
 
     function surSortant(numero) {
         sortant = numero;
-        NumeroPicker.afficher(getApp().match.equipes[equipe] + " · ENTRANT", method(:surEntrant));
+        NumeroPicker.afficher(equipe, "entrant", NumeroPicker.DEPART_REMPLACANT, method(:surEntrant));
     }
 
     function surEntrant(entrant) {
@@ -39,6 +39,6 @@ class SaisieRemplacement {
         match.ajouterRemplacement(equipe, sortant, entrant, minute, Time.now().value());
         app.sauvegarder();
         Toast.afficher("Changement " + match.equipes[equipe],
-            sortant.toString() + " > " + entrant.toString() + " · " + minute + "'", null);
+            sortant.toString() + " > " + entrant.toString() + ", " + minute + "'", null);
     }
 }
