@@ -13,7 +13,7 @@ function testChangementALaMiTempsNoteA45(logger) {
     m.ajouterRemplacement(0, 7, 14, m.minuteTexte(3000), 3000);
     Test.assertEqual(m.journal.dernier()["min"], "45");
     var lignes = m.journal.decrire(m.journal.dernier(), m.equipes);
-    Test.assertEqual(lignes[0], "45' CHGT 7 > 14");
+    Test.assertEqual(lignes[0], "45' 7 > 14");
     return true;
 }
 

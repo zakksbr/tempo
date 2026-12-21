@@ -17,19 +17,19 @@ class MenuPrincipal {
         var maintenant = Time.now().value();
         var options = [];
         if (match.etat == Etat.TAB) {
-            options.add(["annulerTir", "Annuler le dernier tir", null, null]);
+            options.add(["annulerTir", "Annuler le tir", dernierTir(match), null]);
             options.add(["finTab", "Fin de la séance", null, null]);
             options.add(["timeline", "Timeline", null, null]);
-            Choix.menu("TIRS AU BUT", options, method(:surChoix), false);
+            Choix.menu("Tirs au but", options, method(:surChoix), false);
             return;
         }
         if (match.assistant()) {
             if (match.etat == Etat.EN_JEU) {
                 options.add(["fin", "Fin de période", match.periode().libelleLong(), null]);
             }
-            options.add(["annuler", "Annuler le dernier", null, null]);
+            options.add(["annuler", "Annuler", dernierEvenement(match), null]);
             options.add(["timeline", "Timeline", null, null]);
-            Choix.menu("MENU", options, method(:surChoix), false);
+            Choix.menu("Menu", options, method(:surChoix), false);
             return;
         }
         // blessures en cours en tête de liste
@@ -40,14 +40,33 @@ class MenuPrincipal {
             options.add(["stop" + i.toString(), "Arrêter blessure " + b["num"].toString(),
                 match.equipes[b["eq"]] + " · " + Format.court(match.blessures.duree(b, maintenant)), null]);
         }
-        options.add(["remplacement", "Remplacement", null, null]);
+        options.add(["remplacement", "Changement", null, null]);
         if (match.etat == Etat.EN_JEU) {
             options.add(["fin", "Fin de période", match.periode().libelleLong(), null]);
         }
         options.add(["blessure", "Chrono blessure", null, null]);
-        options.add(["annuler", "Annuler le dernier", null, null]);
+        options.add(["annuler", "Annuler", dernierEvenement(match), null]);
         options.add(["timeline", "Timeline", null, null]);
-        Choix.menu("MENU", options, method(:surChoix), false);
+        Choix.menu("Menu", options, method(:surChoix), false);
+    }
+
+    // Ce que l'annulation va retirer, affiché sous le choix du menu.
+    function dernierEvenement(match) {
+        var e = match.journal.dernier();
+        if (e == null) {
+            return "rien à annuler";
+        }
+        var lignes = match.journal.decrire(e, match.equipes);
+        return lignes[0] + " " + match.equipes[e["eq"]];
+    }
+
+    function dernierTir(match) {
+        var tirs = match.tab.tirs;
+        if (tirs.size() == 0) {
+            return "aucun tir";
+        }
+        var t = tirs[tirs.size() - 1];
+        return match.equipes[t["eq"]] + ", " + (t["ok"] ? "marqué" : "raté");
     }
 
     function surChoix(id) {
@@ -130,7 +149,7 @@ class MenuPrincipal {
         Deroulement.terminerPeriode(suivant);
         if (suivant == Etat.TAB) {
             // maquette 08.1 : équipe qui commence la séance
-            Choix.equipes("1er TIREUR", getApp().match, method(:surPremier), true);
+            Choix.equipes("Qui tire en premier ?", getApp().match, method(:surPremier), true);
         } else {
             WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
         }
@@ -148,9 +167,8 @@ class MenuPrincipal {
             Toast.afficher("Rien à annuler", null, null);
             return;
         }
-        var t = tirs[tirs.size() - 1];
         Confirmer.demander("Annuler le\ndernier tir ?",
-            match.equipes[t["eq"]] + " · " + (t["ok"] ? "marqué" : "raté"), method(:surAnnulationTir), true);
+            dernierTir(match), method(:surAnnulationTir), true);
     }
 
     function surAnnulationTir(oui) {

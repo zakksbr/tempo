@@ -86,7 +86,7 @@ class Journal {
             return [min + " " + couleur + " " + num, nom + " · " + e["motif"] + " " + Motifs.libelle(e["motif"])];
         }
         if (e["type"].equals("remplacement")) {
-            return [min + " CHGT " + num + " > " + e["entrant"].toString(), nom];
+            return [min + " " + num + " > " + e["entrant"].toString(), nom + " · changement"];
         }
         return [min + " BLESSURE " + num, nom + " · " + Format.court(e["duree"])];
     }

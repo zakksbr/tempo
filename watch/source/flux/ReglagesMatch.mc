@@ -45,8 +45,8 @@ class ReglagesMatch {
         var match = getApp().match;
         var options = [];
         if (WatchUi has :TextPicker) {
-            options.add(["nomDomicile", "Équipe domicile", match.equipes[0], null]);
-            options.add(["nomExterieur", "Équipe extérieur", match.equipes[1], null]);
+            options.add(["nomDomicile", "Domicile", match.equipes[0], null]);
+            options.add(["nomExterieur", "Extérieur", match.equipes[1], null]);
         }
         var reglages = [
             ["role", "Rôle", Categories.libelleRole(match.role), null],
@@ -60,7 +60,7 @@ class ReglagesMatch {
             ["accueil", "Accueil", "matchs chargés, synchro", null]
         ];
         options.addAll(reglages);
-        Choix.menu("RÉGLAGES", options, method(:surReglage), false);
+        Choix.menu("Réglages", options, method(:surReglage), false);
     }
 
     function surReglage(id) {
@@ -89,31 +89,31 @@ class ReglagesMatch {
     // [titre, options] de la liste ouverte pour un réglage.
     function valeursPossibles(id) {
         if (id.equals("duree")) {
-            return ["DURÉE", durees()];
+            return ["Durée", durees()];
         }
         if (id.equals("categorie")) {
-            return ["CATÉGORIE", categories()];
+            return ["Catégorie", categories()];
         }
         if (id.equals("role")) {
-            return ["RÔLE", [
+            return ["Rôle", [
                 [Categories.CENTRAL, "Central", null, null],
-                [Categories.ASSISTANT, "Assistant", "chrono et remplacements", null]
+                [Categories.ASSISTANT, "Assistant", "chrono et changements", null]
             ]];
         }
         if (id.equals("competition")) {
-            return ["COMPÉTITION", [
+            return ["Compétition", [
                 [Categories.CHAMPIONNAT, "Championnat", null, null],
                 [Categories.COUPE_PROL, "Coupe · prol.", "prolongations puis t.a.b.", null],
                 [Categories.COUPE_TAB, "Coupe · t.a.b.", "tirs au but directement", null]
             ]];
         }
         if (id.equals("blanc")) {
-            return ["CARTON BLANC", [
+            return ["Carton blanc", [
                 [true, "Autorisé", null, null],
                 [false, "Non autorisé", null, null]
             ]];
         }
-        return ["COULEUR", couleurs()];
+        return ["Couleur", couleurs()];
     }
 
     function durees() {
@@ -181,7 +181,7 @@ class ReglagesMatch {
             options.add([i, m.equipes[0] + " " + m.score(0).toString() + "-" + m.score(1).toString() + " " + m.equipes[1],
                 Format.dateCourte(liste[i]["date"]), null]);
         }
-        Choix.menu("MATCHS PRÉCÉDENTS", options, method(:surMatchPrecedent), true);
+        Choix.menu("Matchs précédents", options, method(:surMatchPrecedent), true);
     }
 
     function surMatchPrecedent(index) {

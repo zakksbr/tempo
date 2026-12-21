@@ -105,7 +105,7 @@ function testRemplacementSansEffetSurLeScore(logger) {
     m.ajouterRemplacement(0, 7, 14, m.minuteTexte(10 * 60), 10 * 60);
     Test.assertEqual(m.score(0), 0);
     var lignes = m.journal.decrire(m.journal.dernier(), m.equipes);
-    Test.assertEqual(lignes[0], "11' CHGT 7 > 14");
+    Test.assertEqual(lignes[0], "11' 7 > 14");
     return true;
 }
 
