@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#161618">
   <!-- iPhone : ajout à l'écran d'accueil, ouverture en plein écran -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -16,7 +16,18 @@
   <title>Tempo</title>
 </head>
 <body>
-  <div id="racine"></div>
+  <!-- logo animé en attendant React, même dessin que src/vues/Logo.jsx -->
+  <div id="racine">
+    <div class="chargement pleine-page" role="status" aria-label="Chargement">
+      <svg class="logo anime" width="112" height="112" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="logo-piste" cx="50" cy="50" r="43"/>
+        <circle class="logo-cercle" cx="50" cy="50" r="43" pathLength="100"/>
+        <path class="logo-ligne" d="M50 7V34M50 66V93"/>
+        <circle class="logo-ligne" cx="50" cy="50" r="16"/>
+        <g class="logo-aiguille"><path d="M50 50L71 29"/><circle cx="50" cy="50" r="6"/></g>
+      </svg>
+    </div>
+  </div>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
