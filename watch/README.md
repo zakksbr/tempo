@@ -50,9 +50,11 @@ watch/
 └── source/
     ├── TempoApp.mc        point d'entrée, minuteur d'une seconde
     ├── Enregistrement.mc  activité Football, GPS, cardio
-    ├── modele/            Match, Periode, Arrets, Journal, Exclusions, Blessures…
+    ├── modele/            règles du match : Match, Periode, Arrets, Journal, Exclusions… (ni écran, ni stockage, ni réseau)
+    ├── stockage/          sauvegarde du match, historique, file d'envoi, matchs chargés
+    ├── reseau/            échanges avec le serveur
     ├── vues/              écran principal, listes, numéros, confirmations
-    ├── flux/              saisies (but, carton, blessure), menu, timeline
+    ├── flux/              actions du match (Deroulement), échéances, saisies, menu, timeline
     ├── outils/            format, couleurs, dessin, vibrations
     └── tests/             tests unitaires
 ```
