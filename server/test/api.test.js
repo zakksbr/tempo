@@ -192,7 +192,7 @@ test('compte rendu rattaché au match du dashboard, sans doublon au renvoi', asy
   assert.match(md.corps, /# CUB 1-1 MORON/);
 });
 
-test('notes d\'après-match et ressenti : enregistrés, gardés à la modification', async () => {
+test('notes d\'après-match et ressenti : enregistrés, gardés à la modification, exportés', async () => {
   const id = (await api('/api/matchs', { method: 'POST', body: fiche() })).corps.id;
   await api('/api/montre/comptes-rendus', { method: 'POST', body: { ...compteRendu(id), debut: 1766250000 } });
   const r = await api(`/api/matchs/${id}/bilan`, { method: 'PUT', body: { bilan: ' Trop dans l\'axe. ', ressenti: 4 } });
@@ -203,6 +203,10 @@ test('notes d\'après-match et ressenti : enregistrés, gardés à la modificati
   const modifie = await api(`/api/matchs/${id}`, { method: 'PUT', body: { ...fiche(), stade: 'Autre stade' } });
   assert.equal(modifie.corps.bilan, 'Trop dans l\'axe.');
   assert.equal(modifie.corps.ressenti, 4);
+
+  const md = await api(`/api/matchs/${id}/export`);
+  assert.match(md.corps, /Ressenti : Bien/);
+  assert.match(md.corps, /Trop dans l'axe/);
 });
 
 test('ressenti : facultatif, refusé hors de l\'échelle', async () => {

@@ -9,7 +9,7 @@
 //     stade, notes,                   (facultatifs : match créé sur la montre ou importé)
 //     issue }
 // `arrets` peut valoir null (match reconstitué sans compteur d'arrêts).
-import { MOTIFS } from './regles.js';
+import { MOTIFS, RESSENTIS } from './regles.js';
 
 const PERIODES = ['1re mi-temps', '2e mi-temps', '1re prolongation', '2e prolongation'];
 
@@ -136,6 +136,7 @@ export function enMarkdown(match, cr, lignes) {
   out.push(`- Sprints au-dessus de 18 km/h : ${d.sprints}`);
   if (d.distance != null) out.push(`- Distance de l'arbitre : ${(d.distance / 1000).toFixed(2)} km`);
   if (d.fcMoyenne != null) out.push(`- Fréquence cardiaque : moyenne ${d.fcMoyenne}, max ${d.fcMax ?? '?'}`);
+  if (match.ressenti != null) out.push(`- Ressenti : ${RESSENTIS[match.ressenti - 1]}`);
   out.push('');
   out.push('## Timeline');
   out.push('');
@@ -143,5 +144,6 @@ export function enMarkdown(match, cr, lignes) {
     out.push(`- ${l.min} ${l.type.toUpperCase()} ${l.couleur ? `(${l.couleur}) ` : ''}${l.texte}`);
   }
   out.push('');
+  if (match.bilan) out.push("## Notes d'après-match", '', match.bilan, '');
   return out.join('\n');
 }
