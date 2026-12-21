@@ -50,7 +50,8 @@ function entier(valeur, min, max, nom, erreurs) {
   return n;
 }
 
-function nomEquipe(valeur, nom, erreurs) {
+// Abréviation choisie par l'arbitre, la seule envoyée à la montre.
+function abreviation(valeur, nom, erreurs) {
   const texte = String(valeur ?? '').trim().toUpperCase();
   if (texte.length === 0 || texte.length > 6) {
     erreurs.push(`${nom} : abréviation de 1 à 6 caractères`);
@@ -71,8 +72,10 @@ export function validerMatch(corps) {
   const match = {
     date,
     stade: String(c.stade ?? '').trim().slice(0, 80),
-    equipe_dom: nomEquipe(c.equipe_dom, 'équipe domicile', erreurs),
-    equipe_ext: nomEquipe(c.equipe_ext, 'équipe extérieur', erreurs),
+    equipe_dom: abreviation(c.equipe_dom, 'équipe domicile', erreurs),
+    equipe_ext: abreviation(c.equipe_ext, 'équipe extérieur', erreurs),
+    nom_dom: String(c.nom_dom ?? '').trim().slice(0, 60),
+    nom_ext: String(c.nom_ext ?? '').trim().slice(0, 60),
     couleur_dom: entier(c.couleur_dom ?? 0, 0, PALETTE.length - 1, 'couleur domicile', erreurs),
     couleur_ext: entier(c.couleur_ext ?? 4, 0, PALETTE.length - 1, 'couleur extérieur', erreurs),
     competition: entier(c.competition ?? 0, 0, 2, 'compétition', erreurs),

@@ -71,9 +71,9 @@ export function creerApp(db, { dossierWeb } = {}) {
     const { match, erreurs } = validerMatch(req.body);
     if (erreurs) return res.status(400).json({ erreurs });
     const maintenant = horodatage();
-    const r = db.prepare(`INSERT INTO matchs (date, stade, equipe_dom, equipe_ext, couleur_dom, couleur_ext,
+    const r = db.prepare(`INSERT INTO matchs (date, stade, equipe_dom, equipe_ext, nom_dom, nom_ext, couleur_dom, couleur_ext,
         competition, categorie, duree, carton_blanc, role, notes, cree_le, modifie_le)
-      VALUES (:date, :stade, :equipe_dom, :equipe_ext, :couleur_dom, :couleur_ext,
+      VALUES (:date, :stade, :equipe_dom, :equipe_ext, :nom_dom, :nom_ext, :couleur_dom, :couleur_ext,
         :competition, :categorie, :duree, :carton_blanc, :role, :notes, :cree_le, :modifie_le)`)
       .run({ ...match, cree_le: maintenant, modifie_le: maintenant });
     res.status(201).json(versApi(lireMatch.get(Number(r.lastInsertRowid))));
@@ -81,11 +81,13 @@ export function creerApp(db, { dossierWeb } = {}) {
 
   app.put('/api/matchs/:id', (req, res) => {
     const id = Number(req.params.id);
-    if (!lireMatch.get(id)) return res.status(404).json({ erreur: 'match introuvable' });
-    const { match, erreurs } = validerMatch(req.body);
+    const actuel = lireMatch.get(id);
+    if (!actuel) return res.status(404).json({ erreur: 'match introuvable' });
+    // noms complets absents de la requête : gardés
+    const { match, erreurs } = validerMatch({ nom_dom: actuel.nom_dom, nom_ext: actuel.nom_ext, ...req.body });
     if (erreurs) return res.status(400).json({ erreurs });
     db.prepare(`UPDATE matchs SET date = :date, stade = :stade, equipe_dom = :equipe_dom, equipe_ext = :equipe_ext,
-        couleur_dom = :couleur_dom, couleur_ext = :couleur_ext, competition = :competition, categorie = :categorie,
+        nom_dom = :nom_dom, nom_ext = :nom_ext, couleur_dom = :couleur_dom, couleur_ext = :couleur_ext, competition = :competition, categorie = :categorie,
         duree = :duree, carton_blanc = :carton_blanc, role = :role, notes = :notes, modifie_le = :modifie_le
       WHERE id = :id`).run({ ...match, modifie_le: horodatage(), id });
     res.json(versApi(lireMatch.get(id)));

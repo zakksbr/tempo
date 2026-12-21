@@ -114,12 +114,17 @@ export function donnees(cr) {
   };
 }
 
+// "Pays Aurossais (AUR)", ou l'abréviation seule sans nom complet.
+function nomComplet(nom, abreviation) {
+  return nom ? `${nom} (${abreviation})` : abreviation;
+}
+
 // Export Markdown d'un match terminé (aide FMI, lecture par un LLM).
 export function enMarkdown(match, cr, lignes) {
   const s = score(cr);
   const d = donnees(cr);
   const out = [];
-  out.push(`# ${match.equipe_dom} ${s[0]}-${s[1]} ${match.equipe_ext}`);
+  out.push(`# ${nomComplet(match.nom_dom, match.equipe_dom)} ${s[0]}-${s[1]} ${nomComplet(match.nom_ext, match.equipe_ext)}`);
   out.push('');
   out.push(`- Date : ${match.date.replace('T', ' ')}`);
   if (match.stade) out.push(`- Stade : ${match.stade}`);

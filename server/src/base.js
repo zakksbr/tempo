@@ -10,8 +10,10 @@ CREATE TABLE IF NOT EXISTS matchs (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   date         TEXT    NOT NULL,              -- "2026-12-20T15:00", heure de Paris
   stade        TEXT    NOT NULL DEFAULT '',
-  equipe_dom   TEXT    NOT NULL,
+  equipe_dom   TEXT    NOT NULL,              -- abréviation affichée sur la montre
   equipe_ext   TEXT    NOT NULL,
+  nom_dom      TEXT    NOT NULL DEFAULT '',   -- nom complet, dashboard seulement
+  nom_ext      TEXT    NOT NULL DEFAULT '',
   couleur_dom  INTEGER NOT NULL DEFAULT 0,    -- index dans PALETTE (regles.js)
   couleur_ext  INTEGER NOT NULL DEFAULT 4,
   competition  INTEGER NOT NULL DEFAULT 0,    -- 0 championnat, 1 coupe avec prolongations, 2 coupe avec t.a.b.
@@ -40,6 +42,20 @@ CREATE TABLE IF NOT EXISTS echanges (
 );
 `;
 
+// Colonnes ajoutées après la première version : une base existante les reçoit
+// à l'ouverture, ses matchs sont conservés.
+const COLONNES_AJOUTEES = {
+  nom_dom: "TEXT NOT NULL DEFAULT ''",
+  nom_ext: "TEXT NOT NULL DEFAULT ''",
+};
+
+function ajouterColonnes(db) {
+  const presentes = db.prepare('PRAGMA table_info(matchs)').all().map((c) => c.name);
+  for (const [nom, type] of Object.entries(COLONNES_AJOUTEES)) {
+    if (!presentes.includes(nom)) db.exec(`ALTER TABLE matchs ADD COLUMN ${nom} ${type}`);
+  }
+}
+
 export function ouvrirBase(chemin) {
   if (chemin !== ':memory:') {
     mkdirSync(dirname(chemin), { recursive: true });
@@ -47,5 +63,6 @@ export function ouvrirBase(chemin) {
   const db = new DatabaseSync(chemin);
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
+  ajouterColonnes(db);
   return db;
 }

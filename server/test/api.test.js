@@ -95,6 +95,37 @@ test('compte rendu refusé : incomplet', async () => {
   assert.equal(r.status, 400);
 });
 
+test('noms complets : gardés par le dashboard, jamais envoyés à la montre', async () => {
+  const cree = await api('/api/matchs', { method: 'POST', body: { ...fiche(), equipe_dom: 'aur', nom_dom: ' Pays Aurossais Ent ', nom_ext: 'Taillanaise AS' } });
+  const id = cree.corps.id;
+  assert.equal(cree.corps.nom_dom, 'Pays Aurossais Ent');
+  // modification sans les noms complets : ils restent
+  const modifie = await api(`/api/matchs/${id}`, { method: 'PUT', body: fiche() });
+  assert.equal(modifie.corps.nom_ext, 'Taillanaise AS');
+  const compact = (await api('/api/montre/matchs')).corps.matchs.find((m) => m.id === id);
+  assert.equal(compact.dom, 'CUB');
+  assert.ok(!JSON.stringify(compact).includes('Taillanaise'));
+  await api('/api/montre/comptes-rendus', { method: 'POST', body: { ...compteRendu(id), debut: 1766600000 } });
+  const md = await api(`/api/matchs/${id}/export`);
+  assert.match(md.corps, /# Pays Aurossais Ent \(CUB\) 1-1 Taillanaise AS \(MORON\)/);
+  await api(`/api/matchs/${id}`, { method: 'DELETE' });
+});
+
+test('base existante : colonnes ajoutées, matchs conservés', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const chemin = join(mkdtempSync(join(tmpdir(), 'tempo-')), 'tempo.db');
+  const ancienne = ouvrirBase(chemin);
+  ancienne.exec('ALTER TABLE matchs DROP COLUMN nom_dom; ALTER TABLE matchs DROP COLUMN nom_ext;');
+  ancienne.exec("INSERT INTO matchs (date, equipe_dom, equipe_ext, cree_le, modifie_le) VALUES ('2026-12-20T15:00', 'AUR', 'TAI', 'x', 'x')");
+  ancienne.close();
+  ouvrirBase(chemin).close();
+  const m = ouvrirBase(chemin).prepare('SELECT * FROM matchs').get();
+  assert.equal(m.equipe_dom, 'AUR');
+  assert.equal(m.nom_dom, '');
+});
+
 test('montre : matchs à venir au format compact', async () => {
   await api('/api/matchs', { method: 'POST', body: { ...fiche(), date: '2020-01-01T15:00', equipe_dom: 'ANCIEN' } });
   const r = await api('/api/montre/matchs');
