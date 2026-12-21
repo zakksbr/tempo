@@ -31,15 +31,16 @@ module Serveur {
         return base != null && base.find("https://") == 0 && base.find("MACHINE.TAILNET") == null;
     }
 
-    // Message affiché selon le code de réponse de makeWebRequest.
+    // Message affiché selon le code de réponse de makeWebRequest : quoi faire,
+    // puis le code, utile pour chercher la cause.
     function messageErreur(code) {
         if (code == -104) {
-            return "Téléphone non connecté";
+            return "Téléphone déconnecté.\nOuvrez Garmin Connect\nsur l'iPhone";
         }
         if (code < 0) {
-            return "Serveur injoignable (Tailscale ?) " + code.toString();
+            return "Serveur injoignable.\nActivez Tailscale\nsur l'iPhone (" + code.toString() + ")";
         }
-        return "Erreur du serveur " + code.toString();
+        return "Le serveur a répondu\npar une erreur (" + code.toString() + ")";
     }
 }
 
@@ -117,7 +118,7 @@ class Transfert {
             charges = matchs.size();
             var message = charges.toString() + " match" + ((charges > 1) ? "s" : "") + " chargé" + ((charges > 1) ? "s" : "");
             if (envoyes > 0) {
-                message += " · " + envoyes.toString() + " timeline" + ((envoyes > 1) ? "s" : "") + " envoyée" + ((envoyes > 1) ? "s" : "");
+                message += "\n" + envoyes.toString() + " timeline" + ((envoyes > 1) ? "s" : "") + " envoyée" + ((envoyes > 1) ? "s" : "");
             }
             rappel.invoke(true, message);
         } else {
