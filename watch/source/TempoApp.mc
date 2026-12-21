@@ -63,7 +63,7 @@ class TempoApp extends Application.AppBase {
     function chaqueSeconde() {
         enregistrement.majGps();
         var maintenant = Time.now().value();
-        var change = Alertes.verifier(match, maintenant);
+        var change = Echeances.verifier(match, maintenant);
         if (match.etat == Etat.EN_JEU) {
             var avant = match.sprints.nombre();
             var info = Activity.getActivityInfo();
