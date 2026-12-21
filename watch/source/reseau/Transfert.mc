@@ -1,96 +1,13 @@
 import Toybox.Application;
 import Toybox.Communications;
 import Toybox.Lang;
-import Toybox.Time;
 
 // Échanges avec le serveur, via l'appli Garmin Connect de l'iPhone (Tailscale actif).
-//   - comptes rendus des matchs terminés : file d'attente sur la montre, envoyés
-//     juste après le match puis à chaque synchronisation tant qu'ils ne sont pas partis ;
-//   - matchs à venir : téléchargés à la synchronisation et gardés sur la montre.
-// Adresse du serveur : réglage "serveur" (resources/settings/serveur.xml, non versionné).
-// Stockage : une écriture refusée (plus de 32 Ko par valeur) ne doit jamais
-// arrêter l'appli ; la file garde alors moins de comptes rendus.
-module Envois {
-
-    const CLE_FILE = "envois";
-    const CLE_MATCHS = "matchsCharges";
-    const CLE_SYNCHRO = "derniereSynchro";
-    const TAILLE_FILE = 5;
-
-    function file() {
-        var l = Application.Storage.getValue(CLE_FILE);
-        return (l instanceof Lang.Array) ? l : [];
-    }
-
-    // Écrit la file ; trop grosse, les comptes rendus les plus anciens sont abandonnés.
-    function ecrireFile(l) {
-        while (true) {
-            try {
-                Application.Storage.setValue(CLE_FILE, l);
-                return;
-            } catch (e) {
-                if (l.size() == 0) {
-                    return;
-                }
-                l = l.slice(1, null);
-            }
-        }
-    }
-
-    function nombre() {
-        return file().size();
-    }
-
-    function ajouter(rapport) {
-        var l = file();
-        l.add(rapport);
-        if (l.size() > TAILLE_FILE) {
-            l = l.slice(l.size() - TAILLE_FILE, null);
-        }
-        Envois.ecrireFile(l);
-    }
-
-    function retirerPremier() {
-        var l = file();
-        if (l.size() > 0) {
-            Envois.ecrireFile(l.slice(1, null));
-        }
-    }
-
-    // Matchs à venir gardés sur la montre (format compact du serveur).
-    function matchsCharges() {
-        var l = Application.Storage.getValue(CLE_MATCHS);
-        return (l instanceof Lang.Array) ? l : [];
-    }
-
-    function ecrireMatchs(l) {
-        try {
-            Application.Storage.setValue(CLE_MATCHS, l);
-        } catch (e) {
-        }
-    }
-
-    // Match joué : il disparaît des matchs chargés sans attendre la synchronisation.
-    function retirerCharge(id) {
-        if (id == null) {
-            return;
-        }
-        var restants = [];
-        var l = matchsCharges();
-        for (var i = 0; i < l.size(); i += 1) {
-            if (l[i]["id"] != id) {
-                restants.add(l[i]);
-            }
-        }
-        Envois.ecrireMatchs(restants);
-    }
-
-    function derniereSynchro() {
-        return Application.Storage.getValue(CLE_SYNCHRO);
-    }
+// Adresse : réglage "serveur" (resources/settings/serveur.xml, non versionné).
+module Serveur {
 
     // Réglage "serveur" (resources/settings/serveur.xml, non versionné), null s'il n'existe pas.
-    function serveur() {
+    function base() {
         try {
             return Application.Properties.getValue("serveur");
         } catch (e) {
@@ -99,7 +16,7 @@ module Envois {
     }
 
     function adresse(chemin) {
-        var base = serveur();
+        var base = Serveur.base();
         if (base == null) {
             return null;
         }
@@ -110,7 +27,7 @@ module Envois {
     }
 
     function adresseReglee() {
-        var base = serveur();
+        var base = Serveur.base();
         return base != null && base.find("https://") == 0 && base.find("MACHINE.TAILNET") == null;
     }
 
@@ -144,7 +61,7 @@ class Transfert {
     }
 
     function demarrer() {
-        if (!Envois.adresseReglee()) {
+        if (!Serveur.adresseReglee()) {
             rappel.invoke(false, "Adresse du serveur à régler");
             return;
         }
@@ -162,7 +79,7 @@ class Transfert {
             return;
         }
         try {
-            Communications.makeWebRequest(Envois.adresse("/api/montre/comptes-rendus"), l[0], {
+            Communications.makeWebRequest(Serveur.adresse("/api/montre/comptes-rendus"), l[0], {
                 :method => Communications.HTTP_REQUEST_METHOD_POST,
                 :headers => {"Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON},
                 :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
@@ -178,13 +95,13 @@ class Transfert {
             envoyes += 1;
             envoyerSuivant();
         } else {
-            rappel.invoke(false, Envois.messageErreur(code));
+            rappel.invoke(false, Serveur.messageErreur(code));
         }
     }
 
     function telechargerMatchs() {
         try {
-            Communications.makeWebRequest(Envois.adresse("/api/montre/matchs"), null, {
+            Communications.makeWebRequest(Serveur.adresse("/api/montre/matchs"), null, {
                 :method => Communications.HTTP_REQUEST_METHOD_GET,
                 :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
             }, method(:surMatchs));
@@ -196,11 +113,7 @@ class Transfert {
     function surMatchs(code, donnees) {
         if (code == 200 && donnees instanceof Lang.Dictionary && donnees["matchs"] instanceof Lang.Array) {
             var matchs = donnees["matchs"];
-            Envois.ecrireMatchs(matchs);
-            try {
-                Application.Storage.setValue(Envois.CLE_SYNCHRO, Time.now().value());
-            } catch (e) {
-            }
+            Envois.noterSynchro(matchs);
             charges = matchs.size();
             var message = charges.toString() + " match" + ((charges > 1) ? "s" : "") + " chargé" + ((charges > 1) ? "s" : "");
             if (envoyes > 0) {
@@ -208,7 +121,7 @@ class Transfert {
             }
             rappel.invoke(true, message);
         } else {
-            rappel.invoke(false, Envois.messageErreur(code));
+            rappel.invoke(false, Serveur.messageErreur(code));
         }
     }
 }

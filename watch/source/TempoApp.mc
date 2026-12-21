@@ -137,7 +137,7 @@ class TempoApp extends Application.AppBase {
     // injoignable : elle reste en file et partira à la prochaine synchronisation.
     function terminerActivite(issue) {
         match.issue = issue;
-        var rapport = Rapport.construire(match);
+        var rapport = Rapport.construire(match, enregistrement.mesures(), Time.now().value());
         if (issue.equals("enregistree")) {
             enregistrement.enregistrer(match.sprints.nombre());
         } else {

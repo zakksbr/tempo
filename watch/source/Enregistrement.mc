@@ -121,6 +121,16 @@ class Enregistrement {
         }
     }
 
+    // Distance et cardio des périodes de jeu (enregistrement en pause le reste
+    // du temps), à lire avant l'enregistrement de l'activité.
+    function mesures() {
+        var info = (Toybox has :Activity) ? Activity.getActivityInfo() : null;
+        if (info == null) {
+            return {"distance" => null, "fcMoyenne" => null, "fcMax" => null};
+        }
+        return {"distance" => info.elapsedDistance, "fcMoyenne" => info.averageHeartRate, "fcMax" => info.maxHeartRate};
+    }
+
     function enregistrer(nombreSprints) {
         if (session != null) {
             if (champSprints != null) {

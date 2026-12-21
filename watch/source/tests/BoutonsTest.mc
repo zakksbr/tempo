@@ -87,7 +87,7 @@ function testBlessureDejaArreteeDepuisLeMenu(logger) {
 
 (:test)
 function testMatchChargeAvecValeursManquantes(logger) {
-    var m = Sauvegarde.depuisServeur({"id" => 3});
+    var m = Serialisation.depuisServeur({"id" => 3});
     Test.assertEqual(m.idServeur, 3);
     Test.assertEqual(m.equipes[0], "DOM");
     Test.assertEqual(m.equipes[1], "EXT");
@@ -148,9 +148,9 @@ function testCoupeTabDirectsDeBoutEnBout(logger) {
     Test.assertEqual(m.tab.vainqueur(), 1);
     m.terminerTAB(6500);
     Test.assertEqual(m.etat, Etat.TERMINE);
-    var copie = Sauvegarde.depuisDict(Sauvegarde.versDict(m));
+    var copie = Serialisation.depuisDict(Serialisation.versDict(m));
     Test.assertEqual(copie.tab.vainqueur(), 1);
-    var r = Rapport.construire(m);
+    var r = Rapport.construire(m, {"distance" => 8000.0, "fcMoyenne" => 140, "fcMax" => 180}, 9000);
     Test.assertEqual(r["duree"], 40);
     Test.assertEqual(r["tab"]["premier"], 1);
     return true;
@@ -162,7 +162,7 @@ function testNomsDEquipeAbreges(logger) {
     Test.assertEqual(Format.abreviation("aur", "DOM"), "AUR");
     Test.assertEqual(Format.abreviation(null, "DOM"), "DOM");
     Test.assertEqual(Format.abreviation("", "EXT"), "EXT");
-    var m = Sauvegarde.depuisServeur({"id" => 1, "dom" => "AUROSSAIS", "ext" => "TAI"});
+    var m = Serialisation.depuisServeur({"id" => 1, "dom" => "AUROSSAIS", "ext" => "TAI"});
     Test.assertEqual(m.equipes[0], "AUROSS");
     Test.assertEqual(m.equipes[1], "TAI");
     return true;

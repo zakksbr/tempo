@@ -127,7 +127,7 @@ function testSauvegardeAllerRetour(logger) {
     m.demarrerPeriode(0);
     m.periode().arrets.basculer(30);
     m.ajouterBut(1, 10, m.minuteTexte(50), 50);
-    var copie = Sauvegarde.depuisDict(Sauvegarde.versDict(m));
+    var copie = Serialisation.depuisDict(Serialisation.versDict(m));
     Test.assertEqual(copie.etat, Etat.EN_JEU);
     Test.assertEqual(copie.score(1), 1);
     Test.assertEqual(copie.periode().arrets.total(90), 60);
@@ -259,7 +259,7 @@ function testSauvegardeTirsAuButEtReglages(logger) {
     m.terminerPeriode(6300);
     m.tab.premier = 0;
     m.tab.tirer(true);
-    var copie = Sauvegarde.depuisDict(Sauvegarde.versDict(m));
+    var copie = Serialisation.depuisDict(Serialisation.versDict(m));
     Test.assertEqual(copie.etat, Etat.TAB);
     Test.assertEqual(copie.competition, Categories.COUPE_TAB);
     Test.assertEqual(copie.tab.score(0), 1);

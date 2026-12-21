@@ -50,7 +50,7 @@ class AccueilFlux {
         var options = [];
         for (var i = 0; i < liste.size(); i += 1) {
             var d = liste[i];
-            var m = Sauvegarde.depuisServeur(d);
+            var m = Serialisation.depuisServeur(d);
             var quand = (d["jour"] == null || d["heure"] == null) ? null : d["jour"] + " · " + d["heure"];
             options.add([i, m.equipes[0] + " - " + m.equipes[1], quand, m.couleurs[0]]);
         }
@@ -64,7 +64,7 @@ class AccueilFlux {
             return;
         }
         choix = liste[index];
-        var m = Sauvegarde.depuisServeur(choix);
+        var m = Serialisation.depuisServeur(choix);
         var resume = Categories.libelle(m.categorie) + " · 2 × " + m.dureePeriode().toString() + " · "
             + Categories.libelleCompetition(m.competition) + " · " + Categories.libelleRole(m.role);
         Confirmer.demander(m.equipes[0] + " - " + m.equipes[1] + "\nCharger ?", resume, method(:surConfirmation), false);
@@ -76,7 +76,7 @@ class AccueilFlux {
             return;
         }
         var app = getApp();
-        app.match = Sauvegarde.depuisServeur(choix);
+        app.match = Serialisation.depuisServeur(choix);
         app.sauvegarder();
         // retire la confirmation et la liste, puis remplace l'accueil par l'écran principal
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);

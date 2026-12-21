@@ -235,7 +235,7 @@ function testFinDePeriodeClotureLeSprint(logger) {
 function testSauvegardeV1aSansChampsV1b(logger) {
     var m = new Match();
     m.demarrerPeriode(0);
-    var d = Sauvegarde.versDict(m);
+    var d = Serialisation.versDict(m);
     d.remove("competition");
     d.remove("role");
     d.remove("apause15");
@@ -243,7 +243,7 @@ function testSauvegardeV1aSansChampsV1b(logger) {
     d.remove("sprints");
     d.remove("sprint");
     d.remove("dist");
-    var copie = Sauvegarde.depuisDict(d);
+    var copie = Serialisation.depuisDict(d);
     Test.assertEqual(copie.competition, Categories.CHAMPIONNAT);
     Test.assertEqual(copie.role, Categories.CENTRAL);
     Test.assert(copie.tab == null);
@@ -258,7 +258,7 @@ function testSauvegardeSprintsEtAssistant(logger) {
     m.demarrerPeriode(0);
     m.sprints.mettreAJour(6.0, 10.0, 100);
     m.sprints.mettreAJour(3.0, 20.0, 102);
-    var copie = Sauvegarde.depuisDict(Sauvegarde.versDict(m));
+    var copie = Serialisation.depuisDict(Serialisation.versDict(m));
     Test.assert(copie.assistant());
     Test.assertEqual(copie.sprints.nombre(), 1);
     return true;

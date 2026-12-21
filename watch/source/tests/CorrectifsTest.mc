@@ -47,7 +47,7 @@ function testArchiveGardeLaTimeline(logger) {
     m.terminerPeriode(2800);
     m.demarrerPeriode(3600);
     m.terminerPeriode(6400);
-    var copie = Sauvegarde.depuisArchive(Sauvegarde.versArchive(m, 1765000000));
+    var copie = Serialisation.depuisArchive(Serialisation.versArchive(m, 1765000000));
     Test.assertEqual(copie.etat, Etat.TERMINE);
     Test.assertEqual(copie.equipes[1], "MORON");
     Test.assertEqual(copie.journal.liste.size(), 2);
@@ -75,7 +75,7 @@ function testFinDeMiTempsNeLancePasLa2ePeriode(logger) {
     Test.assertEqual(m.periodes.size(), 1);
     // chrono de pause figé à 15:00
     Test.assertEqual(m.dureePause(3800), 900);
-    var copie = Sauvegarde.depuisDict(Sauvegarde.versDict(m));
+    var copie = Serialisation.depuisDict(Serialisation.versDict(m));
     Test.assert(copie.attenteReprise());
     m.demarrerPeriode(3750);
     Test.assert(!m.attenteReprise());

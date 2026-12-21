@@ -14,14 +14,14 @@ function testDureeReglableSinonSelonCategorie(logger) {
     m.demarrerPeriode(0);
     m.terminerPeriode(1800);
     Test.assertEqual(m.prochainDepart(), 30);
-    var copie = Sauvegarde.depuisDict(Sauvegarde.versDict(m));
+    var copie = Serialisation.depuisDict(Serialisation.versDict(m));
     Test.assertEqual(copie.dureePeriode(), 30);
     return true;
 }
 
 (:test)
 function testMatchChargeDepuisLeDashboard(logger) {
-    var m = Sauvegarde.depuisServeur({
+    var m = Serialisation.depuisServeur({
         "id" => 12, "jour" => "dim. 20/12", "heure" => "15:00", "stade" => "",
         "dom" => "CUB", "ext" => "MORON", "cdom" => 0, "cext" => 4,
         "comp" => 1, "cat" => 2, "duree" => 45, "blanc" => false, "role" => 0
@@ -45,8 +45,9 @@ function testCompteRenduDuMatch(logger) {
     m.periode().arrets.basculer(1160);
     m.ajouterBut(0, 9, m.minuteTexte(1500), 1500);
     m.terminerPeriode(3800);
-    var r = Rapport.construire(m);
+    var r = Rapport.construire(m, {"distance" => 8000.0, "fcMoyenne" => 140, "fcMax" => 180}, 9000);
     Test.assertEqual(r["matchId"], 7);
+    Test.assertEqual(r["fcMax"], 180);
     Test.assertEqual(r["debut"], 1000);
     Test.assertEqual(r["duree"], 45);
     Test.assertEqual(r["periodes"].size(), 1);

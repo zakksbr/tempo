@@ -160,7 +160,7 @@ class ReglagesMatch {
         }
         var options = [];
         for (var i = 0; i < liste.size(); i += 1) {
-            var m = Sauvegarde.depuisArchive(liste[i]);
+            var m = Serialisation.depuisArchive(liste[i]);
             options.add([i, m.equipes[0] + " " + m.score(0).toString() + "-" + m.score(1).toString() + " " + m.equipes[1],
                 Format.dateCourte(liste[i]["date"]), null]);
         }
@@ -169,6 +169,6 @@ class ReglagesMatch {
 
     function surMatchPrecedent(index) {
         var liste = Sauvegarde.historique();
-        Timeline.afficherMatch(Sauvegarde.depuisArchive(liste[index]), true);
+        Timeline.afficherMatch(Serialisation.depuisArchive(liste[index]), true);
     }
 }
