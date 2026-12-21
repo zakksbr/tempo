@@ -19,6 +19,7 @@ export const api = {
   match: (id) => appel(`/api/matchs/${id}`),
   creer: (fiche) => appel('/api/matchs', { method: 'POST', body: fiche }),
   modifier: (id, fiche) => appel(`/api/matchs/${id}`, { method: 'PUT', body: fiche }),
+  noterBilan: (id, bilan) => appel(`/api/matchs/${id}/bilan`, { method: 'PUT', body: bilan }),
   supprimer: (id) => appel(`/api/matchs/${id}`, { method: 'DELETE' }),
   montre: () => appel('/api/montre'),
   lienExport: (id) => `/api/matchs/${id}/export`,
