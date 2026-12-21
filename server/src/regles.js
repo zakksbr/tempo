@@ -41,6 +41,9 @@ export function indexCouleur(valeur) {
   return i < 0 ? 0 : i;
 }
 
+// Ressenti après un match, de 1 à 5.
+export const RESSENTIS = ['Très dur', 'Dur', 'Moyen', 'Bien', 'Très bien'];
+
 function entier(valeur, min, max, nom, erreurs) {
   const n = Number(valeur);
   if (!Number.isInteger(n) || n < min || n > max) {
@@ -86,4 +89,14 @@ export function validerMatch(corps) {
     notes: String(c.notes ?? '').trim().slice(0, 500),
   };
   return erreurs.length > 0 ? { erreurs } : { match };
+}
+
+// Notes d'après-match -> { bilan, ressenti }, ressenti null s'il n'est pas noté.
+// Renvoie { bilan } ou { erreurs: [...] }.
+export function validerBilan(corps) {
+  const erreurs = [];
+  const c = corps ?? {};
+  const ressenti = c.ressenti == null ? null : entier(c.ressenti, 1, RESSENTIS.length, 'ressenti', erreurs);
+  const bilan = { bilan: String(c.bilan ?? '').trim().slice(0, 5000), ressenti };
+  return erreurs.length > 0 ? { erreurs } : { bilan };
 }

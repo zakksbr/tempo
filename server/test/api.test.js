@@ -192,6 +192,27 @@ test('compte rendu rattaché au match du dashboard, sans doublon au renvoi', asy
   assert.match(md.corps, /# CUB 1-1 MORON/);
 });
 
+test('notes d\'après-match et ressenti : enregistrés, gardés à la modification', async () => {
+  const id = (await api('/api/matchs', { method: 'POST', body: fiche() })).corps.id;
+  await api('/api/montre/comptes-rendus', { method: 'POST', body: { ...compteRendu(id), debut: 1766250000 } });
+  const r = await api(`/api/matchs/${id}/bilan`, { method: 'PUT', body: { bilan: ' Trop dans l\'axe. ', ressenti: 4 } });
+  assert.equal(r.status, 200);
+  assert.equal(r.corps.bilan, 'Trop dans l\'axe.');
+  assert.equal(r.corps.ressenti, 4);
+
+  const modifie = await api(`/api/matchs/${id}`, { method: 'PUT', body: { ...fiche(), stade: 'Autre stade' } });
+  assert.equal(modifie.corps.bilan, 'Trop dans l\'axe.');
+  assert.equal(modifie.corps.ressenti, 4);
+});
+
+test('ressenti : facultatif, refusé hors de l\'échelle', async () => {
+  const id = (await api('/api/matchs', { method: 'POST', body: fiche() })).corps.id;
+  const sans = await api(`/api/matchs/${id}/bilan`, { method: 'PUT', body: { bilan: 'x', ressenti: null } });
+  assert.equal(sans.corps.ressenti, null);
+  assert.equal((await api(`/api/matchs/${id}/bilan`, { method: 'PUT', body: { ressenti: 6 } })).status, 400);
+  assert.equal((await api('/api/matchs/99999/bilan', { method: 'PUT', body: {} })).status, 404);
+});
+
 test('compte rendu d\'un match créé sur la montre : le match est créé', async () => {
   const r = await api('/api/montre/comptes-rendus', { method: 'POST', body: { ...compteRendu(null), debut: 1766300000 } });
   assert.equal(r.status, 201);

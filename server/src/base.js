@@ -21,7 +21,9 @@ CREATE TABLE IF NOT EXISTS matchs (
   duree        INTEGER NOT NULL DEFAULT 45,   -- minutes par période
   carton_blanc INTEGER NOT NULL DEFAULT 1,
   role         INTEGER NOT NULL DEFAULT 0,    -- 0 central, 1 assistant
-  notes        TEXT    NOT NULL DEFAULT '',
+  notes        TEXT    NOT NULL DEFAULT '',   -- avant le match : numéro, consignes
+  bilan        TEXT    NOT NULL DEFAULT '',   -- après le match : notes libres
+  ressenti     INTEGER,                       -- 1 (très dur) à 5 (très bien), NULL si pas noté
   cree_le      TEXT    NOT NULL,
   modifie_le   TEXT    NOT NULL
 );
@@ -47,6 +49,8 @@ CREATE TABLE IF NOT EXISTS echanges (
 const COLONNES_AJOUTEES = {
   nom_dom: "TEXT NOT NULL DEFAULT ''",
   nom_ext: "TEXT NOT NULL DEFAULT ''",
+  bilan: "TEXT NOT NULL DEFAULT ''",
+  ressenti: 'INTEGER',
 };
 
 function ajouterColonnes(db) {

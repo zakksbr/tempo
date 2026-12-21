@@ -5,7 +5,8 @@
 //   GET    /api/matchs/:id                fiche, et timeline si la montre l'a envoyée
 //   POST   /api/matchs                    nouveau match
 //   PUT    /api/matchs/:id                modification
-//   DELETE /api/matchs/:id                suppression
+//   PUT    /api/matchs/:id/bilan          notes d'après-match et ressenti
+//   DELETE /api/matchs/:id                suppression, compte rendu compris
 //   GET    /api/matchs/:id/export         compte rendu en Markdown (?format=json pour le JSON brut)
 //   GET    /api/montre                    état de la montre : derniers échanges
 //
@@ -15,7 +16,7 @@
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { validerMatch, indexCouleur, dureeParDefaut } from './regles.js';
+import { validerBilan, validerMatch, indexCouleur, dureeParDefaut } from './regles.js';
 import { aujourdhui, horodatage, libelles, versLocal } from './dates.js';
 import { construireTimeline, donnees, enMarkdown, score } from './timeline.js';
 
@@ -90,6 +91,16 @@ export function creerApp(db, { dossierWeb } = {}) {
         nom_dom = :nom_dom, nom_ext = :nom_ext, couleur_dom = :couleur_dom, couleur_ext = :couleur_ext, competition = :competition, categorie = :categorie,
         duree = :duree, carton_blanc = :carton_blanc, role = :role, notes = :notes, modifie_le = :modifie_le
       WHERE id = :id`).run({ ...match, modifie_le: horodatage(), id });
+    res.json(versApi(lireMatch.get(id)));
+  });
+
+  app.put('/api/matchs/:id/bilan', (req, res) => {
+    const id = Number(req.params.id);
+    if (!lireMatch.get(id)) return res.status(404).json({ erreur: 'match introuvable' });
+    const { bilan, erreurs } = validerBilan(req.body);
+    if (erreurs) return res.status(400).json({ erreurs });
+    db.prepare('UPDATE matchs SET bilan = :bilan, ressenti = :ressenti, modifie_le = :modifie_le WHERE id = :id')
+      .run({ ...bilan, modifie_le: horodatage(), id });
     res.json(versApi(lireMatch.get(id)));
   });
 
