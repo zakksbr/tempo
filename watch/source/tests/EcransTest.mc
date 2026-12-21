@@ -58,3 +58,28 @@ function testExclusionEtBlessureTermineesEnMemeTemps(logger) {
     Test.assertEqual(m.blessures.liste.size(), 0);
     return true;
 }
+
+(:test)
+function testTexteDecoupeEnLignes(logger) {
+    var l = Dessin.decouper("Terminer la\n1re mi-temps ?");
+    Test.assertEqual(l.size(), 2);
+    Test.assertEqual(l[1], "1re mi-temps ?");
+    Test.assertEqual(Dessin.decouper("seul").size(), 1);
+    return true;
+}
+
+(:test)
+function testCouleurAssombrieGardeSaTeinte(logger) {
+    Test.assertEqual(Couleurs.assombrir(0x000000), 0x000000);
+    Test.assertEqual(Couleurs.assombrir(0x640064), 0x4B004B);
+    return true;
+}
+
+// Échec de synchronisation : le message dit quoi faire.
+(:test)
+function testMessagesDErreurDuServeur(logger) {
+    Test.assert(Serveur.messageErreur(-104).find("Garmin Connect") != null);
+    Test.assert(Serveur.messageErreur(-300).find("Tailscale") != null);
+    Test.assert(Serveur.messageErreur(500).find("500") != null);
+    return true;
+}
