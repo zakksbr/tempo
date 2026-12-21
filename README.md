@@ -59,6 +59,8 @@ flowchart LR
 
 Le serveur (Node.js 22, base SQLite intégrée à Node, Express) sert l'API et le dashboard React compilé, à la même adresse. Il est livré en image Docker (`Dockerfile`, `docker-compose.yml`) et n'est accessible qu'en HTTPS via Tailscale.
 
+Chaque équipe a un nom complet, affiché dans le dashboard et l'export, et une abréviation choisie (6 caractères au plus), la seule envoyée à la montre.
+
 Développement : `npm run dev` dans `server/` (API) et dans `web/` (dashboard, appels `/api` renvoyés vers le serveur) ; `npm test` dans `server/` pour les tests de l'API.
 
 ## Organisation du dépôt
