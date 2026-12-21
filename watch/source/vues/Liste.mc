@@ -5,8 +5,8 @@ import Toybox.Timer;
 import Toybox.WatchUi;
 
 // Liste aux boutons, dessinée par l'appli (maquettes 03, 04, 06) :
-// élément choisi en gros entre deux traits, voisins en gris, barre de
-// défilement sur le bord droit. UP / DOWN défilent (UP maintenu : défilement
+// élément choisi en très gros, voisins en plus petit, position dans la liste
+// sur le bord droit. UP / DOWN défilent (UP maintenu : défilement
 // rapide ; DOWN maintenu est pris par la montre pour la musique), START valide.
 // Dans les saisies, un seul appui sur BACK ne fait rien perdre (rappel affiché) :
 // BACK maintenu 1,5 s ou deux appuis en moins de 3 s pour revenir en arrière.
@@ -15,6 +15,7 @@ import Toybox.WatchUi;
 class ListeView extends WatchUi.View {
 
     var titre;
+    var couleurTitre;  // couleur de l'équipe concernée, ou null
     var logo;          // image affichée à la place du titre (accueil), ou null
     var options;
     var index;
@@ -27,6 +28,7 @@ class ListeView extends WatchUi.View {
     function initialize(texteTitre, listeOptions, depart, grandsChiffres) {
         View.initialize();
         titre = texteTitre;
+        couleurTitre = null;
         logo = null;
         options = listeOptions;
         index = depart;
@@ -86,101 +88,63 @@ class ListeView extends WatchUi.View {
     }
 
     function onUpdate(dc) {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.clear();
-        if (logo != null) {
-            dc.drawBitmap(w / 2 - logo.getWidth() / 2, h * 15 / 100 - logo.getHeight() / 2, logo);
-        } else {
-            Dessin.texte(dc, w / 2, h * 15 / 100, Graphics.FONT_XTINY, titre, Couleurs.GRIS);
-        }
-
+        Dessin.fond(dc);
+        dessinerTitre(dc);
         var n = options.size();
-        var bande = h * 23 / 100;
-        var haut = h / 2 - bande / 2;
-        var ecart = h * 19 / 100;
-        if (n == 2) {
-            // deux choix : l'autre une seule fois, à sa place dans la liste
-            if (index == 0) {
-                dessinerVoisin(dc, options[1], h / 2 + ecart + bande / 4);
-            } else {
-                dessinerVoisin(dc, options[0], h / 2 - ecart - bande / 4);
-            }
-        } else if (n > 2) {
-            dessinerVoisin(dc, options[Liste.suivant(index, n, -1)], h / 2 - ecart - bande / 4);
-            dessinerVoisin(dc, options[Liste.suivant(index, n, 1)], h / 2 + ecart + bande / 4);
+        // deux choix : l'autre une seule fois, à sa place dans la liste
+        if (n > 2 || (n == 2 && index == 1)) {
+            dessinerVoisin(dc, options[Liste.suivant(index, n, -1)], numeros ? 98 : 106);
         }
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_WHITE);
-        dc.fillRectangle(0, haut, w, 2);
-        dc.fillRectangle(0, haut + bande, w, 2);
-        dessinerChoisi(dc, options[index], h / 2, bande);
-        dessinerBarre(dc, n);
-
-        if (Boutons.ecart(rappelDebut, System.getTimer()) < Retour.DELAI_DOUBLE) {
-            Dessin.texte(dc, w / 2, h * 87 / 100, Graphics.FONT_XTINY, "Encore BACK : retour", Couleurs.ORANGE);
+        if (n > 2 || (n == 2 && index == 0)) {
+            dessinerVoisin(dc, options[Liste.suivant(index, n, 1)], numeros ? 322 : 312);
+        }
+        dessinerChoisi(dc, options[index]);
+        if (n > 3 && !numeros) {
+            dessinerBarre(dc, n);
         }
     }
 
-    function dessinerChoisi(dc, o, y, bande) {
-        var w = dc.getWidth();
-        var largeur = w * 78 / 100;
+    // Rappel de BACK à la place du titre, le temps du second appui.
+    function dessinerTitre(dc) {
+        if (Boutons.ecart(rappelDebut, System.getTimer()) < Retour.DELAI_DOUBLE) {
+            Dessin.ligneLarge(dc, 48, 30, "Encore BACK : retour", Couleurs.ORANGE);
+        } else if (logo != null) {
+            dc.drawBitmap((dc.getWidth() - logo.getWidth()) / 2, 16, logo);
+        } else {
+            Dessin.ligneLarge(dc, 48, 30, titre, (couleurTitre == null) ? Couleurs.GRIS : couleurTitre);
+        }
+    }
+
+    // Le plus grand possible, dans sa couleur s'il en a une.
+    function dessinerChoisi(dc, o) {
+        var couleur = (o[3] == null) ? Graphics.COLOR_WHITE : o[3];
+        // place pour la barre de défilement
+        var bord = (options.size() > 3) ? Dessin.A_COTE_ANNEAU : Dessin.SANS_ANNEAU;
         if (numeros) {
-            Dessin.texte(dc, w / 2, y, Graphics.FONT_NUMBER_HOT, o[1], Graphics.COLOR_WHITE);
-            return;
-        }
-        var yTexte = (o[2] != null) ? y - bande / 6 : y;
-        var police = Liste.police(dc, o[1], largeur - ((o[3] != null) ? 30 : 0),
-            [Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY]);
-        var texte = o[1];
-        if (police == null) {
-            // libellé trop long (motifs) : sur deux lignes dans la bande
-            police = Graphics.FONT_XTINY;
-            texte = Graphics.fitTextToArea(o[1], police, largeur, bande - 8, true);
-            if (texte == null) {
-                texte = o[1];
-            }
-            yTexte = y;
-        }
-        Liste.libelle(dc, w / 2, yTexte, police, texte, o[3], Graphics.COLOR_WHITE, 16);
-        if (o[2] != null && police != Graphics.FONT_XTINY) {
-            Dessin.texte(dc, w / 2, y + bande / 4, Graphics.FONT_XTINY, o[2], Couleurs.GRIS);
+            Dessin.ligneLarge(dc, 210, 190, o[1], couleur);
+        } else if (o[2] == null) {
+            Dessin.ligneBord(dc, 207, 110, o[1], couleur, bord);
+        } else {
+            Dessin.ligneBord(dc, 190, 84, o[1], couleur, bord);
+            Dessin.ligneLarge(dc, 252, 30, o[2], Couleurs.GRIS);
         }
     }
 
     function dessinerVoisin(dc, o, y) {
-        var w = dc.getWidth();
-        if (numeros) {
-            Dessin.texte(dc, w / 2, y, Graphics.FONT_NUMBER_MILD, o[1], Couleurs.GRIS_FONCE);
-            return;
-        }
-        var police = Liste.police(dc, o[1], w * 64 / 100, [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY]);
-        var texte = o[1];
-        if (police == null) {
-            police = Graphics.FONT_XTINY;
-            texte = Graphics.fitTextToArea(o[1], police, w * 64 / 100, 30, true);
-            if (texte == null) {
-                texte = o[1];
-            }
-        }
-        Liste.libelle(dc, w / 2, y, police, texte, o[3], Couleurs.GRIS, 12);
+        Dessin.ligneLarge(dc, y, numeros ? 50 : 38, o[1], (o[3] == null) ? Couleurs.GRIS : Couleurs.assombrir(o[3]));
     }
 
-    // Barre de défilement sur le bord droit (arc entre 2 h et 4 h).
+    // Position dans la liste, sur le bord droit (arc entre 2 h et 4 h).
     function dessinerBarre(dc, n) {
-        if (n <= 1) {
-            return;
-        }
-        var cx = dc.getWidth() / 2;
-        var cy = dc.getHeight() / 2;
-        var r = cx - 6;
-        dc.setPenWidth(5);
-        dc.setColor(Couleurs.TRAIT, Graphics.COLOR_TRANSPARENT);
-        dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, 45, 315);
-        var debut = 45 - 90 * index / n;
-        var fin = 45 - 90 * (index + 1) / n;
+        var c = dc.getWidth() / 2;
+        var r = c - 5;
+        dc.setPenWidth(6);
+        dc.setColor(Couleurs.PISTE, Graphics.COLOR_TRANSPARENT);
+        dc.drawArc(c, c, r, Graphics.ARC_CLOCKWISE, 35, 325);
+        var debut = 35 - 70 * index / n;
+        var fin = 35 - 70 * (index + 1) / n;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, (debut + 360) % 360, (fin + 360) % 360);
+        dc.drawArc(c, c, r, Graphics.ARC_CLOCKWISE, (debut + 360) % 360, (fin + 360) % 360);
         dc.setPenWidth(1);
     }
 }
@@ -262,32 +226,12 @@ module Liste {
         return ((index + pas) % n + n) % n;
     }
 
-    // Plus grande police où le texte tient dans la largeur, ou null.
-    function police(dc, texte, largeur, polices) {
-        for (var i = 0; i < polices.size(); i += 1) {
-            if (dc.getTextWidthInPixels(texte, polices[i]) <= largeur) {
-                return polices[i];
-            }
-        }
-        return null;
-    }
-
-    // Libellé centré, précédé d'un carré de couleur s'il y en a un.
-    function libelle(dc, x, y, police, texte, couleurCarre, couleurTexte, cote) {
-        if (couleurCarre == null) {
-            Dessin.texte(dc, x, y, police, texte, couleurTexte);
-            return;
-        }
-        var lt = dc.getTextWidthInPixels(texte, police);
-        var g = 10;
-        var x0 = x - (cote + g + lt) / 2;
-        Dessin.carre(dc, x0, y - cote / 2, cote, couleurCarre);
-        Dessin.texteGauche(dc, x0 + cote + g, y, police, texte, couleurTexte);
-    }
-
     // remplacer = true : remplace la vue courante, sinon s'empile dessus.
     function afficher(titre, options, depart, rappel, remplacer, maintien, numeros) {
-        var vue = new ListeView(titre, options, depart, numeros);
+        Liste.ouvrir(new ListeView(titre, options, depart, numeros), rappel, remplacer, maintien);
+    }
+
+    function ouvrir(vue, rappel, remplacer, maintien) {
         var delegue = new ListeDelegate(vue, rappel, maintien);
         if (remplacer) {
             WatchUi.switchToView(vue, delegue, WatchUi.SLIDE_IMMEDIATE);

@@ -38,19 +38,16 @@ class ToastView extends WatchUi.View {
     }
 
     function onUpdate(dc) {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.clear();
-        var yTitre = h * 46 / 100;
+        Dessin.fond(dc);
+        var y = 180;
         if (carte != null) {
             dc.setColor(carte, carte);
-            dc.fillRectangle(w / 2 - 30, h * 16 / 100, 60, 84);
-            yTitre = h * 56 / 100;
+            dc.fillRoundedRectangle(dc.getWidth() / 2 - 42, 44, 84, 116, 8);
+            y = 215;
         }
-        Dessin.texte(dc, w / 2, yTitre, Graphics.FONT_MEDIUM, titre, Graphics.COLOR_WHITE);
+        Dessin.ligneLarge(dc, y, 68, titre, Graphics.COLOR_WHITE);
         if (detail != null) {
-            Dessin.texte(dc, w / 2, yTitre + h * 13 / 100, Graphics.FONT_XTINY, detail, Couleurs.GRIS);
+            Dessin.ligneLarge(dc, y + 58, 34, detail, Couleurs.GRIS);
         }
     }
 }

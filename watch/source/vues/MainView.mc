@@ -3,13 +3,20 @@ import Toybox.Lang;
 import Toybox.Time;
 import Toybox.WatchUi;
 
-// Écran principal (maquette 01 et 02) : trois champs séparés par des traits.
-//   haut   : période + arrêts (ou arrêt en cours, ou fin du temps additionnel)
+// Écran principal, en cadran (maquettes 01, 02, 07 et 09).
+//   anneau : avancement de la période, du temps additionnel ou de la pause ;
+//            orange et plus épais pendant un arrêt ; GPS avant le coup d'envoi
+//   haut   : période, puis message, exclusions et blessures, ou consigne
 //   milieu : chrono cumulé, qui ne s'arrête jamais
-//   bas    : score, puis exclusions et blessures en cours
-// Il affiche aussi la proposition de temps additionnel. Tirs au but et fin du
-// match : EcranTirsAuBut et EcranFin. Mode assistant : maquette 09.2.
+//   bas    : score, puis arrêts, fin annoncée ou heure de reprise
+// Tirs au but et fin du match : EcranTirsAuBut et EcranFin.
 class MainView extends WatchUi.View {
+
+    const Y_PERIODE = 55;
+    const Y_INFO = 95;
+    const Y_CHRONO = 180;
+    const Y_SCORE = 291;
+    const Y_BAS = 346;
 
     function initialize() {
         View.initialize();
@@ -24,157 +31,171 @@ class MainView extends WatchUi.View {
         var app = getApp();
         var match = app.match;
         var maintenant = Time.now().value();
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.clear();
-
+        Dessin.fond(dc);
         if (match.etat == Etat.TERMINE) {
             EcranFin.dessiner(dc, match);
-            return;
-        }
-        if (match.etat == Etat.TAB) {
+        } else if (match.etat == Etat.TAB) {
             EcranTirsAuBut.dessiner(dc, match);
-            return;
+        } else if (match.etat == Etat.EN_JEU && match.periode().taEnAttente()) {
+            dessinerTempsAdditionnel(dc, match.periode(), maintenant);
+        } else {
+            dessinerAnneau(dc, app, match, maintenant);
+            dessinerHaut(dc, app, match, maintenant);
+            dessinerChrono(dc, match, maintenant);
+            dessinerScore(dc, match);
+            dessinerBas(dc, app, match, maintenant);
         }
-        var p = match.periode();
-        if (match.etat == Etat.EN_JEU && p.taEnAttente()) {
-            dessinerTempsAdditionnel(dc, p, maintenant);
-            return;
-        }
-        var h = dc.getHeight();
-        var y1 = h * 31 / 100;
-        var y2 = h * 70 / 100;
-        dessinerHaut(dc, app, match, p, maintenant, y1);
-        Dessin.trait(dc, y1);
-        dessinerChrono(dc, match, p, maintenant, (y1 + y2) / 2);
-        Dessin.trait(dc, y2);
-        dessinerBas(dc, match, maintenant, y2);
-        dessinerGps(dc, app, match);
     }
 
-    // Avant le coup d'envoi : anneau autour de l'écran, comme les activités
-    // Garmin (un quart par étape, vert plein quand le signal est bon).
-    // Pendant le jeu : « GPS » en haut de l'écran tant que le signal n'est
-    // pas au moins moyen. Rien pendant les pauses (vestiaires).
-    function dessinerGps(dc, app, match) {
-        var enr = app.enregistrement;
-        var n = enr.niveauGps();
-        var w = dc.getWidth();
-        var cx = w / 2;
-        var cy = dc.getHeight() / 2;
+    function dessinerAnneau(dc, app, match, maintenant) {
         if (match.etat == Etat.AVANT) {
-            var r = cx - 4;
-            dc.setPenWidth(6);
-            dc.setColor(Couleurs.TRAIT, Graphics.COLOR_TRANSPARENT);
-            dc.drawCircle(cx, cy, r);
-            dc.setColor(enr.couleurGps(), Graphics.COLOR_TRANSPARENT);
-            if (n >= 4) {
-                dc.drawCircle(cx, cy, r);
-            } else {
-                dc.drawArc(cx, cy, r, Graphics.ARC_CLOCKWISE, 90, (450 - 90 * n) % 360);
-            }
-            dc.setPenWidth(1);
-        } else if (match.etat == Etat.EN_JEU && n < 3) {
-            Dessin.texte(dc, cx, dc.getHeight() * 9 / 100, Graphics.FONT_XTINY, "GPS " + enr.libelleGps(), enr.couleurGps());
+            Dessin.anneau(dc, app.enregistrement.niveauGps() / 4.0, app.enregistrement.couleurGps(), Dessin.ANNEAU);
+        } else if (match.etat == Etat.EN_JEU) {
+            dessinerAnneauJeu(dc, match.periode(), maintenant);
+        } else if (match.attenteReprise()) {
+            Dessin.anneau(dc, 0.0, Couleurs.PISTE, Dessin.ANNEAU);
+        } else {
+            Dessin.anneau(dc, match.dureePause(maintenant) / (Categories.DUREE_MI_TEMPS * 60.0),
+                pauseDepassee(match, maintenant) ? Couleurs.ORANGE : Couleurs.BLEU_PAUSE, Dessin.ANNEAU);
         }
     }
 
-    // Champ du haut : deux petits champs, ou bandeau orange pendant un arrêt.
-    function dessinerHaut(dc, app, match, p, maintenant, y1) {
-        var w = dc.getWidth();
-        if (match.etat == Etat.EN_JEU && p.arrets.enCours()) {
-            dessinerArret(dc, p, maintenant, y1);
+    // Blanc jusqu'à la fin réglementaire, puis orange pour le temps additionnel annoncé.
+    function dessinerAnneauJeu(dc, p, maintenant) {
+        if (p.arrets.enCours()) {
+            Dessin.anneau(dc, 1.0, Couleurs.ORANGE, Dessin.ANNEAU_ARRET);
             return;
         }
-        var ecart = w * 16 / 100;
-        dessinerChamp(dc, w / 2 - ecart, y1, champPeriode(match, p));
-        dessinerChamp(dc, w / 2 + ecart, y1, champDroit(app, match, p, maintenant));
-        dc.setColor(Couleurs.TRAIT, Couleurs.TRAIT);
-        dc.fillRectangle(w / 2 - 1, y1 - 66, 2, 52);
+        var depasse = p.chrono(maintenant) - p.finReglementaire();
+        if (depasse < 0 || p.taAnnonce == null) {
+            Dessin.anneau(dc, p.ecoule(maintenant) / (p.duree * 60.0), Graphics.COLOR_WHITE, Dessin.ANNEAU);
+        } else {
+            Dessin.anneau(dc, (p.taAnnonce == 0) ? 1.0 : depasse / (p.taAnnonce * 60.0), Couleurs.ORANGE, Dessin.ANNEAU);
+        }
     }
 
-    function dessinerArret(dc, p, maintenant, y1) {
-        var w = dc.getWidth();
-        dc.setColor(Couleurs.ORANGE, Couleurs.ORANGE);
-        dc.fillRectangle(0, 0, w, y1);
-        Dessin.texte(dc, w / 2, y1 - 62, Graphics.FONT_XTINY, "ARRÊT EN COURS", Graphics.COLOR_BLACK);
-        Dessin.texte(dc, w / 2, y1 - 30, Graphics.FONT_MEDIUM, Format.chrono(p.arrets.enCoursDepuis(maintenant)), Graphics.COLOR_BLACK);
+    function dessinerHaut(dc, app, match, maintenant) {
+        var info = ligneInfo(match, maintenant);
+        var decomptes = decomptesEnCours(match, maintenant);
+        var enArret = match.etat == Etat.EN_JEU && match.periode().arrets.enCours();
+        if (enArret) {
+            var texte = "arrêt " + Format.court(match.periode().arrets.enCoursDepuis(maintenant));
+            // plus grand quand rien d'autre n'est à afficher
+            if (info == null && decomptes.size() == 0) {
+                Dessin.ligne(dc, 80, 52, texte, Couleurs.ORANGE);
+                return;
+            }
+            Dessin.ligne(dc, Y_PERIODE, 40, texte, Couleurs.ORANGE);
+        } else {
+            Dessin.ligne(dc, Y_PERIODE, 36, libellePeriode(match), Couleurs.GRIS);
+        }
+        if (match.etat == Etat.EN_JEU && app.enregistrement.niveauGps() < 3 && !enArret) {
+            Dessin.ligne(dc, 29, 20, "GPS " + app.enregistrement.libelleGps(), app.enregistrement.couleurGps());
+        }
+        if (info != null) {
+            Dessin.ligne(dc, Y_INFO, 28, info[0], info[1]);
+        } else if (decomptes.size() > 0) {
+            dessinerDecomptes(dc, decomptes, match.etat == Etat.PAUSE);
+        } else if (match.etat == Etat.PAUSE) {
+            Dessin.ligne(dc, Y_INFO, 28, "UP : changement", Couleurs.GRIS);
+        }
     }
 
-    // Champ de gauche : [libellé, valeur, couleur].
-    function champPeriode(match, p) {
+    // Période en cours, à venir, ou nature de la pause.
+    function libellePeriode(match) {
         if (match.etat == Etat.EN_JEU) {
-            return ["PÉRIODE", p.libelle(), Graphics.COLOR_WHITE];
+            return match.periode().libelle();
         }
         if (match.etat == Etat.AVANT || match.attenteReprise()) {
-            // période qui va commencer
-            return ["PÉRIODE", Periode.libelleCourt(match.periodes.size()), Graphics.COLOR_WHITE];
+            return Periode.libelleCourt(match.periodes.size());
         }
-        if (match.typePause() == 2) {
-            return ["PAUSE", "AV. PROL.", Graphics.COLOR_WHITE];
-        }
-        if (match.typePause() == 3) {
-            return ["PAUSE", "ENTRE PROL.", Graphics.COLOR_WHITE];
-        }
-        return ["PÉRIODE", "MT", Graphics.COLOR_WHITE];
+        var pause = match.typePause();
+        return (pause == 1) ? "Mi-temps" : ((pause == 2) ? "Avant prol." : "Entre prol.");
     }
 
-    // Champ de droite : [libellé, valeur, couleur].
-    function champDroit(app, match, p, maintenant) {
-        if (match.etat == Etat.AVANT) {
-            var enr = app.enregistrement;
-            return ["GPS", enr.libelleGps(), enr.couleurGps()];
+    // [texte, couleur] : message, consigne pour START ou alerte ; null s'il n'y en a pas.
+    function ligneInfo(match, maintenant) {
+        var message = match.messageActif(maintenant);
+        if (message != null) {
+            return [message, Couleurs.ORANGE];
         }
-        if (match.attenteReprise()) {
-            return ["PAUSE", Format.court(match.dureePause(maintenant)), Couleurs.BLEU_PAUSE];
+        if (match.etat == Etat.AVANT || match.attenteReprise()) {
+            return ["START : coup d'envoi", Graphics.COLOR_WHITE];
         }
-        if (match.etat == Etat.PAUSE) {
-            return ["REPRISE", Format.chrono(match.prochainDepart() * 60), Graphics.COLOR_WHITE];
+        if (match.etat == Etat.PAUSE && !match.pauseLancee()) {
+            return ["START : lancer le chrono", Graphics.COLOR_WHITE];
         }
-        if (match.assistant()) {
-            return ["RÔLE", "ASSIST.", Graphics.COLOR_WHITE];
+        if (pauseDepassee(match, maintenant)) {
+            return ["15 min dépassées", Couleurs.ORANGE];
         }
-        if (p.taAnnonce != null) {
-            return ["FIN À", Format.chrono(p.finTA()), Couleurs.ORANGE];
-        }
-        return ["ARRÊTS", Format.chrono(p.arrets.total(maintenant)), Couleurs.ORANGE];
+        return null;
     }
 
-    // Libellé gris au-dessus, valeur en dessous. La police de la valeur
-    // rétrécit si le texte dépasse la largeur du champ (pas de chevauchement).
-    function dessinerChamp(dc, x, y1, champ) {
-        var largeur = dc.getWidth() * 28 / 100;
-        var polices = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
-        var police = polices[polices.size() - 1];
-        for (var i = 0; i < polices.size(); i += 1) {
-            if (dc.getTextWidthInPixels(champ[1], polices[i]) <= largeur) {
-                police = polices[i];
-                break;
+    // Exclusions et blessures en cours : [blessure ?, "14  6:12"].
+    function decomptesEnCours(match, maintenant) {
+        var items = [];
+        var liste = match.blessures.liste;
+        for (var i = 0; i < liste.size(); i += 1) {
+            items.add([true, liste[i]["num"].toString() + "  " + Format.court(match.blessures.duree(liste[i], maintenant))]);
+        }
+        liste = match.exclusions.liste;
+        for (var j = 0; j < liste.size(); j += 1) {
+            items.add([false, liste[j]["num"].toString() + "  " + Format.court(liste[j]["restant"])]);
+        }
+        return items;
+    }
+
+    // Ceux qui tiennent sur la ligne ; les autres sont comptés à la fin ("+1").
+    function dessinerDecomptes(dc, items, enPause) {
+        var police = Polices.gras((items.size() > 2) ? 24 : 30);
+        var place = Dessin.largeurA(dc, Y_INFO, 12, Dessin.A_COTE_ANNEAU);
+        var montres = items.size();
+        var largeur = largeurDecomptes(dc, police, items, montres);
+        while (montres > 1 && largeur > place) {
+            montres -= 1;
+            largeur = largeurDecomptes(dc, police, items, montres);
+        }
+        var x = (dc.getWidth() - largeur) / 2;
+        var couleur = enPause ? Couleurs.GRIS : Graphics.COLOR_WHITE;
+        for (var i = 0; i < montres; i += 1) {
+            if (items[i][0]) {
+                Dessin.blessure(dc, x + 10, Y_INFO);
+            } else {
+                Dessin.carton(dc, x + 10, Y_INFO, couleur);
+            }
+            Dessin.texteGauche(dc, x + 26, Y_INFO, police, items[i][1], couleur);
+            x += 26 + dc.getTextWidthInPixels(items[i][1], police) + 18;
+        }
+        if (montres < items.size()) {
+            Dessin.texteGauche(dc, x, Y_INFO, police, "+" + (items.size() - montres).toString(), couleur);
+        }
+    }
+
+    function largeurDecomptes(dc, police, items, montres) {
+        var largeur = 18 * (montres - 1);
+        for (var i = 0; i < montres; i += 1) {
+            largeur += 26 + dc.getTextWidthInPixels(items[i][1], police);
+        }
+        if (montres < items.size()) {
+            largeur += 18 + dc.getTextWidthInPixels("+" + (items.size() - montres).toString(), police);
+        }
+        return largeur;
+    }
+
+    // Chrono cumulé, chrono de pause en bleu clair, gris tant qu'il n'est pas lancé.
+    function dessinerChrono(dc, match, maintenant) {
+        var secondes = match.prochainDepart() * 60;
+        var couleur = Couleurs.GRIS_FONCE;
+        if (match.etat == Etat.EN_JEU) {
+            secondes = match.periode().chrono(maintenant);
+            couleur = Graphics.COLOR_WHITE;
+        } else if (match.etat == Etat.PAUSE && !match.attenteReprise()) {
+            secondes = match.dureePause(maintenant);
+            if (match.pauseLancee()) {
+                couleur = pauseDepassee(match, maintenant) ? Couleurs.ORANGE : Couleurs.BLEU_PAUSE;
             }
         }
-        Dessin.texte(dc, x, y1 - 62, Graphics.FONT_XTINY, champ[0], Couleurs.GRIS);
-        Dessin.texte(dc, x, y1 - 30, police, champ[1], champ[2]);
-    }
-
-    // Champ du milieu : chrono cumulé, ou chrono de pause en bleu clair.
-    function dessinerChrono(dc, match, p, maintenant, y) {
-        var valeur;
-        var couleur = Graphics.COLOR_WHITE;
-        if (match.etat == Etat.AVANT) {
-            valeur = Format.chrono(0);
-            couleur = Couleurs.GRIS_FONCE;
-        } else if (match.attenteReprise()) {
-            valeur = Format.chrono(match.prochainDepart() * 60);
-            couleur = Couleurs.GRIS_FONCE;
-        } else if (match.etat == Etat.PAUSE && !match.pauseLancee()) {
-            valeur = Format.chrono(0);
-            couleur = Couleurs.GRIS_FONCE;
-        } else if (match.etat == Etat.PAUSE) {
-            valeur = Format.chrono(match.dureePause(maintenant));
-            couleur = pauseDepassee(match, maintenant) ? Couleurs.ORANGE : Couleurs.BLEU_PAUSE;
-        } else {
-            valeur = Format.chrono(p.chrono(maintenant));
-        }
-        Dessin.texte(dc, dc.getWidth() / 2, y, Graphics.FONT_NUMBER_THAI_HOT, valeur, couleur);
+        Dessin.ligne(dc, Y_CHRONO, 138, Format.chrono(secondes), couleur);
     }
 
     // Pause entre les prolongations au-delà de 15 min (maquette 07.4).
@@ -183,120 +204,62 @@ class MainView extends WatchUi.View {
             && match.dureePause(maintenant) >= Categories.DUREE_MI_TEMPS * 60;
     }
 
-    // Champ du bas : score, puis message, exclusions ou consigne.
-    function dessinerBas(dc, match, maintenant, y2) {
-        var w = dc.getWidth();
-        if (match.assistant()) {
-            dessinerBasAssistant(dc, match, y2);
-            return;
-        }
-        Dessin.ligneScore(dc, match, y2 + 30, match.etat != Etat.AVANT);
-        var y = y2 + 66;
-        var message = match.messageActif(maintenant);
-        if (message != null) {
-            Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, message, Couleurs.ORANGE);
-        } else if (match.attenteReprise()) {
-            Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, "START : coup d'envoi", Couleurs.GRIS);
-        } else if (match.etat == Etat.PAUSE && !match.pauseLancee()) {
-            Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY,
-                (match.typePause() == 1) ? "START : chrono mi-temps" : "START : chrono pause", Couleurs.GRIS);
-        } else if (pauseDepassee(match, maintenant)) {
-            Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, "15 min dépassées", Couleurs.ORANGE);
-        } else if (match.etat == Etat.PAUSE && match.exclusions.liste.size() == 0 && match.blessures.liste.size() == 0) {
-            Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, "UP : changement", Couleurs.GRIS);
-        } else if (match.etat == Etat.AVANT) {
-            Dessin.texte(dc, w / 2, y, Graphics.FONT_XTINY, "START : coup d'envoi", Couleurs.GRIS);
+    // Score ; en assistant, dernier changement (le score n'est pas saisi).
+    function dessinerScore(dc, match) {
+        if (match.etat == Etat.AVANT) {
+            Dessin.affiche(dc, match, Y_SCORE, "-");
+        } else if (!match.assistant()) {
+            Dessin.affiche(dc, match, Y_SCORE, match.score(0).toString() + " - " + match.score(1).toString());
         } else {
-            dessinerEnCours(dc, match, maintenant, y);
+            dessinerDernierChangement(dc, match);
         }
     }
 
-    // Mode assistant : dernier changement au lieu du score.
-    function dessinerBasAssistant(dc, match, y2) {
-        var w = dc.getWidth();
-        if (match.etat == Etat.AVANT) {
-            var message = match.messageActif(Time.now().value());
-            Dessin.texte(dc, w / 2, y2 + 40, Graphics.FONT_XTINY, (message != null) ? message : "START : coup d'envoi",
-                (message != null) ? Couleurs.ORANGE : Couleurs.GRIS);
-            return;
-        }
-        if (match.attenteReprise()) {
-            Dessin.texte(dc, w / 2, y2 + 40, Graphics.FONT_XTINY, "START : coup d'envoi", Couleurs.GRIS);
-            return;
-        }
-        if (match.etat == Etat.PAUSE && !match.pauseLancee()) {
-            Dessin.texte(dc, w / 2, y2 + 40, Graphics.FONT_XTINY, "START : chrono pause", Couleurs.GRIS);
-            return;
-        }
+    function dessinerDernierChangement(dc, match) {
         var e = match.dernierRemplacement();
         if (e == null) {
-            Dessin.texte(dc, w / 2, y2 + 40, Graphics.FONT_XTINY, "UP : remplacement", Couleurs.GRIS);
+            Dessin.ligne(dc, Y_SCORE, 34, "UP : changement", Couleurs.GRIS);
             return;
         }
-        Dessin.texte(dc, w / 2, y2 + 24, Graphics.FONT_XTINY, "DERNIER CHANGEMENT", Couleurs.GRIS);
-        var minute = e["min"] + "'";
-        var texte = e["num"].toString() + " > " + e["entrant"].toString();
-        var police = Graphics.FONT_SMALL;
-        var wm = dc.getTextWidthInPixels(minute, police);
-        var wt = dc.getTextWidthInPixels(texte, police);
-        var c = 12;
-        var g = 8;
-        var x = (w - (wm + g + c + g + wt)) / 2;
-        var y = y2 + 56;
-        Dessin.texteGauche(dc, x, y, police, minute, Couleurs.GRIS);
-        x += wm + g;
-        Dessin.carre(dc, x, y - c / 2, c, match.couleurs[e["eq"]]);
-        x += c + g;
-        Dessin.texteGauche(dc, x, y, police, texte, Graphics.COLOR_WHITE);
+        Dessin.ligne(dc, Y_SCORE, 56, e["num"].toString() + " > " + e["entrant"].toString(), match.couleurs[e["eq"]]);
     }
 
-    // Exclusions (carré blanc + décompte) et blessures (+ rouge + chrono).
-    function dessinerEnCours(dc, match, maintenant, y) {
-        var items = [];
-        var liste = match.exclusions.liste;
-        for (var i = 0; i < liste.size(); i += 1) {
-            items.add(["B", liste[i]["num"].toString() + " " + Format.court(liste[i]["restant"])]);
+    function dessinerBas(dc, app, match, maintenant) {
+        var info = ligneBas(app, match, maintenant);
+        Dessin.ligne(dc, Y_BAS, 30, info[0], info[1]);
+    }
+
+    // [texte, couleur]
+    function ligneBas(app, match, maintenant) {
+        if (match.etat == Etat.AVANT) {
+            return ["GPS " + app.enregistrement.libelleGps(), app.enregistrement.couleurGps()];
         }
-        liste = match.blessures.liste;
-        for (var j = 0; j < liste.size(); j += 1) {
-            items.add(["+", liste[j]["num"].toString() + " " + Format.court(match.blessures.duree(liste[j], maintenant))]);
+        if (match.attenteReprise()) {
+            return ["pause " + Format.court(match.dureePause(maintenant)), Couleurs.BLEU_PAUSE];
         }
-        if (items.size() == 0) {
-            return;
+        if (match.etat == Etat.PAUSE) {
+            return ["reprise " + Format.chrono(match.prochainDepart() * 60), Couleurs.GRIS];
         }
-        var police = Graphics.FONT_XTINY;
-        var icone = 10;
-        var g = 4;
-        var espace = 14;
-        var total = 0;
-        for (var k = 0; k < items.size(); k += 1) {
-            total += icone + g + dc.getTextWidthInPixels(items[k][1], police);
+        if (match.assistant()) {
+            var e = match.dernierRemplacement();
+            return [(e == null) ? "assistant" : "à la " + e["min"] + "e", Couleurs.GRIS];
         }
-        total += espace * (items.size() - 1);
-        var x = (dc.getWidth() - total) / 2;
-        var couleurTexte = (match.etat == Etat.PAUSE) ? Couleurs.GRIS : Graphics.COLOR_WHITE;
-        for (var n = 0; n < items.size(); n += 1) {
-            if (items[n][0].equals("B")) {
-                dc.setColor(couleurTexte, couleurTexte);
-                dc.fillRectangle(x, y - 7, 9, 13);
-            } else {
-                Dessin.texteGauche(dc, x, y, police, "+", Couleurs.ROUGE);
-            }
-            x += icone + g;
-            Dessin.texteGauche(dc, x, y, police, items[n][1], couleurTexte);
-            x += dc.getTextWidthInPixels(items[n][1], police) + espace;
+        var p = match.periode();
+        if (p.taAnnonce != null) {
+            return ["fin à " + Format.chrono(p.finTA()), Couleurs.ORANGE];
         }
+        return ["arrêts " + Format.court(p.arrets.total(maintenant)), Couleurs.ORANGE];
     }
 
     // Maquette 02.3 : proposition de temps additionnel, ajustable avec UP / DOWN.
     function dessinerTempsAdditionnel(dc, p, maintenant) {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        Dessin.texte(dc, w / 2, h * 20 / 100, Graphics.FONT_XTINY, "TEMPS ADDITIONNEL", Couleurs.GRIS);
-        Dessin.chevron(dc, w / 2, h * 29 / 100, true);
-        Dessin.texte(dc, w / 2, h / 2, Graphics.FONT_NUMBER_THAI_HOT, "+" + p.taPropose.toString(), Graphics.COLOR_WHITE);
-        Dessin.chevron(dc, w / 2, h * 71 / 100, false);
-        Dessin.texte(dc, w / 2, h * 80 / 100, Graphics.FONT_XTINY, "arrêts " + Format.court(p.arrets.total(maintenant)), Couleurs.GRIS);
-        Dessin.coche(dc);
+        var c = dc.getWidth() / 2;
+        Dessin.anneau(dc, 1.0, Graphics.COLOR_WHITE, Dessin.ANNEAU);
+        Dessin.ligne(dc, 62, 34, "Temps additionnel", Couleurs.GRIS);
+        Dessin.chevron(dc, c, 100, true);
+        Dessin.ligne(dc, 200, 170, "+" + p.taPropose.toString(), Graphics.COLOR_WHITE);
+        Dessin.chevron(dc, c, 300, false);
+        Dessin.ligne(dc, 338, 30, "arrêts " + Format.court(p.arrets.total(maintenant)), Couleurs.ORANGE);
+        Dessin.coche(dc, 113);
     }
 }

@@ -8,10 +8,10 @@ module Couleurs {
     const ROUGE = 0xEB5757;       // blessure, croix
     const VERT = 0x27AE60;        // coche, GPS prêt
     const JAUNE = 0xF2C94C;       // carton jaune
-    const GRIS = 0x8C8C8C;        // libellés
-    const GRIS_FONCE = 0x5C5C5C;  // chrono en attente
-    const TRAIT = 0x333333;       // séparateurs des champs
-    const TRAIT_CLAIR = 0x555555; // tirs au but à venir
+    const GRIS = 0x9A9A9A;        // textes secondaires
+    const GRIS_FONCE = 0x6E6E6E;  // chrono en attente
+    const PISTE = 0x2C2C2C;       // partie vide de l'anneau
+    const VIDE = 0x5A5A5A;        // tirs au but à venir
 
     // Couleurs proposées pour les équipes, dans l'ordre des réglages.
     function liste() {
@@ -24,5 +24,13 @@ module Couleurs {
             return l[0];
         }
         return l[index];
+    }
+
+    // Même teinte, plus sombre : choix voisins dans les listes.
+    function assombrir(couleur) {
+        var r = (couleur >> 16) & 0xFF;
+        var v = (couleur >> 8) & 0xFF;
+        var b = couleur & 0xFF;
+        return ((r * 75 / 100) << 16) | ((v * 75 / 100) << 8) | (b * 75 / 100);
     }
 }

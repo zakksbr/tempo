@@ -52,9 +52,9 @@ class AccueilFlux {
             var d = liste[i];
             var m = Serialisation.depuisServeur(d);
             var quand = (d["jour"] == null || d["heure"] == null) ? null : d["jour"] + " · " + d["heure"];
-            options.add([i, m.equipes[0] + " - " + m.equipes[1], quand, m.couleurs[0]]);
+            options.add([i, m.equipes[0] + " - " + m.equipes[1], quand, null]);
         }
-        Choix.menu("MATCHS CHARGÉS", options, method(:surCharge), false);
+        Choix.menu("Matchs chargés", options, method(:surCharge), false);
     }
 
     // Maquette 10.4 : résumé du match, START pour le charger.
@@ -65,8 +65,8 @@ class AccueilFlux {
         }
         choix = liste[index];
         var m = Serialisation.depuisServeur(choix);
-        var resume = Categories.libelle(m.categorie) + " · 2 × " + m.dureePeriode().toString() + " · "
-            + Categories.libelleCompetition(m.competition) + " · " + Categories.libelleRole(m.role);
+        var resume = Categories.libelle(m.categorie) + ", 2 × " + m.dureePeriode().toString() + "\n"
+            + Categories.libelleCompetition(m.competition) + ", " + Categories.libelleRole(m.role);
         Confirmer.demander(m.equipes[0] + " - " + m.equipes[1] + "\nCharger ?", resume, method(:surConfirmation), false);
     }
 
@@ -105,27 +105,48 @@ module Accueil {
     }
 }
 
-// Maquette 10.2 : synchronisation en cours, puis résultat pendant 3 s.
+// Maquette 10.2 : synchronisation en cours (arc qui tourne sur le bord), puis
+// résultat, affiché plus longtemps en cas d'échec : il dit quoi faire.
 class SynchroView extends WatchUi.View {
+
+    const DUREE_OK = 3000;       // ms
+    const DUREE_ERREUR = 6000;   // ms
+    const IMAGE = 80;            // ms entre deux images de l'animation
 
     var etat;      // "encours", "ok" ou "erreur"
     var message;
     var minuteur;
+    var angle;     // début de l'arc, en degrés
 
     function initialize() {
         View.initialize();
         etat = "encours";
         message = "via Garmin Connect";
         minuteur = null;
+        angle = 90;
+    }
+
+    // Le résultat peut arriver avant l'affichage (adresse non réglée).
+    function onShow() {
+        if (etat.equals("encours")) {
+            minuteur = new Timer.Timer();
+            minuteur.start(method(:avancer), IMAGE, true);
+        }
+    }
+
+    function avancer() {
+        angle = (angle + 350) % 360;
+        WatchUi.requestUpdate();
     }
 
     function terminer(ok, texte) {
+        arreter();
         etat = ok ? "ok" : "erreur";
         message = texte;
         Alertes.courte();
         WatchUi.requestUpdate();
         minuteur = new Timer.Timer();
-        minuteur.start(method(:retour), 3000, false);
+        minuteur.start(method(:retour), ok ? DUREE_OK : DUREE_ERREUR, false);
     }
 
     function retour() {
@@ -134,6 +155,10 @@ class SynchroView extends WatchUi.View {
     }
 
     function onHide() {
+        arreter();
+    }
+
+    function arreter() {
         if (minuteur != null) {
             minuteur.stop();
             minuteur = null;
@@ -141,30 +166,22 @@ class SynchroView extends WatchUi.View {
     }
 
     function onUpdate(dc) {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.clear();
-        Dessin.texte(dc, w / 2, h * 22 / 100, Graphics.FONT_XTINY, "SYNCHRONISATION", Couleurs.GRIS);
-        var couleur = Couleurs.BLEU_PAUSE;
-        if (etat.equals("ok")) {
-            couleur = Couleurs.VERT;
-        } else if (etat.equals("erreur")) {
-            couleur = Couleurs.ROUGE;
-        }
-        dc.setPenWidth(8);
-        dc.setColor(Couleurs.TRAIT, Graphics.COLOR_TRANSPARENT);
-        dc.drawCircle(w / 2, h * 45 / 100, h * 13 / 100);
-        dc.setColor(couleur, Graphics.COLOR_TRANSPARENT);
+        Dessin.fond(dc);
         if (etat.equals("encours")) {
-            dc.drawArc(w / 2, h * 45 / 100, h * 13 / 100, Graphics.ARC_CLOCKWISE, 90, 0);
-        } else {
-            dc.drawCircle(w / 2, h * 45 / 100, h * 13 / 100);
+            var c = dc.getWidth() / 2;
+            Dessin.anneau(dc, 0.0, Couleurs.PISTE, Dessin.ANNEAU);
+            dc.setPenWidth(Dessin.ANNEAU);
+            dc.setColor(Couleurs.BLEU_PAUSE, Graphics.COLOR_TRANSPARENT);
+            dc.drawArc(c, c, c - Dessin.ANNEAU / 2, Graphics.ARC_CLOCKWISE, angle, (angle + 270) % 360);
+            dc.setPenWidth(1);
+            Dessin.ligne(dc, 178, 50, "Synchronisation", Graphics.COLOR_WHITE);
+            Dessin.ligne(dc, 228, 30, message, Couleurs.GRIS);
+            return;
         }
-        dc.setPenWidth(1);
-        var texte = Graphics.fitTextToArea(message, Graphics.FONT_XTINY, w * 70 / 100, h * 20 / 100, true);
-        Dessin.texte(dc, w / 2, h * 72 / 100, Graphics.FONT_XTINY, (texte == null) ? message : texte,
-            etat.equals("erreur") ? Couleurs.ORANGE : Graphics.COLOR_WHITE);
+        var ok = etat.equals("ok");
+        Dessin.anneau(dc, 1.0, ok ? Couleurs.VERT : Couleurs.ROUGE, Dessin.ANNEAU);
+        Dessin.ligne(dc, 130, 50, ok ? "Synchronisé" : "Échec", Graphics.COLOR_WHITE);
+        Dessin.lignes(dc, 218, 34, message, ok ? Couleurs.GRIS : Couleurs.ORANGE, Dessin.A_COTE_ANNEAU);
     }
 }
 

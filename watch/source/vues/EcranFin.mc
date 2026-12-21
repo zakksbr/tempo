@@ -7,52 +7,52 @@ import Toybox.Time;
 module EcranFin {
 
     function dessiner(dc, match) {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        Dessin.texte(dc, w / 2, h * 30 / 100, Graphics.FONT_XTINY, "MATCH TERMINÉ", Couleurs.GRIS);
-        if (match.assistant()) {
-            Dessin.texte(dc, w / 2, h / 2, Graphics.FONT_SMALL,
-                match.journal.nombre("remplacement").toString() + " changements", Graphics.COLOR_WHITE);
-        } else {
-            Dessin.ligneScore(dc, match, h / 2, true);
-        }
-        Dessin.texte(dc, w / 2, h * 59 / 100, Graphics.FONT_XTINY, details(match), Couleurs.GRIS);
+        Dessin.ligneLarge(dc, 52, 36, "Terminé", Couleurs.GRIS);
         if (match.issue == null) {
-            dessinerQuestion(dc, match);
+            dessinerQuestion(dc);
         } else {
             dessinerIssue(dc, match);
         }
+        if (match.assistant()) {
+            Dessin.ligneLarge(dc, 288, 46, nombreChangements(match), Graphics.COLOR_WHITE);
+        } else {
+            Dessin.affiche(dc, match, 288, match.score(0).toString() + " - " + match.score(1).toString());
+        }
+        var message = match.messageActif(Time.now().value());
+        Dessin.ligneLarge(dc, 345, 26, (message != null) ? message : "DOWN : timeline",
+            (message != null) ? Couleurs.ORANGE : Couleurs.GRIS);
+        dessinerDetails(dc, match, (match.issue == null) ? 190 : 215);
     }
 
-    // "t.a.b. 4-3 · 12 sprints"
-    function details(match) {
+    function nombreChangements(match) {
+        var n = match.journal.nombre("remplacement");
+        return n.toString() + ((n > 1) ? " changements" : " changement");
+    }
+
+    // Tirs au but s'il y en a eu, puis sprints.
+    function dessinerDetails(dc, match, y) {
         var sprints = match.sprints.nombre().toString() + " sprints";
         if (match.assistant() || match.tab == null || match.tab.premier == null) {
-            return sprints;
+            Dessin.ligneLarge(dc, y, 32, sprints, Couleurs.GRIS);
+            return;
         }
-        return "t.a.b. " + match.tab.score(0).toString() + "-" + match.tab.score(1).toString() + " · " + sprints;
+        Dessin.ligneLarge(dc, y - 18, 36,
+            "t.a.b. " + match.tab.score(0).toString() + "-" + match.tab.score(1).toString(), Graphics.COLOR_WHITE);
+        Dessin.ligneLarge(dc, y + 20, 30, sprints, Couleurs.GRIS);
     }
 
-    function dessinerQuestion(dc, match) {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        Dessin.texte(dc, w / 2, h * 70 / 100, Graphics.FONT_SMALL, "Enregistrer ?", Graphics.COLOR_WHITE);
-        Dessin.coche(dc);
-        Dessin.croix(dc);
-        var message = match.messageActif(Time.now().value());
-        Dessin.texte(dc, w / 2, h * 81 / 100, Graphics.FONT_XTINY,
-            (message != null) ? message : "DOWN : timeline", (message != null) ? Couleurs.ORANGE : Couleurs.GRIS);
+    function dessinerQuestion(dc) {
+        Dessin.texte(dc, 172, 116, Polices.gras(44), "Enregistrer ?", Graphics.COLOR_WHITE);
+        Dessin.coche(dc, 116);
+        Dessin.croix(dc, 222);
     }
 
     // Activité enregistrée ou supprimée, puis envoi de la timeline (maquette 10.6).
     function dessinerIssue(dc, match) {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        Dessin.texte(dc, w / 2, h * 67 / 100, Graphics.FONT_SMALL,
+        Dessin.ligneLarge(dc, 105, 38,
             match.issue.equals("enregistree") ? "Activité enregistrée" : "Activité supprimée", Couleurs.VERT);
         var envoi = etatEnvoi(match);
-        Dessin.texte(dc, w / 2, h * 76 / 100, Graphics.FONT_XTINY, envoi[0], envoi[1]);
-        Dessin.texte(dc, w / 2, h * 85 / 100, Graphics.FONT_XTINY, "DOWN : timeline", Couleurs.GRIS);
+        Dessin.ligneLarge(dc, 148, 28, envoi[0], envoi[1]);
     }
 
     // [texte, couleur]

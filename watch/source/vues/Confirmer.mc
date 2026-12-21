@@ -18,16 +18,13 @@ class ConfirmerView extends WatchUi.View {
     }
 
     function onUpdate(dc) {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.clear();
-        Dessin.texte(dc, w / 2, h * 44 / 100, Graphics.FONT_SMALL, question, Graphics.COLOR_WHITE);
+        Dessin.fond(dc);
+        Dessin.lignes(dc, 190, 46, question, Graphics.COLOR_WHITE, Dessin.SANS_ANNEAU);
         if (detail != null) {
-            Dessin.texte(dc, w / 2, h * 64 / 100, Graphics.FONT_XTINY, detail, Couleurs.GRIS);
+            Dessin.lignes(dc, 314, 28, detail, Couleurs.GRIS, Dessin.SANS_ANNEAU);
         }
-        Dessin.coche(dc);
-        Dessin.croix(dc);
+        Dessin.coche(dc, 113);
+        Dessin.croix(dc, 277);
     }
 }
 
