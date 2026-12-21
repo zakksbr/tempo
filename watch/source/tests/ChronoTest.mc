@@ -81,7 +81,7 @@ function testFinDExclusion(logger) {
 function testSecondJaune(logger) {
     var m = new Match();
     m.demarrerPeriode(0);
-    m.ajouterCarton("J", 0, 7, "A2", 11 * 60);
+    m.ajouterCarton("J", 0, 7, "A2", m.minuteTexte(11 * 60), 11 * 60);
     Test.assertEqual(m.journal.minuteJaune(0, 7), "12");
     Test.assert(m.journal.minuteJaune(1, 7) == null);
     return true;
@@ -91,7 +91,7 @@ function testSecondJaune(logger) {
 function testAnnulerUnBlancSupprimeLExclusion(logger) {
     var m = new Match();
     m.demarrerPeriode(0);
-    m.ajouterCarton("B", 1, 14, "A2", 60);
+    m.ajouterCarton("B", 1, 14, "A2", m.minuteTexte(60), 60);
     Test.assertEqual(m.exclusions.liste.size(), 1);
     m.annulerDernier();
     Test.assertEqual(m.exclusions.liste.size(), 0);
@@ -102,7 +102,7 @@ function testAnnulerUnBlancSupprimeLExclusion(logger) {
 function testRemplacementSansEffetSurLeScore(logger) {
     var m = new Match();
     m.demarrerPeriode(0);
-    m.ajouterRemplacement(0, 7, 14, 10 * 60);
+    m.ajouterRemplacement(0, 7, 14, m.minuteTexte(10 * 60), 10 * 60);
     Test.assertEqual(m.score(0), 0);
     var lignes = m.journal.decrire(m.journal.dernier(), m.equipes);
     Test.assertEqual(lignes[0], "11' CHGT 7 > 14");
@@ -113,9 +113,9 @@ function testRemplacementSansEffetSurLeScore(logger) {
 function testScore(logger) {
     var m = new Match();
     m.demarrerPeriode(0);
-    m.ajouterBut(0, 9, 100);
-    m.ajouterBut(0, 9, 200);
-    m.ajouterBut(1, 11, 300);
+    m.ajouterBut(0, 9, m.minuteTexte(100), 100);
+    m.ajouterBut(0, 9, m.minuteTexte(200), 200);
+    m.ajouterBut(1, 11, m.minuteTexte(300), 300);
     Test.assertEqual(m.score(0), 2);
     Test.assertEqual(m.score(1), 1);
     return true;
@@ -126,7 +126,7 @@ function testSauvegardeAllerRetour(logger) {
     var m = new Match();
     m.demarrerPeriode(0);
     m.periode().arrets.basculer(30);
-    m.ajouterBut(1, 10, 50);
+    m.ajouterBut(1, 10, m.minuteTexte(50), 50);
     var copie = Sauvegarde.depuisDict(Sauvegarde.versDict(m));
     Test.assertEqual(copie.etat, Etat.EN_JEU);
     Test.assertEqual(copie.score(1), 1);
@@ -182,7 +182,7 @@ function testCoupeSansEgaliteFinDuMatch(logger) {
     m.demarrerPeriode(0);
     m.terminerPeriode(2700);
     m.demarrerPeriode(3600);
-    m.ajouterBut(1, 9, 4000);
+    m.ajouterBut(1, 9, m.minuteTexte(4000), 4000);
     m.terminerPeriode(6300);
     Test.assertEqual(m.etat, Etat.TERMINE);
     return true;

@@ -36,8 +36,7 @@ class SaisieRemplacement {
     function surEntrant(entrant) {
         var app = getApp();
         var match = app.match;
-        match.ajouterRemplacement(equipe, sortant, entrant, Time.now().value());
-        match.journal.dernier()["min"] = minute;
+        match.ajouterRemplacement(equipe, sortant, entrant, minute, Time.now().value());
         app.sauvegarder();
         Toast.afficher("Changement " + match.equipes[equipe],
             sortant.toString() + " > " + entrant.toString() + " · " + minute + "'", null);

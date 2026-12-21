@@ -127,7 +127,7 @@ function testCoupeTabDirectsDeBoutEnBout(logger) {
     m.duree = 40;
     m.demarrerPeriode(0);
     Test.assertEqual(m.periode().finReglementaire(), 2400);
-    m.ajouterBut(0, 9, 600);
+    m.ajouterBut(0, 9, m.minuteTexte(600), 600);
     m.terminerPeriode(2500);
     Test.assertEqual(m.etat, Etat.PAUSE);
     Test.assertEqual(m.minuteTexte(2600), "40");
@@ -136,7 +136,7 @@ function testCoupeTabDirectsDeBoutEnBout(logger) {
     m.demarrerPeriode(3600);
     Test.assertEqual(m.periode().minuteDepart, 40);
     Test.assertEqual(m.periode().finReglementaire(), 4800);
-    m.ajouterBut(1, 4, 4000);
+    m.ajouterBut(1, 4, m.minuteTexte(4000), 4000);
     Test.assertEqual(m.etatSuivant(), Etat.TAB);
     m.terminerPeriode(6100);
     Test.assertEqual(m.etat, Etat.TAB);

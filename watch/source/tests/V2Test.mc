@@ -43,7 +43,7 @@ function testCompteRenduDuMatch(logger) {
     m.demarrerPeriode(1000);
     m.periode().arrets.basculer(1100);
     m.periode().arrets.basculer(1160);
-    m.ajouterBut(0, 9, 1500);
+    m.ajouterBut(0, 9, m.minuteTexte(1500), 1500);
     m.terminerPeriode(3800);
     var r = Rapport.construire(m);
     Test.assertEqual(r["matchId"], 7);

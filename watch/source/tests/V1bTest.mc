@@ -64,7 +64,7 @@ function testMinuteTextePendantLesPauses(logger) {
 (:test)
 function testFinDuTempsReglementaireSansEgaliteEnCoupeProl(logger) {
     var m = matchJusquALaFinDuTempsReglementaire(Categories.COUPE_PROL, Categories.CENTRAL);
-    m.ajouterBut(0, 9, 4000);
+    m.ajouterBut(0, 9, m.minuteTexte(4000), 4000);
     Test.assertEqual(m.etatSuivant(), Etat.TERMINE);
     return true;
 }
@@ -74,7 +74,7 @@ function testButEnProlongationEviteLesTirsAuBut(logger) {
     var m = matchJusquALaFinDuTempsReglementaire(Categories.COUPE_PROL, Categories.CENTRAL);
     m.terminerPeriode(6300);
     m.demarrerPeriode(6600);
-    m.ajouterBut(1, 11, 6900);
+    m.ajouterBut(1, 11, m.minuteTexte(6900), 6900);
     m.terminerPeriode(7500);
     m.demarrerPeriode(7800);
     m.terminerPeriode(8700);
@@ -117,8 +117,8 @@ function testDernierRemplacement(logger) {
     m.role = Categories.ASSISTANT;
     m.demarrerPeriode(0);
     Test.assert(m.dernierRemplacement() == null);
-    m.ajouterRemplacement(0, 7, 14, 600);
-    m.ajouterRemplacement(1, 10, 17, 900);
+    m.ajouterRemplacement(0, 7, 14, m.minuteTexte(600), 600);
+    m.ajouterRemplacement(1, 10, 17, m.minuteTexte(900), 900);
     Test.assertEqual(m.dernierRemplacement()["entrant"], 17);
     Test.assertEqual(m.journal.nombre("remplacement"), 2);
     return true;

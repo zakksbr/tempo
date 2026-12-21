@@ -80,8 +80,7 @@ class SaisieCarton {
     function enregistrer(motif) {
         var app = getApp();
         var match = app.match;
-        match.ajouterCarton(couleur, equipe, numero, motif, Time.now().value());
-        match.journal.dernier()["min"] = minute;
+        match.ajouterCarton(couleur, equipe, numero, motif, minute, Time.now().value());
         app.sauvegarder();
         var carte = Couleurs.JAUNE;
         if (couleur.equals("R")) {

@@ -10,7 +10,7 @@ function testChangementALaMiTempsNoteA45(logger) {
     m.demarrerPeriode(0);
     m.terminerPeriode(2800);
     Test.assertEqual(m.etat, Etat.PAUSE);
-    m.ajouterRemplacement(0, 7, 14, 3000);
+    m.ajouterRemplacement(0, 7, 14, m.minuteTexte(3000), 3000);
     Test.assertEqual(m.journal.dernier()["min"], "45");
     var lignes = m.journal.decrire(m.journal.dernier(), m.equipes);
     Test.assertEqual(lignes[0], "45' CHGT 7 > 14");
@@ -42,8 +42,8 @@ function testArchiveGardeLaTimeline(logger) {
     var m = new Match();
     m.equipes = ["CUB", "MORON"];
     m.demarrerPeriode(0);
-    m.ajouterBut(0, 9, 600);
-    m.ajouterCarton("J", 1, 4, "A2", 900);
+    m.ajouterBut(0, 9, m.minuteTexte(600), 600);
+    m.ajouterCarton("J", 1, 4, "A2", m.minuteTexte(900), 900);
     m.terminerPeriode(2800);
     m.demarrerPeriode(3600);
     m.terminerPeriode(6400);

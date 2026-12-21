@@ -197,24 +197,25 @@ class Match {
         return journal.score(equipe);
     }
 
-    function ajouterBut(equipe, numero, maintenant) {
+    // minute : relevée à l'ouverture de la saisie (minuteTexte), pas à la validation.
+    function ajouterBut(equipe, numero, minute, maintenant) {
         journal.ajouter({"type" => "but", "eq" => equipe, "num" => numero,
-            "min" => minuteTexte(maintenant), "ts" => maintenant});
+            "min" => minute, "ts" => maintenant});
     }
 
     // couleur : "J", "R" ou "B". Un carton blanc lance une exclusion temporaire.
-    function ajouterCarton(couleur, equipe, numero, motif, maintenant) {
+    function ajouterCarton(couleur, equipe, numero, motif, minute, maintenant) {
         journal.ajouter({"type" => "carton", "eq" => equipe, "num" => numero, "c" => couleur,
-            "motif" => motif, "min" => minuteTexte(maintenant), "ts" => maintenant});
+            "motif" => motif, "min" => minute, "ts" => maintenant});
         if (couleur.equals("B")) {
             exclusions.ajouter(equipe, numero, Categories.DUREE_EXCLUSION, maintenant);
         }
     }
 
     // Remplacement (arbitre central comme assistant) : numéro sortant, numéro entrant.
-    function ajouterRemplacement(equipe, sortant, entrant, maintenant) {
+    function ajouterRemplacement(equipe, sortant, entrant, minute, maintenant) {
         journal.ajouter({"type" => "remplacement", "eq" => equipe, "num" => sortant, "entrant" => entrant,
-            "min" => minuteTexte(maintenant), "ts" => maintenant});
+            "min" => minute, "ts" => maintenant});
     }
 
     function demarrerBlessure(equipe, numero, maintenant) {

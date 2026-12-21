@@ -26,9 +26,7 @@ class SaisieBut {
     function surNumero(numero) {
         var app = getApp();
         var match = app.match;
-        match.ajouterBut(equipe, numero, Time.now().value());
-        // la minute retenue est celle de l'ouverture de la saisie
-        match.journal.dernier()["min"] = minute;
+        match.ajouterBut(equipe, numero, minute, Time.now().value());
         app.sauvegarder();
         Toast.afficher(match.equipes[0] + " " + match.score(0).toString() + "-" + match.score(1).toString() + " " + match.equipes[1],
             "BUT · " + minute + "' · buteur " + numero.toString(), null);
