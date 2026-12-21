@@ -31,38 +31,19 @@ class ConfirmerView extends WatchUi.View {
     }
 }
 
-class ConfirmerDelegate extends WatchUi.BehaviorDelegate {
+class ConfirmerDelegate extends DelegueStart {
 
     var rappel;
     var ouvertA;   // System.getTimer() à l'ouverture
 
     function initialize(methode) {
-        BehaviorDelegate.initialize();
+        DelegueStart.initialize();
         rappel = methode;
         ouvertA = System.getTimer();
     }
 
-    // Vrai bouton START uniquement : un toucher de l'écran ne valide rien (voir Boutons).
-    function onKey(evenement) {
-        if (Boutons.estStart(evenement)) {
-            oui();
-            return true;
-        }
-        return false;
-    }
-
-    function onSelect() {
-        if (!Boutons.toucherRecent()) {
-            oui();
-        }
-        return true;
-    }
-
-    // Le START qui a ouvert la confirmation ne la valide pas (voir Boutons.startAccepte).
-    function oui() {
-        if (Boutons.startAccepte(System.getTimer())) {
-            rappel.invoke(true);
-        }
+    function appuiStart() {
+        rappel.invoke(true);
     }
 
     // BACK : non. La fin de l'appui sur BACK qui a ouvert la confirmation
@@ -74,27 +55,6 @@ class ConfirmerDelegate extends WatchUi.BehaviorDelegate {
         }
         Retour.consommer(maintenant);
         rappel.invoke(false);
-        return true;
-    }
-
-    // Écran tactile ignoré (fausses saisies sous la pluie).
-    function onTap(evenement) {
-        Boutons.noterToucher();
-        return true;
-    }
-
-    function onSwipe(evenement) {
-        Boutons.noterToucher();
-        return true;
-    }
-
-    function onHold(evenement) {
-        Boutons.noterToucher();
-        return true;
-    }
-
-    function onRelease(evenement) {
-        Boutons.noterToucher();
         return true;
     }
 }

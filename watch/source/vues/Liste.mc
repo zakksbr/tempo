@@ -185,7 +185,7 @@ class ListeView extends WatchUi.View {
     }
 }
 
-class ListeDelegate extends WatchUi.BehaviorDelegate {
+class ListeDelegate extends DelegueStartBack {
 
     var vue;
     var rappel;
@@ -193,18 +193,30 @@ class ListeDelegate extends WatchUi.BehaviorDelegate {
     var racine;     // première vue de l'appli (accueil) : BACK quitte l'appli
 
     function initialize(v, methode, backMaintenu) {
-        BehaviorDelegate.initialize();
+        DelegueStartBack.initialize();
         vue = v;
         rappel = methode;
         maintien = backMaintenu;
         racine = false;
     }
 
-    function valider() {
+    function appuiStart() {
         vue.arreterDefilement();
-        if (Boutons.startAccepte(System.getTimer())) {
-            rappel.invoke(vue.options[vue.index][0]);
+        rappel.invoke(vue.options[vue.index][0]);
+    }
+
+    // Menu : retour tout de suite. Saisie : rappel au premier appui, retour au
+    // second (moins de 3 s).
+    function appuiBack() {
+        if (!maintien || Retour.secondAppui(System.getTimer())) {
+            retour();
+        } else {
+            vue.afficherRappel();
         }
+    }
+
+    function actionBackMaintenu() {
+        return maintien ? method(:retour) : null;
     }
 
     function retour() {
@@ -215,68 +227,18 @@ class ListeDelegate extends WatchUi.BehaviorDelegate {
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 
-    // Appui court sur BACK : menu, retour tout de suite ; saisie, rappel au
-    // premier appui et retour au second (moins de 3 s).
-    function appuiBack() {
-        if (!maintien) {
-            retour();
-        } else if (Retour.secondAppui(System.getTimer())) {
-            retour();
-        } else {
-            vue.afficherRappel();
-        }
-    }
-
     function onKeyPressed(evenement) {
-        var touche = evenement.getKey();
-        if (touche == WatchUi.KEY_ESC) {
-            Retour.presse(maintien ? method(:retour) : null);
-        } else if (touche == WatchUi.KEY_UP) {
+        if (evenement.getKey() == WatchUi.KEY_UP) {
             vue.demarrerDefilement(-1);
         }
-        return false;
+        return DelegueStartBack.onKeyPressed(evenement);
     }
 
     function onKeyReleased(evenement) {
-        var touche = evenement.getKey();
-        if (touche == WatchUi.KEY_ESC) {
-            if (!Retour.relache() && Retour.appuiCourt(true, System.getTimer())) {
-                appuiBack();
-            }
-            return true;
-        }
-        if (touche == WatchUi.KEY_UP) {
+        if (evenement.getKey() == WatchUi.KEY_UP) {
             vue.arreterDefilement();
         }
-        return false;
-    }
-
-    function onKey(evenement) {
-        if (Boutons.estStart(evenement)) {
-            valider();
-            return true;
-        }
-        if (Retour.estBack(evenement)) {
-            if (Retour.appuiCourt(false, System.getTimer())) {
-                appuiBack();
-            }
-            return true;
-        }
-        return false;
-    }
-
-    function onBack() {
-        if (Retour.appuiCourt(false, System.getTimer())) {
-            appuiBack();
-        }
-        return true;
-    }
-
-    function onSelect() {
-        if (!Boutons.toucherRecent()) {
-            valider();
-        }
-        return true;
+        return DelegueStartBack.onKeyReleased(evenement);
     }
 
     function onPreviousPage() {
@@ -286,26 +248,6 @@ class ListeDelegate extends WatchUi.BehaviorDelegate {
 
     function onNextPage() {
         vue.deplacer(1);
-        return true;
-    }
-
-    function onTap(evenement) {
-        Boutons.noterToucher();
-        return true;
-    }
-
-    function onSwipe(evenement) {
-        Boutons.noterToucher();
-        return true;
-    }
-
-    function onHold(evenement) {
-        Boutons.noterToucher();
-        return true;
-    }
-
-    function onRelease(evenement) {
-        Boutons.noterToucher();
         return true;
     }
 }

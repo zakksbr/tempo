@@ -19,40 +19,13 @@ import Toybox.WatchUi;
 // L'écran tactile est ignoré pour éviter les fausses saisies sous la pluie :
 // START n'est pris en compte que sur le vrai bouton, jamais sur un toucher
 // de l'écran (voir Boutons).
-class MainDelegate extends WatchUi.BehaviorDelegate {
+class MainDelegate extends DelegueStartBack {
 
     function initialize() {
-        BehaviorDelegate.initialize();
+        DelegueStartBack.initialize();
     }
 
-    // Vrai bouton START, ou BACK quand la montre l'envoie par onKey.
-    function onKey(evenement) {
-        if (Boutons.estStart(evenement)) {
-            start();
-            return true;
-        }
-        if (Retour.estBack(evenement)) {
-            if (Retour.appuiCourt(false, System.getTimer())) {
-                appuiBack();
-            }
-            return true;
-        }
-        return false;
-    }
-
-    // START arrivé sous forme de comportement : accepté sauf juste après un toucher.
-    function onSelect() {
-        if (!Boutons.toucherRecent()) {
-            start();
-        }
-        return true;
-    }
-
-    function start() {
-        // un même appui sur START ne compte qu'une fois (onKey puis onSelect)
-        if (!Boutons.startAccepte(System.getTimer())) {
-            return;
-        }
+    function appuiStart() {
         var app = getApp();
         var match = app.match;
         var maintenant = Time.now().value();
@@ -226,13 +199,6 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
     // suppression de l'activité ; dans les deux cas, BACK maintenu 1,5 s ou deux
     // appuis (un seul appui affiche un rappel). Activité enregistrée ou
     // supprimée : BACK quitte l'appli.
-    function onBack() {
-        if (Retour.appuiCourt(false, System.getTimer())) {
-            appuiBack();
-        }
-        return true;
-    }
-
     function appuiBack() {
         var match = getApp().match;
         if (match.etat == Etat.AVANT) {
@@ -267,28 +233,15 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
         Accueil.afficher();
     }
 
-    function onKeyPressed(evenement) {
-        if (Retour.estBack(evenement)) {
-            var match = getApp().match;
-            if (match.etat == Etat.AVANT) {
-                Retour.presse(method(:versAccueil));
-            } else if (match.etat == Etat.TERMINE && match.issue == null) {
-                Retour.presse(method(:demanderSuppression));
-            } else {
-                Retour.presse(null);
-            }
+    function actionBackMaintenu() {
+        var match = getApp().match;
+        if (match.etat == Etat.AVANT) {
+            return method(:versAccueil);
         }
-        return false;
-    }
-
-    function onKeyReleased(evenement) {
-        if (Retour.estBack(evenement)) {
-            if (!Retour.relache() && Retour.appuiCourt(true, System.getTimer())) {
-                appuiBack();
-            }
-            return true;
+        if (match.etat == Etat.TERMINE && match.issue == null) {
+            return method(:demanderSuppression);
         }
-        return false;
+        return null;
     }
 
     function surSuppression(oui) {
@@ -296,25 +249,5 @@ class MainDelegate extends WatchUi.BehaviorDelegate {
         if (oui) {
             getApp().supprimerActivite();
         }
-    }
-
-    function onTap(evenement) {
-        Boutons.noterToucher();
-        return true;
-    }
-
-    function onSwipe(evenement) {
-        Boutons.noterToucher();
-        return true;
-    }
-
-    function onHold(evenement) {
-        Boutons.noterToucher();
-        return true;
-    }
-
-    function onRelease(evenement) {
-        Boutons.noterToucher();
-        return true;
     }
 }
