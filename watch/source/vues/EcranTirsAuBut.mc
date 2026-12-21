@@ -2,31 +2,20 @@ import Toybox.Graphics;
 import Toybox.Lang;
 
 // Séance de tirs au but (maquette 08.2) : score, une ligne de 5 ronds par
-// équipe (plein vert marqué, cercle rouge raté, cercle blanc tir en cours),
+// équipe (plein vert marqué, croix rouge raté, cercle blanc tir en cours),
 // équipe au tir. En mort subite, la fenêtre de 5 tirs avance avec la séance.
 module EcranTirsAuBut {
 
-    const RAYON = 10;
-    const PAS = 26;      // d'un rond au suivant
-    const CARRE = 12;    // carré de couleur de l'équipe
+    const RAYON = 13;
+    const PAS = 34;      // d'un rond au suivant
 
     function dessiner(dc, match) {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
         var tab = match.tab;
-        Dessin.texte(dc, w / 2, h * 20 / 100, Graphics.FONT_XTINY, "TIRS AU BUT", Couleurs.GRIS);
-        Dessin.texte(dc, w / 2, h * 35 / 100, Graphics.FONT_NUMBER_MEDIUM,
-            tab.score(0).toString() + " - " + tab.score(1).toString(), Graphics.COLOR_WHITE);
-        var largeurNom = largeurDesNoms(dc, match.equipes);
-        dessinerEquipe(dc, match, 0, h * 53 / 100, largeurNom);
-        dessinerEquipe(dc, match, 1, h * 64 / 100, largeurNom);
+        Dessin.ligneLarge(dc, 48, 32, "Tirs au but", Couleurs.GRIS);
+        Dessin.ligneLarge(dc, 120, 110, tab.score(0).toString() + " - " + tab.score(1).toString(), Graphics.COLOR_WHITE);
+        dessinerEquipe(dc, match, 0, 210);
+        dessinerEquipe(dc, match, 1, 262);
         dessinerConsigne(dc, match);
-    }
-
-    function largeurDesNoms(dc, equipes) {
-        var l0 = dc.getTextWidthInPixels(equipes[0], Graphics.FONT_TINY);
-        var l1 = dc.getTextWidthInPixels(equipes[1], Graphics.FONT_TINY);
-        return (l1 > l0) ? l1 : l0;
     }
 
     // Premier des 5 tirs affichés : 0, puis la fenêtre avance en mort subite.
@@ -37,14 +26,12 @@ module EcranTirsAuBut {
         return (fin < Categories.TAB_SERIE) ? 0 : fin - Categories.TAB_SERIE;
     }
 
-    function dessinerEquipe(dc, match, equipe, y, largeurNom) {
+    // Nom dans la couleur de l'équipe, aligné à gauche des 5 ronds.
+    function dessinerEquipe(dc, match, equipe, y) {
         var tab = match.tab;
-        var total = CARRE + 6 + largeurNom + 10 + Categories.TAB_SERIE * PAS;
-        var x = (dc.getWidth() - total) / 2;
-        Dessin.carre(dc, x, y - CARRE / 2, CARRE, match.couleurs[equipe]);
-        x += CARRE + 6;
-        Dessin.texteGauche(dc, x, y, Graphics.FONT_TINY, match.equipes[equipe], Graphics.COLOR_WHITE);
-        x += largeurNom + 10 + RAYON;
+        var nom = match.equipes[equipe];
+        Dessin.texteGauche(dc, 48, y, Polices.ajustee(dc, nom, 36, 100), nom, match.couleurs[equipe]);
+        var x = 184;
         var resultats = tab.resultats(equipe);
         var auTir = tab.vainqueur() == null && tab.equipeAuTir() == equipe;
         var debut = premierTirAffiche(tab);
@@ -52,21 +39,26 @@ module EcranTirsAuBut {
             if (i < resultats.size()) {
                 dessinerTir(dc, x, y, resultats[i]);
             } else if (i == resultats.size() && auTir) {
-                dessinerCercle(dc, x, y, Graphics.COLOR_WHITE, 3);
+                dessinerCercle(dc, x, y, Graphics.COLOR_WHITE, 5);
             } else {
-                dessinerCercle(dc, x, y, Couleurs.TRAIT_CLAIR, 2);
+                dessinerCercle(dc, x, y, Couleurs.VIDE, 2);
             }
             x += PAS;
         }
     }
 
+    // Marqué : rond vert plein. Raté : croix rouge.
     function dessinerTir(dc, x, y, marque) {
         if (marque) {
             dc.setColor(Couleurs.VERT, Couleurs.VERT);
             dc.fillCircle(x, y, RAYON);
-        } else {
-            dessinerCercle(dc, x, y, Couleurs.ROUGE, 3);
+            return;
         }
+        dc.setColor(Couleurs.ROUGE, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(6);
+        dc.drawLine(x - 9, y - 9, x + 9, y + 9);
+        dc.drawLine(x + 9, y - 9, x - 9, y + 9);
+        dc.setPenWidth(1);
     }
 
     function dessinerCercle(dc, x, y, couleur, epaisseur) {
@@ -76,20 +68,19 @@ module EcranTirsAuBut {
         dc.setPenWidth(1);
     }
 
+    // Boutons rappelés jusqu'au premier tir, puis équipe au tir ou gagnante.
     function dessinerConsigne(dc, match) {
         var tab = match.tab;
-        var texte;
-        var couleur;
         if (tab.premier == null) {
-            texte = "START : 1er tireur";
-            couleur = Couleurs.GRIS;
+            Dessin.ligneLarge(dc, 322, 32, "START : 1er tireur", Graphics.COLOR_WHITE);
         } else if (tab.vainqueur() != null) {
-            texte = match.equipes[tab.vainqueur()] + " gagne";
-            couleur = Couleurs.VERT;
+            Dessin.ligneLarge(dc, 322, 36, match.equipes[tab.vainqueur()] + " gagne", Couleurs.VERT);
         } else {
-            texte = "au tir : " + match.equipes[tab.equipeAuTir()];
-            couleur = Graphics.COLOR_WHITE;
+            var equipe = tab.equipeAuTir();
+            Dessin.ligneLarge(dc, 312, 34, "au tir : " + match.equipes[equipe], match.couleurs[equipe]);
+            if (tab.tirs.size() == 0) {
+                Dessin.ligneLarge(dc, 345, 26, "UP but, DOWN raté", Couleurs.GRIS);
+            }
         }
-        Dessin.texte(dc, dc.getWidth() / 2, dc.getHeight() * 78 / 100, Graphics.FONT_XTINY, texte, couleur);
     }
 }

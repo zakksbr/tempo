@@ -133,7 +133,7 @@ class MainDelegate extends DelegueStartBack {
     }
 
     function choisirPremier() {
-        Choix.equipes("1er TIREUR", getApp().match, method(:surPremier), false);
+        Choix.equipes("Qui tire en premier ?", getApp().match, method(:surPremier), false);
     }
 
     function surPremier(equipe) {
