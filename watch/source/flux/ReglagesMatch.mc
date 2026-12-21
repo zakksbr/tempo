@@ -65,64 +65,81 @@ class ReglagesMatch {
 
     function surReglage(id) {
         cible = id;
-        var match = getApp().match;
-        if (id.equals("nomDomicile") || id.equals("nomExterieur")) {
-            var domicile = id.equals("nomDomicile");
-            WatchUi.switchToView(new WatchUi.TextPicker(match.equipes[domicile ? 0 : 1]),
-                new NomEquipeDelegate(domicile ? "equipeDomicile" : "equipeExterieur"), WatchUi.SLIDE_IMMEDIATE);
-            return;
-        }
-        if (id.equals("historique")) {
+        if (id.equals("nomDomicile")) {
+            saisirNom(0, "equipeDomicile");
+        } else if (id.equals("nomExterieur")) {
+            saisirNom(1, "equipeExterieur");
+        } else if (id.equals("historique")) {
             afficherHistorique();
-            return;
-        }
-        if (id.equals("accueil")) {
+        } else if (id.equals("accueil")) {
             // retire la liste des réglages, puis remplace l'écran principal par l'accueil
             WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
             Accueil.afficher();
-            return;
+        } else {
+            var liste = valeursPossibles(id);
+            Choix.menu(liste[0], liste[1], method(:surValeur), true);
         }
+    }
+
+    function saisirNom(equipe, propriete) {
+        WatchUi.switchToView(new WatchUi.TextPicker(getApp().match.equipes[equipe]),
+            new NomEquipeDelegate(propriete), WatchUi.SLIDE_IMMEDIATE);
+    }
+
+    // [titre, options] de la liste ouverte pour un réglage.
+    function valeursPossibles(id) {
         if (id.equals("duree")) {
-            Choix.menu("DURÉE", [
-                [0, "Selon catégorie", "2 × " + Categories.dureePeriode(match.categorie).toString() + " min", null],
-                [30, "2 × 30 min", null, null],
-                [35, "2 × 35 min", null, null],
-                [40, "2 × 40 min", null, null],
-                [45, "2 × 45 min", null, null]
-            ], method(:surValeur), true);
-            return;
+            return ["DURÉE", durees()];
         }
         if (id.equals("categorie")) {
-            Choix.menu("CATÉGORIE", [
-                [0, Categories.libelle(0), "2 × 40", null],
-                [1, Categories.libelle(1), "2 × 45", null],
-                [2, Categories.libelle(2), "2 × 45", null],
-                [3, Categories.libelle(3), "2 × 45", null]
-            ], method(:surValeur), true);
-        } else if (id.equals("role")) {
-            Choix.menu("RÔLE", [
+            return ["CATÉGORIE", categories()];
+        }
+        if (id.equals("role")) {
+            return ["RÔLE", [
                 [Categories.CENTRAL, "Central", null, null],
                 [Categories.ASSISTANT, "Assistant", "chrono et remplacements", null]
-            ], method(:surValeur), true);
-        } else if (id.equals("competition")) {
-            Choix.menu("COMPÉTITION", [
+            ]];
+        }
+        if (id.equals("competition")) {
+            return ["COMPÉTITION", [
                 [Categories.CHAMPIONNAT, "Championnat", null, null],
                 [Categories.COUPE_PROL, "Coupe · prol.", "prolongations puis t.a.b.", null],
                 [Categories.COUPE_TAB, "Coupe · t.a.b.", "tirs au but directement", null]
-            ], method(:surValeur), true);
-        } else if (id.equals("blanc")) {
-            Choix.menu("CARTON BLANC", [
+            ]];
+        }
+        if (id.equals("blanc")) {
+            return ["CARTON BLANC", [
                 [true, "Autorisé", null, null],
                 [false, "Non autorisé", null, null]
-            ], method(:surValeur), true);
-        } else {
-            var noms = ["Bleu", "Rouge", "Vert", "Jaune", "Orange", "Blanc", "Violet", "Gris"];
-            var options = [];
-            for (var i = 0; i < noms.size(); i += 1) {
-                options.add([i, noms[i], null, Couleurs.equipe(i)]);
-            }
-            Choix.menu("COULEUR", options, method(:surValeur), true);
+            ]];
         }
+        return ["COULEUR", couleurs()];
+    }
+
+    function durees() {
+        var options = [[0, "Selon catégorie",
+            "2 × " + Categories.dureePeriode(getApp().match.categorie).toString() + " min", null]];
+        for (var minutes = 30; minutes <= 45; minutes += 5) {
+            options.add([minutes, "2 × " + minutes.toString() + " min", null, null]);
+        }
+        return options;
+    }
+
+    function categories() {
+        var options = [];
+        for (var i = 0; i < 4; i += 1) {
+            options.add([i, Categories.libelle(i), "2 × " + Categories.dureePeriode(i).toString(), null]);
+        }
+        return options;
+    }
+
+    function couleurs() {
+        var noms = ["Bleu", "Rouge", "Vert", "Jaune", "Orange", "Blanc", "Violet", "Gris"];
+        var options = [];
+        for (var i = 0; i < noms.size(); i += 1) {
+            options.add([i, noms[i], null, Couleurs.equipe(i)]);
+        }
+        return options;
     }
 
     // Le réglage s'applique au match en cours (y compris un match chargé depuis
