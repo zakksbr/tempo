@@ -7,7 +7,7 @@ function vide() {
   const p = (n) => String(n).padStart(2, '0');
   return {
     date: `${demain.getFullYear()}-${p(demain.getMonth() + 1)}-${p(demain.getDate())}T15:00`,
-    stade: '', equipe_dom: '', equipe_ext: '', couleur_dom: 0, couleur_ext: 4,
+    stade: '', equipe_dom: '', equipe_ext: '', nom_dom: '', nom_ext: '', couleur_dom: 0, couleur_ext: 4,
     competition: 0, categorie: 1, duree: 45, carton_blanc: true, role: 0, notes: '',
   };
 }
@@ -31,6 +31,23 @@ function Segments({ options, valeur, onChoisir, nom }) {
           className={valeur === i ? 'actif' : ''} onClick={() => onChoisir(i)}>{o}</button>
       ))}
     </div>
+  );
+}
+
+// Nom complet pour le dashboard, abréviation choisie pour la montre, couleur.
+function SaisieEquipe({ titre, cle, f, maj }) {
+  const nom = `nom_${cle}`;
+  const abreviation = `equipe_${cle}`;
+  return (
+    <fieldset className="saisie-equipe">
+      <legend>{titre}</legend>
+      <div className="champ"><label htmlFor={nom}>Nom complet</label>
+        <input id={nom} value={f[nom] ?? ''} onChange={(e) => maj(nom)(e.target.value)} maxLength={60} placeholder="Facultatif" /></div>
+      <div className="champ"><label htmlFor={abreviation}>Abréviation</label>
+        <input id={abreviation} value={f[abreviation]} onChange={(e) => maj(abreviation)(e.target.value.toUpperCase())}
+          maxLength={6} placeholder="Sur la montre" required /></div>
+      <Couleurs nom={titre.toLowerCase()} valeur={f[`couleur_${cle}`]} onChoisir={maj(`couleur_${cle}`)} />
+    </fieldset>
   );
 }
 
@@ -61,12 +78,8 @@ export default function Formulaire({ initial, attente, grand, onEnregistrer, onA
         <input id="date" type="datetime-local" value={f.date} onChange={champ('date')} required /></div>
       <div className="champ"><label htmlFor="stade">Stade</label>
         <input id="stade" value={f.stade} onChange={champ('stade')} maxLength={80} placeholder="Facultatif" /></div>
-      <div className="champ"><label htmlFor="dom">Domicile</label>
-        <input id="dom" value={f.equipe_dom} onChange={(e) => maj('equipe_dom')(e.target.value.toUpperCase())} maxLength={6} placeholder="Abréviation" required /></div>
-      <Couleurs nom="domicile" valeur={f.couleur_dom} onChoisir={maj('couleur_dom')} />
-      <div className="champ"><label htmlFor="ext">Extérieur</label>
-        <input id="ext" value={f.equipe_ext} onChange={(e) => maj('equipe_ext')(e.target.value.toUpperCase())} maxLength={6} placeholder="Abréviation" required /></div>
-      <Couleurs nom="extérieur" valeur={f.couleur_ext} onChoisir={maj('couleur_ext')} />
+      <SaisieEquipe titre="Domicile" cle="dom" f={f} maj={maj} />
+      <SaisieEquipe titre="Extérieur" cle="ext" f={f} maj={maj} />
     </div>
   );
 

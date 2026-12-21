@@ -1,6 +1,7 @@
 // Liste des matchs (maquettes 11.1 et 12) : à venir, terminés, passés sans compte rendu.
-import { CATEGORIES, COMPETITIONS, PALETTE, heure, jourCourt } from '../regles.js';
+import { CATEGORIES, COMPETITIONS, heure, jourCourt } from '../regles.js';
 import logoIcone from '../logo-icone.svg';
+import Equipe from './Equipe.jsx';
 
 function Ligne({ m, choisi }) {
   let detail = `${CATEGORIES[m.categorie]} · ${COMPETITIONS[m.competition]}`;
@@ -10,8 +11,8 @@ function Ligne({ m, choisi }) {
     <a className={`ligne${choisi ? ' choisie' : ''}`} href={`#/match/${m.id}`}>
       <span className="date">{jourCourt(m.date)}<br />{heure(m.date)}</span>
       <span className="equipes">
-        <span className="equipe"><span className="carre" style={{ background: PALETTE[m.couleur_dom] }} />{m.equipe_dom}</span>
-        <span className="equipe"><span className="carre" style={{ background: PALETTE[m.couleur_ext] }} />{m.equipe_ext}</span>
+        <Equipe nom={m.nom_dom} abreviation={m.equipe_dom} couleur={m.couleur_dom} />
+        <Equipe nom={m.nom_ext} abreviation={m.equipe_ext} couleur={m.couleur_ext} />
         <span className="detail">{detail}</span>
       </span>
       {m.score && <span className="score">{m.score[0]}-{m.score[1]}</span>}

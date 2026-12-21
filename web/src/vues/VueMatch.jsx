@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { CATEGORIES, COMPETITIONS, PALETTE, ROLES, dateLongue } from '../regles.js';
+import Equipe from './Equipe.jsx';
 
 function Icone({ ligne }) {
   if (ligne.type === 'carton') {
@@ -103,7 +104,7 @@ function Fiche({ m, onSupprimer }) {
       ))}
       {m.notes && <div className="notes"><span className="cle">Notes</span><p>{m.notes}</p></div>}
       <button type="button" className="danger" onClick={() => {
-        if (window.confirm(`Supprimer ${m.equipe_dom} - ${m.equipe_ext} ?`)) onSupprimer(m.id);
+        if (window.confirm(`Supprimer ${m.nom_dom || m.equipe_dom} - ${m.nom_ext || m.equipe_ext} ?`)) onSupprimer(m.id);
       }}>Supprimer le match</button>
     </div>
   );
@@ -127,17 +128,20 @@ export default function VueMatch({ id, grand, onSupprimer }) {
       <span className="detail">{dateLongue(m.date)} · {CATEGORIES[m.categorie]}</span>
       <div className="affiche">
         <span className="equipes grandes">
-          <span className="equipe"><span className="carre" style={{ background: PALETTE[m.couleur_dom] }} />{m.equipe_dom}</span>
-          <span className="equipe"><span className="carre" style={{ background: PALETTE[m.couleur_ext] }} />{m.equipe_ext}</span>
+          <Equipe nom={m.nom_dom} abreviation={m.equipe_dom} couleur={m.couleur_dom} />
+          <Equipe nom={m.nom_ext} abreviation={m.equipe_ext} couleur={m.couleur_ext} />
         </span>
         {cr && <span className="score-grand">{cr.score[0]}-{cr.score[1]}</span>}
       </div>
     </div>
   );
 
-  const actions = cr
-    ? <a className="action" href={api.lienExport(m.id)}>Exporter</a>
-    : <a className="action" href={`#/match/${m.id}/modifier`}>Modifier</a>;
+  const actions = (
+    <span className="actions">
+      {cr && <a className="action" href={api.lienExport(m.id)}>Exporter</a>}
+      <a className="action" href={`#/match/${m.id}/modifier`}>Modifier</a>
+    </span>
+  );
 
   return (
     <div className="vue-match">
