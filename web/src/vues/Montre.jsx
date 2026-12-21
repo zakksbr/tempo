@@ -1,7 +1,10 @@
-// État de la montre (maquette 11.4) : derniers échanges avec le serveur.
+// État de la montre : derniers échanges avec le serveur.
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { horodatageCourt } from '../regles.js';
+import Entete from './Entete.jsx';
+import Lignes from './Lignes.jsx';
+import { Chargement } from './Logo.jsx';
 
 export default function Montre({ grand }) {
   const [etat, setEtat] = useState(null);
@@ -13,23 +16,20 @@ export default function Montre({ grand }) {
 
   return (
     <div className="montre">
-      {!grand && <div className="nav"><span /><span /></div>}
-      <h1 className="titre">Montre</h1>
+      {grand ? <h1>Montre</h1> : <Entete titre="Montre" />}
       {erreur && <p className="erreur">Serveur injoignable : {erreur}</p>}
+      {!etat && !erreur && <Chargement />}
       {etat && (
-        <>
-          <div className="champ"><span>Dernière synchronisation</span><span className="valeur">{horodatageCourt(etat.derniereSynchro)}</span></div>
-          <div className="champ"><span>Matchs chargés</span><span className="valeur">{etat.matchsCharges.length}</span></div>
-          <div className="champ"><span>Dernière timeline reçue</span><span className="valeur">{horodatageCourt(etat.dernierCompteRendu)}</span></div>
-          <div className="champ"><span>Timelines reçues</span><span className="valeur">{etat.comptesRendus}</span></div>
-        </>
+        <Lignes lignes={[
+          ['Dernière synchronisation', horodatageCourt(etat.derniereSynchro)],
+          ['Matchs chargés', etat.matchsCharges.length],
+          ['Dernière timeline reçue', horodatageCourt(etat.dernierCompteRendu)],
+          ['Timelines reçues', etat.comptesRendus],
+        ]} />
       )}
-      <h2 className="section">Pour synchroniser</h2>
-      <p className="texte">
-        Tailscale actif sur l'iPhone, appli Garmin Connect ouverte, puis sur la montre : Tempo, Synchroniser.
-        La montre envoie d'abord ses timelines, puis reçoit les matchs à venir. Après un match, la timeline part
-        seule dès l'enregistrement si le téléphone est joignable.
-      </p>
+      <h2>Pour synchroniser</h2>
+      <p className="prose">Sur l'iPhone, Tailscale actif et Garmin Connect ouvert. Sur la montre, Tempo puis Synchroniser.</p>
+      <p className="prose">Après un match, la timeline part seule dès l'enregistrement si le téléphone est joignable.</p>
     </div>
   );
 }

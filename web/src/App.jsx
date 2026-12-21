@@ -1,14 +1,17 @@
-// Dashboard Tempo (maquettes 11 et 12).
+// Dashboard Tempo.
 // Téléphone : un écran à la fois, onglets Matchs / Montre en bas.
 // Ordinateur (900 px et plus) : barre en haut, liste des matchs à gauche, match choisi à droite.
 // Adresses : #/  #/match/12  #/match/12/modifier  #/nouveau  #/montre
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import ListeMatchs from './vues/ListeMatchs.jsx';
-import VueMatch from './vues/VueMatch.jsx';
+import VueMatch from './vues/match/VueMatch.jsx';
 import Formulaire from './vues/Formulaire.jsx';
 import Montre from './vues/Montre.jsx';
-import logoIcone from './logo-icone.svg';
+import { Chargement, Logo } from './vues/Logo.jsx';
+
+// À l'ouverture, le logo reste affiché le temps d'un tour d'aiguille.
+const OUVERTURE_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900;
 
 function lireAdresse() {
   const morceaux = window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -22,6 +25,11 @@ function lireAdresse() {
 
 function aller(chemin) {
   window.location.hash = chemin;
+}
+
+// Match ouvert d'office sur ordinateur : le prochain, sinon le dernier.
+function matchParDefaut(matchs) {
+  return matchs?.find((m) => m.aVenir) ?? matchs?.at(-1);
 }
 
 function useGrandEcran() {
@@ -40,6 +48,7 @@ export default function App() {
   const [adresse, setAdresse] = useState(lireAdresse);
   const [matchs, setMatchs] = useState(null);
   const [erreur, setErreur] = useState(null);
+  const [ouvert, setOuvert] = useState(OUVERTURE_MS === 0);
   const grand = useGrandEcran();
 
   useEffect(() => {
@@ -48,12 +57,20 @@ export default function App() {
     return () => window.removeEventListener('hashchange', changer);
   }, []);
 
+  useEffect(() => {
+    const minuterie = setTimeout(() => setOuvert(true), OUVERTURE_MS);
+    return () => clearTimeout(minuterie);
+  }, []);
+
   const recharger = useCallback(() => {
     api.matchs().then((l) => { setMatchs(l); setErreur(null); }).catch((e) => setErreur(e.message));
   }, []);
   useEffect(recharger, [recharger]);
 
-  const { page, id } = adresse;
+  if (!ouvert || (!matchs && !erreur)) return <Chargement pleinePage />;
+
+  const parDefaut = grand && adresse.page === 'liste' ? matchParDefaut(matchs) : null;
+  const { page, id } = parDefaut ? { page: 'match', id: parDefaut.id } : adresse;
   const matchFiche = matchs?.find((m) => m.id === id);
 
   async function enregistrer(fiche) {
@@ -95,19 +112,19 @@ export default function App() {
     return (
       <div className="ordi">
         <header className="barre">
-          <img className="icone-app" src={logoIcone} alt="" />
+          <Logo taille={32} />
           <span className="marque">Tempo</span>
           <a className={`onglet${ongletMontre ? '' : ' actif'}`} href="#/">Matchs</a>
           <a className={`onglet${ongletMontre ? ' actif' : ''}`} href="#/montre">Montre</a>
           <span className="espace" />
-          <a className="action" href="#/nouveau">Ajouter un match</a>
+          <a className="bouton" href="#/nouveau">Ajouter un match</a>
         </header>
         {ongletMontre ? (
           <main className="panneau seul">{contenu}</main>
         ) : (
           <div className="corps">
             <aside className="cote">{liste}</aside>
-            <main className="panneau">{contenu ?? <p className="vide">Choisissez un match dans la liste.</p>}</main>
+            <main className="panneau">{contenu ?? <p className="vide">Ajoutez votre premier match.</p>}</main>
           </div>
         )}
       </div>
@@ -118,7 +135,7 @@ export default function App() {
     <div className="tel">
       <div className="defile">{page === 'liste' ? liste : contenu}</div>
       {(page === 'liste' || page === 'montre') && (
-        <nav className="onglets">
+        <nav className="menu">
           <a className={ongletMontre ? '' : 'actif'} href="#/">Matchs</a>
           <a className={ongletMontre ? 'actif' : ''} href="#/montre">Montre</a>
         </nav>

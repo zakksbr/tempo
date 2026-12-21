@@ -1,6 +1,9 @@
-// Nouveau match ou modification (maquettes 11.3 et 12.2).
+// Nouveau match ou modification.
 import { useState } from 'react';
-import { CATEGORIES, COMPETITIONS, NOMS_COULEURS, PALETTE, ROLES, dureeParDefaut } from '../regles.js';
+import { CATEGORIES, COMPETITIONS_COURTES, NOMS_COULEURS, PALETTE, ROLES, dureeParDefaut } from '../regles.js';
+import Entete from './Entete.jsx';
+import { Chargement } from './Logo.jsx';
+import Segments from './Segments.jsx';
 
 function vide() {
   const demain = new Date(Date.now() + 24 * 3600 * 1000);
@@ -18,17 +21,6 @@ function Couleurs({ valeur, onChoisir, nom }) {
       {PALETTE.map((c, i) => (
         <button key={c} type="button" role="radio" aria-checked={valeur === i} aria-label={NOMS_COULEURS[i]}
           className={valeur === i ? 'choisie' : ''} style={{ background: c }} onClick={() => onChoisir(i)} />
-      ))}
-    </div>
-  );
-}
-
-function Segments({ options, valeur, onChoisir, nom }) {
-  return (
-    <div className="segments" role="radiogroup" aria-label={nom}>
-      {options.map((o, i) => (
-        <button key={o} type="button" role="radio" aria-checked={valeur === i}
-          className={valeur === i ? 'actif' : ''} onClick={() => onChoisir(i)}>{o}</button>
       ))}
     </div>
   );
@@ -55,7 +47,7 @@ export default function Formulaire({ initial, attente, grand, onEnregistrer, onA
   const [f, setF] = useState(() => (initial ? { ...initial } : vide()));
   const [erreur, setErreur] = useState(null);
   const [envoi, setEnvoi] = useState(false);
-  if (attente) return <p className="vide">Chargement…</p>;
+  if (attente) return <Chargement />;
 
   const maj = (cle) => (valeur) => setF((x) => ({ ...x, [cle]: valeur }));
   const champ = (cle) => (e) => maj(cle)(e.target.value);
@@ -85,7 +77,8 @@ export default function Formulaire({ initial, attente, grand, onEnregistrer, onA
 
   const droite = (
     <div>
-      <Segments nom="Compétition" options={COMPETITIONS} valeur={f.competition} onChoisir={maj('competition')} />
+      <span className="libelle">Compétition</span>
+      <Segments nom="Compétition" options={COMPETITIONS_COURTES} valeur={f.competition} onChoisir={maj('competition')} />
       <div className="champ"><label htmlFor="cat">Catégorie</label>
         <select id="cat" value={f.categorie} onChange={(e) => {
           const categorie = Number(e.target.value);
@@ -93,26 +86,26 @@ export default function Formulaire({ initial, attente, grand, onEnregistrer, onA
         }}>
           {CATEGORIES.map((c, i) => <option key={c} value={i}>{c}</option>)}
         </select></div>
-      <div className="champ"><label htmlFor="duree">Durée d'une période (min)</label>
+      <div className="champ"><label htmlFor="duree">Minutes par période</label>
         <input id="duree" type="number" min={20} max={60} value={f.duree} onChange={champ('duree')} /></div>
       <div className="champ"><label htmlFor="blanc">Carton blanc</label>
         <input id="blanc" type="checkbox" checked={f.carton_blanc} onChange={(e) => maj('carton_blanc')(e.target.checked)} /></div>
+      <span className="libelle">Rôle</span>
       <Segments nom="Rôle" options={ROLES} valeur={f.role} onChoisir={maj('role')} />
-      <div className="champ colonne"><label htmlFor="notes">Notes</label>
+      <div className="champ colonne"><label htmlFor="notes">Notes d'avant-match</label>
         <textarea id="notes" rows={3} value={f.notes} onChange={champ('notes')} maxLength={500}
           placeholder="Numéro de match, consignes… (aucun nom de joueur)" /></div>
     </div>
   );
 
+  const titre = initial ? 'Modifier le match' : 'Nouveau match';
+  const annuler = <button type="button" className="action" onClick={onAnnuler}>Annuler</button>;
+  const enregistrer = <button type="submit" className="action fort" disabled={envoi}>Enregistrer</button>;
   return (
     <form className="formulaire" onSubmit={valider}>
-      <div className="nav">
-        <button type="button" className="action" onClick={onAnnuler}>Annuler</button>
-        <button type="submit" className="action fort" disabled={envoi}>Enregistrer</button>
-      </div>
-      <h1 className="titre petit">{initial ? 'Modifier le match' : 'Nouveau match'}</h1>
+      <Entete gauche={annuler} titre={titre} droite={enregistrer} />
       {erreur && <p className="erreur">{erreur}</p>}
-      {grand ? <div className="colonnes">{gauche}{droite}</div> : <>{gauche}{droite}</>}
+      <div className={grand ? 'colonnes' : undefined}>{gauche}{droite}</div>
     </form>
   );
 }

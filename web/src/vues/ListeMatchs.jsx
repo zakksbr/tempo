@@ -1,45 +1,53 @@
-// Liste des matchs (maquettes 11.1 et 12) : à venir, terminés, passés sans compte rendu.
-import { CATEGORIES, COMPETITIONS, heure, jourCourt } from '../regles.js';
-import logoIcone from '../logo-icone.svg';
-import Equipe from './Equipe.jsx';
+// Liste des matchs : à venir, terminés, passés sans compte rendu.
+import { useState } from 'react';
+import { CATEGORIES, PALETTE, heure, jourCourt, nomDom, nomExt } from '../regles.js';
+import Entete from './Entete.jsx';
+import { Logo } from './Logo.jsx';
+import Segments from './Segments.jsx';
 
-function Ligne({ m, choisi }) {
-  let detail = `${CATEGORIES[m.categorie]} · ${COMPETITIONS[m.competition]}`;
-  if (m.role === 1) detail += ' · Assistant';
-  if (m.termine) detail = 'Timeline reçue';
+const FILTRES = ['Tous', 'À venir', 'Terminés'];
+
+function Equipe({ nom, couleur, buts }) {
   return (
-    <a className={`ligne${choisi ? ' choisie' : ''}`} href={`#/match/${m.id}`}>
-      <span className="date">{jourCourt(m.date)}<br />{heure(m.date)}</span>
-      <span className="equipes">
-        <Equipe nom={m.nom_dom} abreviation={m.equipe_dom} couleur={m.couleur_dom} />
-        <Equipe nom={m.nom_ext} abreviation={m.equipe_ext} couleur={m.couleur_ext} />
-        <span className="detail">{detail}</span>
+    <span className="equipe">
+      <span className="carre" style={{ background: PALETTE[couleur] }} />
+      <span className="nom">{nom}</span>
+      {buts != null && <span className="buts">{buts}</span>}
+    </span>
+  );
+}
+
+function Match({ m, choisi }) {
+  return (
+    <a className={`match${choisi ? ' choisi' : ''}`} href={`#/match/${m.id}`} aria-current={choisi ? 'page' : undefined}>
+      <Equipe nom={nomDom(m)} couleur={m.couleur_dom} buts={m.score?.[0]} />
+      <Equipe nom={nomExt(m)} couleur={m.couleur_ext} buts={m.score?.[1]} />
+      <span className="quand">
+        {jourCourt(m.date)} à {heure(m.date)}, {CATEGORIES[m.categorie]}{m.role === 1 ? ', assistant' : ''}
       </span>
-      {m.score && <span className="score">{m.score[0]}-{m.score[1]}</span>}
     </a>
   );
 }
 
 export default function ListeMatchs({ matchs, erreur, selection, grand }) {
+  const [filtre, setFiltre] = useState(0);
+  const tous = matchs ?? [];
   const sections = [
-    ['À venir', (matchs ?? []).filter((m) => m.aVenir)],
-    ['Terminés', (matchs ?? []).filter((m) => m.termine).reverse()],
-    ['Passés sans compte rendu', (matchs ?? []).filter((m) => !m.aVenir && !m.termine).reverse()],
-  ];
+    ['À venir', 1, tous.filter((m) => m.aVenir)],
+    ['Terminés', 2, tous.filter((m) => m.termine).reverse()],
+    ['Passés sans compte rendu', 2, tous.filter((m) => !m.aVenir && !m.termine).reverse()],
+  ].filter(([, groupe, liste]) => liste.length > 0 && (filtre === 0 || filtre === groupe));
+
   return (
     <div className="liste">
-      {!grand && (
-        <>
-          <div className="nav"><img className="icone-app" src={logoIcone} alt="Tempo" /><a className="action" href="#/nouveau">Ajouter</a></div>
-          <h1 className="titre">Matchs</h1>
-        </>
-      )}
+      {!grand && <Entete gauche={<Logo />} titre="Matchs" droite={<a className="action" href="#/nouveau">Ajouter</a>} />}
       {erreur && <p className="erreur">Serveur injoignable : {erreur}</p>}
-      {matchs && matchs.length === 0 && <p className="vide">Aucun match. Ajoutez le prochain avec « Ajouter ».</p>}
-      {sections.map(([titre, liste]) => liste.length > 0 && (
+      <Segments nom="Matchs affichés" options={FILTRES} valeur={filtre} onChoisir={setFiltre} />
+      {sections.length === 0 && !erreur && <p className="vide">Aucun match ici.</p>}
+      {sections.map(([titre, , liste]) => (
         <section key={titre}>
-          <h2 className="section">{titre}</h2>
-          {liste.map((m) => <Ligne key={m.id} m={m} choisi={m.id === selection} />)}
+          <h2>{titre}</h2>
+          {liste.map((m) => <Match key={m.id} m={m} choisi={m.id === selection} />)}
         </section>
       ))}
     </div>
