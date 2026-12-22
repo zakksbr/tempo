@@ -1,8 +1,8 @@
 // Onglet Progrès : ce qui ressort de la saison (tendances.js) et la matière du point de Qwen.
 //
-//   GET /api/progres    { observations, physique: [{ match, periodes }] }
+//   GET /api/progres    { priorites }
 import { aujourdhui } from './dates.js';
-import { observer } from './tendances.js';
+import { observer, prioriser } from './tendances.js';
 
 const A_TRAVAILLER = ['frein', 'recul'];
 const PISTES_PAR_THEME = 4;
@@ -22,11 +22,7 @@ export function routesProgres(app, db, { compteRenduDe, physiqueDe }) {
   }
 
   app.get('/api/progres', (req, res) => {
-    const donnees = saison();
-    res.json({
-      observations: observer(donnees),
-      physique: donnees.suivis.map(({ match, parPeriode }) => ({ match, periodes: parPeriode })),
-    });
+    res.json({ priorites: prioriser(saison()) });
   });
 
   // Pour Qwen : les observations, puis, pour chaque thème à travailler, les derniers constats

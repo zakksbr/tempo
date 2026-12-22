@@ -10,6 +10,8 @@ const ECART_NET = 0.6;        // sur l'échelle 1 (à corriger) à 3 (point fort
 const BAISSE_NETTE = 0.3;     // part de course à haute intensité perdue en 2e mi-temps
 const MATCHS_AVEC_CARTONS = 5;
 const DERNIERS_MATCHS = 5;
+const PRIORITES = 3;
+const MOYENNE_CORRECTE = 2;     // « mitigé » : en dessous, le thème est à travailler
 
 const moyenne = (liste) => liste.reduce((t, x) => t + x, 0) / liste.length;
 const pourcent = (part) => `${Math.round(part * 100)} %`;
@@ -45,19 +47,29 @@ function observerLesThemes(matchs, debriefs) {
 
 // ---- Fichiers Garmin ----
 
+const enDeuxMiTemps = (suivis) => suivis.filter((s) => s.parPeriode.length >= 2);
+
+// Part de course à haute intensité perdue en 2e mi-temps, ou null si elle n'est pas nette
+// ou si moins de deux matchs permettent de le dire.
+function baisseEn2eMiTemps(suivis) {
+  const complets = enDeuxMiTemps(suivis);
+  const cumul = (periode) => complets.reduce((t, s) => t + s.parPeriode[periode].hauteIntensite, 0);
+  if (complets.filter((s) => s.parPeriode[0].hauteIntensite > 0).length < 2) return null;
+  const perdue = 1 - cumul(1) / cumul(0);
+  return perdue >= BAISSE_NETTE ? perdue : null;
+}
+
 function observerLePhysique(suivis) {
-  const complets = suivis.filter((s) => s.parPeriode.length >= 2);
+  const complets = enDeuxMiTemps(suivis);
   if (complets.length < 2) return [];
   const observations = [];
 
-  const cumul = (periode) => complets.reduce((t, s) => t + s.parPeriode[periode].hauteIntensite, 0);
-  const [enPremiere, enDeuxieme] = [cumul(0), cumul(1)];
-  const intenses = complets.filter((s) => s.parPeriode[0].hauteIntensite > 0);
-  if (intenses.length >= 2 && 1 - enDeuxieme / enPremiere >= BAISSE_NETTE) {
+  const perdue = baisseEn2eMiTemps(suivis);
+  if (perdue) {
     const details = complets.map(({ parPeriode: [un, deux] }) => `${un.hauteIntensite} puis ${deux.hauteIntensite} m`).join(', ');
     observations.push({
       cle: 'physique-baisse', theme: 'physique', sens: 'frein', titre: 'Baisse en 2e mi-temps', matchs: complets.map((s) => s.match),
-      texte: `${pourcent(1 - enDeuxieme / enPremiere)} de course en moins au-dessus de 18 km/h, sur ${pluriel(complets.length, 'match')} avec la montre : ${details}.`,
+      texte: `${pourcent(perdue)} de course en moins au-dessus de 18 km/h, sur ${pluriel(complets.length, 'match')} avec la montre : ${details}.`,
     });
   }
   const cardios = complets.filter(({ parPeriode: [un, deux] }) => un.fcMoyenne && deux.fcMoyenne);
@@ -132,6 +144,29 @@ function observerLeSuivi(matchs, debriefs, conseils) {
     });
   }
   return observations;
+}
+
+// Les thèmes à travailler d'abord : les moins bien évalués sur les derniers matchs, au plus trois.
+//   { theme, raisons: [phrase], exercices: [{ id, texte }] }, exercices du plus récent au plus ancien
+export function prioriser({ matchs, debriefs, conseils, suivis }) {
+  const baisse = baisseEn2eMiTemps(suivis);
+  return THEMES.map(({ cle }) => {
+    const valeurs = matchs.map((m) => debriefs.find((d) => d.match_id === m.id && d.theme === cle)?.evaluation).filter((v) => v != null);
+    const aCorriger = valeurs.filter((v) => v === 1).length;
+    return { cle, valeurs, aCorriger, recente: valeurs.length ? moyenne(valeurs.slice(-MATCHS_RECENTS)) : 3 };
+  })
+    .filter((t) => t.valeurs.length >= MATCHS_RECENTS && t.aCorriger > 0 && t.recente < MOYENNE_CORRECTE)
+    .sort((a, b) => a.recente - b.recente || b.aCorriger / b.valeurs.length - a.aCorriger / a.valeurs.length)
+    .slice(0, PRIORITES)
+    .map(({ cle, valeurs, aCorriger }) => ({
+      theme: cle,
+      raisons: [
+        `À corriger dans ${aCorriger} débriefs sur ${valeurs.length}.`,
+        cle === 'physique' && baisse ? `Après la pause, vous courez ${pourcent(baisse)} de moins à vive allure.` : null,
+      ].filter(Boolean),
+      exercices: conseils.filter((c) => c.theme === cle && c.type === 'exercice' && !c.fait)
+        .sort((a, b) => b.id - a.id).map(({ id, texte }) => ({ id, texte })),
+    }));
 }
 
 // `matchs` : matchs passés, du plus ancien au plus récent.
