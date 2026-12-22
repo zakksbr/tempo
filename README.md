@@ -61,6 +61,10 @@ flowchart LR
 | `PUT /api/matchs/{id}/trace/reglages` | Dashboard | Corriger les heures de jeu et la position du terrain |
 | `GET /api/redacteur` | Dashboard | Modèle qui rédige les brouillons, ou rien s'il n'est pas branché |
 | `GET /api/matchs/{id}/redactions`, `POST /api/matchs/{id}/redactions` | Dashboard | Brouillons du match : débrief par thème ou rapport |
+| `POST /api/redactions/{n}/garder` | Dashboard | Ajouter une proposition relue au débrief, et la garder comme exemple |
+| `POST /api/exemples` | Reprise de débriefs | Exemple donné au modèle : mots d'origine et texte validé |
+| `GET /api/progres` | Dashboard | Tendances de la saison, avec les matchs qui les justifient |
+| `GET /api/bilans`, `POST /api/bilans` | Dashboard | Point sur la saison rédigé par le modèle |
 | `PUT /api/redactions/{n}`, `DELETE /api/redactions/{n}`, `POST /api/redactions/{n}/relancer` | Dashboard | Relire, effacer ou relancer un brouillon |
 | `GET /api/matchs/{id}/export` | Dashboard, LLM | Compte rendu en Markdown (`?format=json` pour le JSON brut) |
 | `GET /api/montre` | Dashboard | État de la montre : dernière synchronisation, timelines reçues |
@@ -73,7 +77,9 @@ Le serveur (Node.js 22, base SQLite intégrée à Node, Express) sert l'API et l
 
 Chaque équipe a un nom complet, affiché dans le dashboard et l'export, et une abréviation choisie (6 caractères au plus), la seule envoyée à la montre.
 
-Brouillons : un modèle local (Qwen, servi par Ollama) range les notes d'après-match par thème et met au propre les rapports. Il ne reçoit que les notes et les faits du match, sans aucun nom de joueur, et rien n'est gardé sans relecture. Les nombres absents des notes sont signalés. Consignes : `server/src/consignes.js`.
+Brouillons : un modèle local (Qwen, servi par Ollama) range les notes d'après-match par thème et met au propre les rapports. Il ne reçoit que les notes et les faits du match, sans aucun nom de joueur, et rien n'est gardé sans relecture. Les nombres absents des notes et les idées oubliées sont signalés, et les textes gardés servent d'exemples pour les suivants. Consignes : `server/src/consignes.js`.
+
+Tendances : l'onglet Progrès est calculé par le serveur (`server/src/tendances.js`), sans modèle. Chaque observation indique ses chiffres et ses matchs ; le modèle n'en rédige que la synthèse.
 
 Développement : `npm run dev` dans `server/` (API) et dans `web/` (dashboard, appels `/api` renvoyés vers le serveur) ; `npm test` dans `server/` pour les tests de l'API.
 
