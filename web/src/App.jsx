@@ -144,7 +144,7 @@ export default function App() {
   } else if (page === 'montre') {
     contenu = <Montre grand={grand} />;
   } else if (page === 'progres') {
-    contenu = <Progres matchs={matchs ?? []} grand={grand} />;
+    contenu = <Progres matchs={matchs ?? []} suivi={suivi} grand={grand} onModifie={recharger} />;
   }
 
   const liste = page === 'debriefs'

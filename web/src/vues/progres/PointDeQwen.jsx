@@ -36,12 +36,13 @@ export default function PointDeQwen() {
   if (!redacteur && !r) return null;
   return (
     <section className="redaction">
-      <h2>Le point avec Qwen</h2>
+      <h2>Le résumé de Qwen</h2>
+      {!r && <p className="explication">Il lit vos débriefs et vos chiffres, puis explique ce qui vous freine et par quoi commencer.</p>}
       {r?.etat === 'pret' && <Point r={r} />}
       {r && (enCours(r) || r.etat === 'echec') && <Attente redaction={r} faire={faire} />}
       {erreur && <p className="erreur">{erreur}</p>}
       {redacteur && (!r || r.etat === 'pret') && (
-        <button type="button" className="action" onClick={() => faire(api.demanderBilan)}>{r ? 'Refaire le point' : 'Faire le point sur la saison'}</button>
+        <button type="button" className="action" onClick={() => faire(api.demanderBilan)}>{r ? 'Refaire le résumé' : 'Demander un résumé à Qwen'}</button>
       )}
     </section>
   );

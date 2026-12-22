@@ -198,25 +198,21 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .apprentissage { padding: 0 var(--marge) 6px; font-size: 15px; color: var(--gris); }
 
 /* Progrès */
-.observations, .priorites, .sources { margin: 0; padding: 0; list-style: none; }
-.observation { margin: 0 var(--marge); padding: 12px 0 4px; border-bottom: 1px solid var(--trait); }
-.observation p { padding: 2px 0 0; color: var(--texte-2); }
-.observation .liens { display: flex; flex-wrap: wrap; gap: 0 22px; }
-.observation .action, .observation .liens { font-size: 15px; }
-.evolution-recul { color: var(--rouge); }
-.evolution-progres, .evolution-acquis { color: var(--vert); }
-.sources { padding-bottom: 8px; }
-.sources a { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 44px; }
-.sources .precision { flex-shrink: 0; }
-.barres { display: block; margin: 0 var(--marge); padding: 12px 0; border-bottom: 1px solid var(--trait); }
-.barres .nom { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 4px; }
-.barres .nom .precision { flex-shrink: 0; }
-.barre-valeur { display: grid; grid-template-columns: 30px 1fr 68px; align-items: center; min-height: 24px; }
-.barre-valeur .piste { display: block; }
-.remplie { display: block; height: 12px; border-radius: 0 4px 4px 0; }
-.mitemps-1 { background: #8DBBFA; }
-.mitemps-2 { background: #3F7FD9; }
-.barre-valeur .valeur { text-align: right; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.explication { padding: 0 var(--marge) 8px; font-size: 15px; color: var(--gris); }
+.priorite { margin: 0 var(--marge); padding: 14px 0 6px; border-bottom: 1px solid var(--trait); }
+.priorite h3 { margin: 0; font-size: 19px; line-height: 1.3; }
+.priorite .raisons { color: var(--gris); }
+.exercice { padding-top: 8px; }
+.exercice > div { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.theme-saison { display: grid; grid-template-columns: 148px 1fr; align-items: center; gap: 12px; min-height: 44px; margin: 0 var(--marge); border-bottom: 1px solid var(--trait); }
+.theme-saison .evolution { margin: 0; }
+.evolution-legende { padding-top: 0; }
+.evolution-legende .case { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; background: var(--fond-3); }
+.evolution-legende .a-corriger { background: #D9544B; }
+.evolution-legende .mitige { background: #D9AE33; }
+.evolution-legende .point-fort { background: #37A565; }
+.theme-saison .evolution > *:not([class]), .theme-saison .evolution > [class=""] { background: var(--fond-3); }
+.priorites { margin: 0; padding: 0; list-style: none; }
 .proposition h3:not(:first-child) { margin-top: 16px; }
 .priorites a { display: block; padding: 8px 0; color: var(--texte-2); }
 .priorites strong { display: block; color: var(--texte); }
