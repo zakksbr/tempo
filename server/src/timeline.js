@@ -32,7 +32,7 @@ export function minuteFin(p) {
 }
 
 // Lignes de la timeline, dans l'ordre du match :
-//   { min, type, couleur?, eq?, num?, entrant?, precision?, score?, texte }
+//   { id?, min, type, couleur?, motif?, eq?, num?, entrant?, precision?, score?, texte }
 // `texte` résume la ligne avec le nom de l'équipe (export) ; le dashboard se sert des autres champs.
 // `scoreFinal` : si des buts manquent dans la timeline, le score n'est pas suivi but par but.
 export function construireTimeline(cr, scoreFinal = score(cr)) {
@@ -62,7 +62,7 @@ function lignePeriode(p, suivi) {
 
 function ligneEvenement(e, equipes, suivi) {
   const nom = equipes[e.eq] ?? '';
-  const base = { min: e.min === 'TAB' ? 'TAB' : `${e.min}'`, type: e.type, eq: e.eq, num: e.num ?? null };
+  const base = { id: e.id, min: e.min === 'TAB' ? 'TAB' : `${e.min}'`, type: e.type, eq: e.eq, num: e.num ?? null };
   const joueur = [e.num, nom].filter((x) => x != null && x !== '').join(' ');
   const avec = (precision, reste = {}) => ({ ...base, ...reste, precision, texte: [joueur, precision].filter(Boolean).join(' · ') });
   switch (e.type) {
@@ -73,7 +73,7 @@ function ligneEvenement(e, equipes, suivi) {
     }
     case 'carton':
       if (e.c === 'B') return avec('exclusion 10 min', { couleur: 'B' });
-      return { ...avec(MOTIFS[e.motif] ?? e.motif ?? '', { couleur: e.c }), texte: `${joueur}${e.motif ? ` · ${e.motif} ${MOTIFS[e.motif] ?? ''}`.trimEnd() : ''}` };
+      return { ...avec(MOTIFS[e.motif] ?? e.motif ?? '', { couleur: e.c, motif: e.motif ?? null }), texte: `${joueur}${e.motif ? ` · ${e.motif} ${MOTIFS[e.motif] ?? ''}`.trimEnd() : ''}` };
     case 'remplacement':
       return { ...base, entrant: e.entrant ?? null, texte: `${e.num ?? '?'} > ${e.entrant ?? '?'} ${nom}` };
     case 'blessure':

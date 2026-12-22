@@ -28,11 +28,12 @@ export function routesPhysique(app, db, compteRenduDe) {
   }
 
   // Événements horodatés par la montre pendant le match. Un match reconstitué ne
-  // connaît que des minutes : trop imprécis pour en déduire une position.
+  // connaît que des minutes, comme un événement saisi dans le dashboard : trop imprécis
+  // pour en déduire une position.
   function placesDesEvenements(points, cr) {
     if (!cr || cr.reconstitue || (cr.periodes ?? []).some((p) => p.arrets == null)) return [];
     return (cr.journal ?? [])
-      .filter((e) => e.type === 'but' || e.type === 'carton')
+      .filter((e) => (e.type === 'but' || e.type === 'carton') && !e.saisi)
       .map((e) => ({ type: e.type, couleur: e.c ?? null, eq: e.eq, num: e.num, minute: e.min, place: placeA(points, e.ts) }))
       .filter((e) => e.place);
   }

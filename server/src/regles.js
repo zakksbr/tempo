@@ -165,6 +165,33 @@ export function validerConseil(corps) {
   return erreurs.length > 0 ? { erreurs } : { conseil };
 }
 
+// Événement de la timeline saisi dans le dashboard -> champs du journal de la montre.
+// Un numéro ou un motif peut manquer.
+const TYPES_EVENEMENT = ['but', 'carton', 'remplacement', 'blessure'];
+const FAMILLE_MOTIF = { J: 'A', R: 'E' };
+
+export function validerEvenement(corps) {
+  const erreurs = [];
+  const c = corps ?? {};
+  const numero = (valeur, nom) => (absent(valeur) ? null : entier(valeur, 1, 99, nom, erreurs));
+  const evenement = {
+    type: String(c.type ?? ''),
+    eq: entier(absent(c.eq) ? -1 : c.eq, 0, 1, 'équipe', erreurs),
+    num: numero(c.num, 'numéro'),
+    min: String(c.min ?? '').trim(),
+  };
+  if (!TYPES_EVENEMENT.includes(evenement.type)) erreurs.push('type inconnu');
+  if (!/^[1-9]\d{0,2}(\+[1-9]\d?)?$/.test(evenement.min)) erreurs.push('minute à remplir');
+  if (evenement.type === 'remplacement') evenement.entrant = numero(c.entrant, 'numéro entrant');
+  if (evenement.type === 'carton') {
+    evenement.c = String(c.c ?? '');
+    evenement.motif = absent(c.motif) || evenement.c === 'B' ? null : String(c.motif);
+    if (!['J', 'R', 'B'].includes(evenement.c)) erreurs.push('couleur du carton à choisir');
+    if (evenement.motif && (!MOTIFS[evenement.motif] || !evenement.motif.startsWith(FAMILLE_MOTIF[evenement.c]))) erreurs.push('motif inconnu pour ce carton');
+  }
+  return erreurs.length > 0 ? { erreurs } : { evenement };
+}
+
 // Position du terrain, réglée à la main : centre (mètres), sens de la longueur (degrés), dimensions.
 // Renvoie null si une valeur est impossible.
 export function validerTerrain(corps) {

@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS comptes_rendus (
   match_id INTEGER NOT NULL REFERENCES matchs(id) ON DELETE CASCADE,
   cle      TEXT    NOT NULL UNIQUE,           -- début du match + équipes : un renvoi ne crée pas de doublon
   recu_le  TEXT    NOT NULL,
-  contenu  TEXT    NOT NULL                   -- JSON envoyé par la montre
+  contenu  TEXT    NOT NULL,                  -- JSON envoyé par la montre, jamais modifié
+  journal_corrige TEXT                        -- JSON, événements corrigés dans le dashboard, NULL sinon
 );
 
 CREATE TABLE IF NOT EXISTS traces (
@@ -78,22 +79,27 @@ CREATE TABLE IF NOT EXISTS echanges (
 `;
 
 // Colonnes ajoutées après la première version : une base existante les reçoit
-// à l'ouverture, ses matchs sont conservés.
+// à l'ouverture, ses données sont conservées.
 const COLONNES_AJOUTEES = {
-  nom_dom: "TEXT NOT NULL DEFAULT ''",
-  nom_ext: "TEXT NOT NULL DEFAULT ''",
-  bilan: "TEXT NOT NULL DEFAULT ''",
-  ressenti: 'INTEGER',
-  epreuve: "TEXT NOT NULL DEFAULT ''",
-  score_dom: 'INTEGER',
-  score_ext: 'INTEGER',
-  indemnite: 'REAL',
+  matchs: {
+    nom_dom: "TEXT NOT NULL DEFAULT ''",
+    nom_ext: "TEXT NOT NULL DEFAULT ''",
+    bilan: "TEXT NOT NULL DEFAULT ''",
+    ressenti: 'INTEGER',
+    epreuve: "TEXT NOT NULL DEFAULT ''",
+    score_dom: 'INTEGER',
+    score_ext: 'INTEGER',
+    indemnite: 'REAL',
+  },
+  comptes_rendus: { journal_corrige: 'TEXT' },
 };
 
 function ajouterColonnes(db) {
-  const presentes = db.prepare('PRAGMA table_info(matchs)').all().map((c) => c.name);
-  for (const [nom, type] of Object.entries(COLONNES_AJOUTEES)) {
-    if (!presentes.includes(nom)) db.exec(`ALTER TABLE matchs ADD COLUMN ${nom} ${type}`);
+  for (const [table, colonnes] of Object.entries(COLONNES_AJOUTEES)) {
+    const presentes = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    for (const [nom, type] of Object.entries(colonnes)) {
+      if (!presentes.includes(nom)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${nom} ${type}`);
+    }
   }
 }
 

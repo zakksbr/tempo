@@ -10,6 +10,7 @@
 //   GET    /api/matchs/:id/export         compte rendu en Markdown (?format=json pour le JSON brut)
 //   GET    /api/montre                    état de la montre : derniers échanges
 //   Débriefs et conseils par thème : voir debriefs.js
+//   Correction de la timeline : voir evenements.js
 //   Fichier Garmin, heatmap et sprints : voir physique.js
 //
 //   Montre (via l'appli Garmin Connect de l'iPhone)
@@ -21,6 +22,7 @@ import { join } from 'node:path';
 import { validerBilan, validerMatch, indexCouleur, dureeParDefaut } from './regles.js';
 import { aujourdhui, horodatage, libelles, versLocal } from './dates.js';
 import { debriefsDuMatch, routesDebriefs } from './debriefs.js';
+import { journalDe, routesEvenements } from './evenements.js';
 import { routesPhysique } from './physique.js';
 import { construireTimeline, donnees, enMarkdown, score } from './timeline.js';
 
@@ -38,13 +40,31 @@ export function creerApp(db, { dossierWeb } = {}) {
 
   function compteRenduDe(id) {
     const ligne = lireCompteRendu.get(id);
-    return ligne ? { ligne, contenu: JSON.parse(ligne.contenu) } : null;
+    if (!ligne) return null;
+    const contenu = JSON.parse(ligne.contenu);
+    return { ligne, contenu: { ...contenu, journal: journalDe(contenu, JSON.parse(ligne.journal_corrige)) } };
   }
 
   // Score saisi à la main s'il y en a un, sinon celui des buts de la timeline.
   function scoreDe(m, cr) {
     if (m.score_dom != null) return [m.score_dom, m.score_ext];
     return cr ? score(cr.contenu) : null;
+  }
+
+  // Fiche, débriefs, score et timeline : tout ce qu'affiche la page d'un match.
+  function detailDe(m) {
+    const cr = compteRenduDe(m.id);
+    return {
+      match: versApi(m),
+      debriefs: debriefsDuMatch(db, m.id),
+      score: scoreDe(m, cr),
+      compteRendu: cr && {
+        recuLe: cr.ligne.recu_le,
+        corrige: cr.ligne.journal_corrige != null,
+        timeline: construireTimeline(cr.contenu, scoreDe(m, cr)),
+        donnees: donnees(cr.contenu),
+      },
+    };
   }
 
   // ---- Dashboard ----
@@ -68,17 +88,7 @@ export function creerApp(db, { dossierWeb } = {}) {
   app.get('/api/matchs/:id', (req, res) => {
     const m = lireMatch.get(Number(req.params.id));
     if (!m) return res.status(404).json({ erreur: 'match introuvable' });
-    const cr = compteRenduDe(m.id);
-    res.json({
-      match: versApi(m),
-      debriefs: debriefsDuMatch(db, m.id),
-      score: scoreDe(m, cr),
-      compteRendu: cr && {
-        recuLe: cr.ligne.recu_le,
-        timeline: construireTimeline(cr.contenu, scoreDe(m, cr)),
-        donnees: donnees(cr.contenu),
-      },
-    });
+    res.json(detailDe(m));
   });
 
   app.post('/api/matchs', (req, res) => {
@@ -139,6 +149,7 @@ export function creerApp(db, { dossierWeb } = {}) {
   });
 
   routesDebriefs(app, db);
+  routesEvenements(app, db, { lireMatch: (id) => lireMatch.get(id), compteRenduDe, detailDe });
   routesPhysique(app, db, compteRenduDe);
 
   app.get('/api/montre', (req, res) => {
