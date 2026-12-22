@@ -42,11 +42,11 @@ function Rapport({ r, faire }) {
 }
 
 export default function Rapports({ m, timeline }) {
-  const { branche, redactions, erreur, faire } = useRedactions(m.id, 'rapport');
+  const { redacteur, redactions, erreur, faire } = useRedactions(m.id, 'rapport');
   const cartons = timeline.filter((l) => l.type === 'carton');
   const [sujet, setSujet] = useState(String(cartons.find((l) => l.couleur === 'R')?.id ?? ''));
   const [faits, setFaits] = useState('');
-  if (!branche && redactions.length === 0) return null;
+  if (!redacteur && redactions.length === 0) return null;
 
   async function demander(e) {
     e.preventDefault();
@@ -63,7 +63,7 @@ export default function Rapports({ m, timeline }) {
           {enCours(r) || r.etat === 'echec' ? <Attente redaction={r} faire={faire} /> : <Rapport key={r.fini_le} r={r} faire={faire} />}
         </article>
       ))}
-      {branche && (
+      {redacteur && (
         <form className="proposition" onSubmit={demander}>
           <label className="motif"><span>Sujet</span>
             <select value={sujet} onChange={(e) => setSujet(e.target.value)}>

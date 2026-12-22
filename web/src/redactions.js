@@ -1,4 +1,4 @@
-// Brouillons de Qwen pour un match : demandés, puis relus. Tant qu'un texte est en
+// Textes de Qwen, pour un match ou pour la saison : demandés, puis relus. Tant qu'un texte est en
 // cours de rédaction, le serveur est interrogé toutes les 3 secondes.
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
@@ -6,16 +6,18 @@ import { api } from './api.js';
 const INTERVALLE_MS = 3000;
 export const enCours = (r) => r.etat === 'attente' || r.etat === 'en_cours';
 
-// `type` : 'debrief' ou 'rapport'. `branche` : false tant que Qwen n'est pas joignable par le serveur.
+// `type` : 'debrief' ou 'rapport' d'un match, ou 'bilan' (sans match).
+// `redacteur` : { modele, exemples }, ou null si Qwen n'est pas branché au serveur.
 export function useRedactions(matchId, type) {
-  const [branche, setBranche] = useState(false);
+  const [redacteur, setRedacteur] = useState(null);
   const [toutes, setToutes] = useState([]);
   const [erreur, setErreur] = useState(null);
 
-  const relire = useCallback(() => api.redactions(matchId).then(setToutes).catch(() => {}), [matchId]);
+  const relire = useCallback(() => Promise.all([api.redacteur(), matchId == null ? api.bilans() : api.redactions(matchId)])
+    .then(([r, liste]) => { setRedacteur(r); setToutes(liste); })
+    .catch(() => {}), [matchId]);
 
   useEffect(() => {
-    api.redacteur().then((r) => setBranche(r != null)).catch(() => {});
     relire();
   }, [relire]);
 
@@ -39,5 +41,5 @@ export function useRedactions(matchId, type) {
     }
   }, [relire]);
 
-  return { branche, redactions: toutes.filter((r) => r.type === type), erreur, faire };
+  return { redacteur, redactions: toutes.filter((r) => r.type === type), erreur, faire };
 }
