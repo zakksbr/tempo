@@ -11,9 +11,11 @@ import Physique from './Physique.jsx';
 import Resume from './Resume.jsx';
 import Timeline from './Timeline.jsx';
 
+const estPasse = (m, cr) => cr != null || joursAvant(m.date) < 0;
+
 function ongletsDe(m, cr, grand) {
-  if (cr) return grand ? ['Résumé', 'Timeline', 'Débrief'] : ['Résumé', 'Timeline', 'Physique', 'Débrief'];
-  return joursAvant(m.date) < 0 ? ['Résumé', 'Débrief'] : [];
+  if (!estPasse(m, cr)) return [];
+  return ['Résumé', cr && 'Timeline', !grand && 'Physique', 'Débrief'].filter(Boolean);
 }
 
 function Onglets({ noms, actif, onChoisir }) {
@@ -43,7 +45,8 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onDebr
   if (erreur) return <>{entete}<p className="erreur">{erreur}</p></>;
   if (!detail) return <>{entete}<Chargement /></>;
 
-  const { match: m, compteRendu: cr, debriefs } = detail;
+  const { match: m, compteRendu: cr, debriefs, score } = detail;
+  const avecPhysique = grand && estPasse(m, cr);
   const onglets = ongletsDe(m, cr, grand);
   const onglet = onglets.includes(choix) ? choix : 'Résumé';
   const noterBilan = (bilan) => setDetail((d) => ({ ...d, match: { ...d.match, ...bilan } }));
@@ -54,19 +57,19 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onDebr
   return (
     <div className="vue-match">
       {entete}
-      <Affiche m={m} score={cr?.score} />
+      <Affiche m={m} score={score} />
       {grand && <div className="modifier">{modifier}</div>}
-      <div className={grand && cr ? 'deux-colonnes' : 'une-colonne'}>
+      <div className={avecPhysique ? 'deux-colonnes' : 'une-colonne'}>
         <div>
           {onglets.length > 0 && <Onglets noms={onglets} actif={onglet} onChoisir={setChoix} />}
           {onglet === 'Résumé' && <Resume m={m} donnees={cr?.donnees} onSupprimer={onSupprimer} />}
           {onglet === 'Timeline' && <Timeline lignes={cr.timeline} m={m} />}
-          {onglet === 'Physique' && <Physique donnees={cr.donnees} />}
+          {onglet === 'Physique' && <Physique m={m} donnees={cr?.donnees} />}
           {onglet === 'Débrief' && (
             <Debrief m={m} debriefs={debriefs} onBilan={noterBilan} onDebrief={noterDebrief} onEnregistre={onDebriefe} />
           )}
         </div>
-        {grand && cr && <aside><h2>Physique</h2><Physique donnees={cr.donnees} /></aside>}
+        {avecPhysique && <aside><h2>Physique</h2><Physique m={m} donnees={cr?.donnees} /></aside>}
       </div>
     </div>
   );

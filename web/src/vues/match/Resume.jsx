@@ -1,7 +1,9 @@
 // Fiche du match, ce qui s'y est passé en chiffres, export et suppression.
 import { api } from '../../api.js';
-import { CATEGORIES, COMPETITIONS, ROLES, nomDom, nomExt } from '../../regles.js';
+import { CATEGORIES, COMPETITIONS, ROLES, joursAvant, nomDom, nomExt } from '../../regles.js';
 import Lignes from '../Lignes.jsx';
+
+const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 
 function lignesPeriodes(donnees) {
   return donnees.periodes.map((p) => [
@@ -20,10 +22,11 @@ export default function Resume({ m, donnees, onSupprimer }) {
     <div className="resume">
       <Lignes lignes={[
         ['Stade', m.stade],
-        ['Compétition', COMPETITIONS[m.competition]],
+        ['Compétition', m.epreuve || COMPETITIONS[m.competition]],
+        ['En cas d\'égalité', m.epreuve && m.competition > 0 && COMPETITIONS[m.competition].replace('Coupe, ', '')],
         ['Catégorie', CATEGORIES[m.categorie]],
         ['Durée', `2 × ${m.duree} min`],
-        ['Carton blanc', m.carton_blanc ? 'Autorisé' : 'Non autorisé'],
+        ['Carton blanc', joursAvant(m.date) >= 0 && (m.carton_blanc ? 'Autorisé' : 'Non autorisé')],
         ['Rôle', ROLES[m.role]],
         ...(donnees ? [
           ['Tirs au but', donnees.tirsAuBut && donnees.tirsAuBut.join(' - ')],
@@ -31,6 +34,7 @@ export default function Resume({ m, donnees, onSupprimer }) {
           ['Changements', donnees.remplacements],
           ...lignesPeriodes(donnees),
         ] : []),
+        ['Indemnité', m.indemnite != null ? euros.format(m.indemnite) : null],
       ]} />
       {m.notes && (
         <section>

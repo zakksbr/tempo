@@ -3,9 +3,9 @@ export const PALETTE = ['#2F80ED', '#EB5757', '#27AE60', '#F2C94C', '#F2994A', '
 // Mêmes couleurs, éclaircies pour écrire un nom d'équipe sur fond sombre.
 export const PALETTE_TEXTE = ['#5A9BF6', '#F47C7C', '#42BE78', '#F2C94C', '#F2994A', '#FFFFFF', '#B983EA', '#A3A3A8'];
 export const NOMS_COULEURS = ['Bleu', 'Rouge', 'Vert', 'Jaune', 'Orange', 'Blanc', 'Violet', 'Gris'];
-export const CATEGORIES = ['U15 et moins', 'U17', 'U19', 'Seniors'];
+export const CATEGORIES = ['U15 et moins', 'U16-U17', 'U18-U19', 'Seniors'];
 export const COMPETITIONS = ['Championnat', 'Coupe, prolongations', 'Coupe, tirs au but'];
-export const COMPETITIONS_COURTES = ['Championnat', 'Coupe, prol.', 'Coupe, t.a.b.'];
+export const COMPETITIONS_COURTES = ['Championnat', 'Prolongations', 'Tirs au but'];
 export const ROLES = ['Central', 'Assistant'];
 export const RESSENTIS = ['Très dur', 'Dur', 'Moyen', 'Bien', 'Très bien'];
 export const THEMES = [

@@ -12,6 +12,7 @@ function vide() {
     date: `${demain.getFullYear()}-${p(demain.getMonth() + 1)}-${p(demain.getDate())}T15:00`,
     stade: '', equipe_dom: '', equipe_ext: '', nom_dom: '', nom_ext: '', couleur_dom: 0, couleur_ext: 4,
     competition: 0, categorie: 1, duree: 45, carton_blanc: true, role: 0, notes: '',
+    epreuve: '', score_dom: null, score_ext: null, indemnite: null,
   };
 }
 
@@ -72,13 +73,28 @@ export default function Formulaire({ initial, attente, grand, onEnregistrer, onA
         <input id="stade" value={f.stade} onChange={champ('stade')} maxLength={80} placeholder="Facultatif" /></div>
       <SaisieEquipe titre="Domicile" cle="dom" f={f} maj={maj} />
       <SaisieEquipe titre="Extérieur" cle="ext" f={f} maj={maj} />
+      {initial && (
+        <fieldset className="saisie-equipe">
+          <legend>Après le match</legend>
+          <div className="champ"><span className="nom-champ">Score final</span>
+            <span className="saisie-score">
+              <input type="number" min={0} max={99} value={f.score_dom ?? ''} onChange={champ('score_dom')} aria-label="Buts à domicile" placeholder="Timeline" />
+              <span>-</span>
+              <input type="number" min={0} max={99} value={f.score_ext ?? ''} onChange={champ('score_ext')} aria-label="Buts à l'extérieur" placeholder="Timeline" />
+            </span></div>
+          <div className="champ"><label htmlFor="indemnite">Indemnité (€)</label>
+            <input id="indemnite" inputMode="decimal" value={f.indemnite ?? ''} onChange={champ('indemnite')} placeholder="Facultatif" /></div>
+        </fieldset>
+      )}
     </div>
   );
 
   const droite = (
     <div>
-      <span className="libelle">Compétition</span>
-      <Segments nom="Compétition" options={COMPETITIONS_COURTES} valeur={f.competition} onChoisir={maj('competition')} />
+      <div className="champ"><label htmlFor="epreuve">Compétition</label>
+        <input id="epreuve" value={f.epreuve} onChange={champ('epreuve')} maxLength={120} placeholder="D1, poule A, J7" /></div>
+      <span className="libelle">En cas d'égalité</span>
+      <Segments nom="En cas d'égalité" options={COMPETITIONS_COURTES} valeur={f.competition} onChoisir={maj('competition')} />
       <div className="champ"><label htmlFor="cat">Catégorie</label>
         <select id="cat" value={f.categorie} onChange={(e) => {
           const categorie = Number(e.target.value);

@@ -4,50 +4,47 @@ import { PALETTE_TEXTE } from '../../regles.js';
 
 const CARTONS = { J: ['#F2C94C', 'Carton jaune'], R: ['#EB5757', 'Carton rouge'], B: ['#FFFFFF', 'Carton blanc'] };
 
-function Evenement({ ligne, couleur }) {
-  const [numero, precision] = ligne.detail.split(' · ');
-  if (ligne.type === 'but') {
+const numero = (n) => (n == null ? '' : ` n° ${n}`);
+
+function Evenement({ ligne: l, couleur }) {
+  if (l.type === 'but') {
     return (
       <>
-        <strong className="but" style={{ color: couleur }}>{precision}</strong>
-        <span className="precision">But n° {numero}</span>
+        {l.score && <strong className="but" style={{ color: couleur }}>{l.score}</strong>}
+        <span className={l.score ? 'precision' : 'but-sans-score'} style={l.score ? undefined : { color: couleur }}>But{numero(l.num)}</span>
       </>
     );
   }
-  if (ligne.type === 'remplacement') {
-    const [sortant, entrant] = numero.split(' > ');
-    return <span className="precision">sort {sortant}, entre {entrant}</span>;
+  if (l.type === 'remplacement') {
+    const mouvements = [l.num != null && `sort ${l.num}`, l.entrant != null && `entre ${l.entrant}`].filter(Boolean);
+    return <span className="precision">{mouvements.join(', ')}</span>;
   }
-  const carton = CARTONS[ligne.couleur];
+  const carton = CARTONS[l.couleur];
   return (
     <>
       {carton && <span className="carton" style={{ background: carton[0] }} role="img" aria-label={carton[1]} />}
-      <span className="joueur"><strong>n° {numero}</strong><span className="precision">{precision}</span></span>
+      <span className="joueur"><strong>{l.num == null ? 'n° inconnu' : `n° ${l.num}`}</strong><span className="precision">{l.precision}</span></span>
     </>
   );
 }
 
-// "1re mi-temps · arrêts 1:52" -> { titre: 'Mi-temps', details: ['arrêts 1:52'] }
-function finDePeriode(ligne, derniere) {
-  const [periode, ...details] = ligne.texte.split(' · ');
-  if (derniere) return { titre: 'Fin du match', details };
-  return { titre: periode === '1re mi-temps' ? 'Mi-temps' : `Fin, ${periode}`, details };
+function titrePeriode(ligne, derniere) {
+  if (derniere) return 'Fin du match';
+  return ligne.nom === '1re mi-temps' ? 'Mi-temps' : `Fin, ${ligne.nom}`;
 }
 
 export default function Timeline({ lignes, m }) {
   if (lignes.length === 0) return <p className="vide">Aucun événement.</p>;
   const couleurs = [PALETTE_TEXTE[m.couleur_dom], PALETTE_TEXTE[m.couleur_ext]];
-  let score = '0-0';
   return (
     <ol className="timeline">
       {lignes.map((l, i) => {
-        if (l.type === 'but') score = l.detail.split(' · ')[1];
         if (l.type === 'fin') {
-          const { titre, details } = finDePeriode(l, i === lignes.length - 1);
+          const details = [l.min, l.precision].filter(Boolean).join(', ');
           return (
             <li key={i} className="periode">
-              <strong>{titre}, {score.replace('-', ' - ')}</strong>
-              <span className="precision">{[l.min, ...details].join(', ')}</span>
+              <strong>{[titrePeriode(l, i === lignes.length - 1), l.score?.replace('-', ' - ')].filter(Boolean).join(', ')}</strong>
+              {details && <span className="precision">{details}</span>}
             </li>
           );
         }
