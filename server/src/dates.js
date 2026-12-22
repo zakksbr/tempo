@@ -13,6 +13,11 @@ export function versLocal(secondes) {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
+// Horodatage (secondes) -> "16:11:50", à Paris.
+export function heureLocale(secondes) {
+  return new Date(secondes * 1000).toLocaleTimeString('fr-FR', { timeZone: FUSEAU, hourCycle: 'h23' });
+}
+
 // Date du jour à Paris : "2026-12-20".
 export function aujourdhui(maintenant = new Date()) {
   return versLocal(Math.floor(maintenant.getTime() / 1000)).slice(0, 10);
