@@ -9,7 +9,7 @@
 //     stade, notes,                   (facultatifs : match créé sur la montre ou importé)
 //     issue }
 // `arrets` peut valoir null (match reconstitué sans compteur d'arrêts).
-import { MOTIFS, RESSENTIS } from './regles.js';
+import { EVALUATIONS, MOTIFS, RESSENTIS, THEMES } from './regles.js';
 
 const PERIODES = ['1re mi-temps', '2e mi-temps', '1re prolongation', '2e prolongation'];
 
@@ -119,8 +119,21 @@ function nomComplet(nom, abreviation) {
   return nom ? `${nom} (${abreviation})` : abreviation;
 }
 
+function debriefEnMarkdown(debriefs) {
+  if (debriefs.length === 0) return [];
+  const out = ['## Débrief', ''];
+  for (const { cle, nom } of THEMES) {
+    const d = debriefs.find((x) => x.theme === cle);
+    if (!d) continue;
+    out.push(`### ${nom}${d.evaluation ? ` : ${EVALUATIONS[d.evaluation - 1].toLowerCase()}` : ''}`, '');
+    if (d.constat) out.push(d.constat, '');
+    if (d.a_travailler) out.push(`À travailler : ${d.a_travailler}`, '');
+  }
+  return out;
+}
+
 // Export Markdown d'un match terminé (aide FMI, lecture par un LLM).
-export function enMarkdown(match, cr, lignes) {
+export function enMarkdown(match, cr, lignes, debriefs = []) {
   const s = score(cr);
   const d = donnees(cr);
   const out = [];
@@ -145,5 +158,6 @@ export function enMarkdown(match, cr, lignes) {
   }
   out.push('');
   if (match.bilan) out.push("## Notes d'après-match", '', match.bilan, '');
+  out.push(...debriefEnMarkdown(debriefs));
   return out.join('\n');
 }

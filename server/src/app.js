@@ -9,6 +9,7 @@
 //   DELETE /api/matchs/:id                suppression, compte rendu compris
 //   GET    /api/matchs/:id/export         compte rendu en Markdown (?format=json pour le JSON brut)
 //   GET    /api/montre                    état de la montre : derniers échanges
+//   Débriefs et conseils par thème : voir debriefs.js
 //
 //   Montre (via l'appli Garmin Connect de l'iPhone)
 //   GET    /api/montre/matchs             matchs à venir, format compact
@@ -18,6 +19,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { validerBilan, validerMatch, indexCouleur, dureeParDefaut } from './regles.js';
 import { aujourdhui, horodatage, libelles, versLocal } from './dates.js';
+import { debriefsDuMatch, routesDebriefs } from './debriefs.js';
 import { construireTimeline, donnees, enMarkdown, score } from './timeline.js';
 
 export function creerApp(db, { dossierWeb } = {}) {
@@ -40,12 +42,14 @@ export function creerApp(db, { dossierWeb } = {}) {
   // ---- Dashboard ----
 
   app.get('/api/matchs', (req, res) => {
-    const matchs = db.prepare('SELECT * FROM matchs ORDER BY date ASC').all();
+    const matchs = db.prepare(`SELECT m.*, EXISTS (SELECT 1 FROM debriefs d WHERE d.match_id = m.id) AS debriefe
+      FROM matchs m ORDER BY m.date ASC`).all();
     const auj = aujourdhui();
     res.json(matchs.map((m) => {
       const cr = compteRenduDe(m.id);
       return {
         ...versApi(m),
+        debriefe: m.debriefe === 1,
         termine: cr != null,
         aVenir: cr == null && m.date.slice(0, 10) >= auj,
         score: cr ? score(cr.contenu) : null,
@@ -59,6 +63,7 @@ export function creerApp(db, { dossierWeb } = {}) {
     const cr = compteRenduDe(m.id);
     res.json({
       match: versApi(m),
+      debriefs: debriefsDuMatch(db, m.id),
       compteRendu: cr && {
         recuLe: cr.ligne.recu_le,
         score: score(cr.contenu),
@@ -120,8 +125,10 @@ export function creerApp(db, { dossierWeb } = {}) {
     const nom = `${m.date.slice(0, 10)}-${m.equipe_dom}-${m.equipe_ext}.md`.toLowerCase();
     res.type('text/markdown; charset=utf-8')
       .set('Content-Disposition', `attachment; filename="${nom}"`)
-      .send(enMarkdown(m, cr.contenu, construireTimeline(cr.contenu)));
+      .send(enMarkdown(m, cr.contenu, construireTimeline(cr.contenu), debriefsDuMatch(db, m.id)));
   });
+
+  routesDebriefs(app, db);
 
   app.get('/api/montre', (req, res) => {
     const dernier = (type) => db.prepare('SELECT * FROM echanges WHERE type = ? ORDER BY id DESC LIMIT 1').get(type) ?? null;
