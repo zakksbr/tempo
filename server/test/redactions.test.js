@@ -6,6 +6,8 @@ import { ouvrirBase } from '../src/base.js';
 import { creerApp } from '../src/app.js';
 import { creerRedacteur } from '../src/redacteur.js';
 import { lireDebrief, nombresInconnus } from '../src/consignes.js';
+import { choisirExemples } from '../src/exemples.js';
+import { decouperEnIdees } from '../src/notes.js';
 
 const DEBUT = 1_790_000_000;
 let ollama;
@@ -67,34 +69,35 @@ const debrief = (...themes) => JSON.stringify({ themes });
 
 test('débrief : notes et faits envoyés, brouillon par thème, rien d\'enregistré', async () => {
   repondre = () => debrief(
-    { theme: 'physique', constat: 'Fatigué dès la 78e.', a_travailler: '' },
-    { theme: 'discipline', constat: 'Le n° 4 a contesté.', a_travailler: '' },
+    { theme: 'physique', notes: [2], constat: 'Fatigué dès la 78e.', a_travailler: '' },
+    { theme: 'discipline', notes: [1], constat: 'Le n° 4 a contesté.', a_travailler: '' },
   );
-  const id = await match();
+  const id = await match('- le 4 a contesté, jlui ai rien dit\n- cuit a la fin\n- filets pas verifies');
   assert.equal((await api('POST', `/api/matchs/${id}/redactions`, { type: 'debrief' })).status, 202);
   const [r] = await finie(id);
   assert.equal(r.etat, 'pret');
   assert.deepEqual(r.resultat, [
-    { theme: 'discipline', constat: 'Le n° 4 a contesté.', a_travailler: '', aVerifier: [] },
-    { theme: 'physique', constat: 'Fatigué dès la 78e.', a_travailler: '', aVerifier: ['78'] }, // 78 : inventé
+    { n: 0, theme: 'discipline', notes: ['le 4 a contesté, jlui ai rien dit'], constat: 'Le n° 4 a contesté.', a_travailler: '', aVerifier: [] },
+    { n: 1, theme: 'physique', notes: ['cuit a la fin'], constat: 'Fatigué dès la 78e.', a_travailler: '', aVerifier: ['78'] }, // 78 : inventé
+    { n: 2, theme: null, notes: ['filets pas verifies'], constat: 'filets pas verifies', a_travailler: '', aVerifier: [] }, // oublié par Qwen
   ]);
   const [demande] = recues;
   assert.equal(demande.model, 'qwen-test');
   assert.equal(demande.think, false);
   assert.equal(demande.format.type, 'object');
   assert.match(demande.prompt, /30', carton rouge, n° 7, équipe MOR, Faute grossière/);
-  assert.match(demande.prompt, /le 4 a contesté, jlui ai rien dit/);
+  assert.match(demande.prompt, /1\. le 4 a contesté, jlui ai rien dit\n2\. cuit a la fin/);
   assert.deepEqual((await api('GET', `/api/matchs/${id}`)).corps.debriefs, []);
 });
 
-test('relecture : un thème retiré, puis le dernier efface le brouillon', async () => {
-  repondre = () => debrief({ theme: 'parole', constat: 'A', a_travailler: '' }, { theme: 'sifflet', constat: 'B', a_travailler: '' });
+test('relecture : une proposition ignorée, puis la dernière efface le brouillon', async () => {
+  repondre = () => debrief({ theme: 'parole', notes: [1], constat: 'A', a_travailler: '' }, { theme: 'sifflet', notes: [1], constat: 'B', a_travailler: '' });
   const id = await match();
   const { corps } = await api('POST', `/api/matchs/${id}/redactions`, { type: 'debrief' });
   await finie(id);
-  const reste = await api('PUT', `/api/redactions/${corps.id}`, { retirer: 'parole' });
+  const reste = await api('PUT', `/api/redactions/${corps.id}`, { retirer: 0 });
   assert.deepEqual(reste.corps.resultat.map((t) => t.theme), ['sifflet']);
-  assert.equal((await api('PUT', `/api/redactions/${corps.id}`, { retirer: 'sifflet' })).corps, null);
+  assert.equal((await api('PUT', `/api/redactions/${corps.id}`, { retirer: 1 })).corps, null);
   assert.deepEqual((await api('GET', `/api/matchs/${id}/redactions`)).corps, []);
 });
 
@@ -163,10 +166,57 @@ test('demandes refusées : pas de notes, pas de Qwen', async () => {
   sans.close();
 });
 
+test('proposition gardée : ajoutée au débrief, puis montrée en exemple', async () => {
+  repondre = () => debrief({ theme: 'parole', notes: [1], constat: 'Beaucoup de contestations.', a_travailler: '' });
+  const id = await match('bcp de contestations du banc');
+  await api('PUT', `/api/matchs/${id}/debrief/discipline`, { evaluation: 2, constat: 'Déjà écrit.', a_travailler: '' });
+  const { corps } = await api('POST', `/api/matchs/${id}/redactions`, { type: 'debrief' });
+  await finie(id);
+  const garder = (reste) => api('POST', `/api/redactions/${corps.id}/garder`, { n: 0, constat: 'Le banc a beaucoup contesté.', a_travailler: 'Rappeler à l\'ordre plus tôt.', ...reste });
+  assert.equal((await garder({ theme: null })).status, 400);
+  assert.equal((await garder({ n: 7, theme: 'discipline' })).status, 404);
+  const r = await garder({ theme: 'discipline' }); // Qwen avait dit « parole »
+  assert.deepEqual(r.corps, {
+    debrief: { theme: 'discipline', evaluation: 2, constat: 'Déjà écrit.\nLe banc a beaucoup contesté.', a_travailler: 'Rappeler à l\'ordre plus tôt.' },
+    redaction: null,
+  });
+  assert.equal((await api('GET', '/api/redacteur')).corps.exemples, 1);
+
+  const suivant = await match('encore des contestations du banc');
+  await api('POST', `/api/matchs/${suivant}/redactions`, { type: 'debrief' });
+  await finie(suivant);
+  assert.match(recues[0].system, /Note : bcp de contestations du banc\nGardé : .*"theme":"discipline".*Le banc a beaucoup contesté/);
+  assert.doesNotMatch(recues[0].prompt, /Le banc a beaucoup/);
+});
+
+test('exemples : les plus proches d\'abord, sans dépasser la place', () => {
+  const exemple = (id, note, corrige = 0) => ({ id, note, constat: 'x', a_travailler: '', corrige });
+  const choisis = choisirExemples('trop dans l\'axe, contestations', [
+    exemple(1, 'filets pas vérifiés'), exemple(2, 'le 8 contestait'), exemple(3, 'dans l\'axe'.padEnd(1600, '.')), exemple(4, 'retard', 1),
+  ]);
+  assert.deepEqual(choisis.map((e) => e.id), [2, 4, 1]);
+});
+
+test('notes découpées en idées', () => {
+  assert.deepEqual(decouperEnIdees('- cuit a la fin\n2) trop dans l\'axe. Le 8 a contesté !\n\n...'), ['cuit a la fin', 'trop dans l\'axe.', 'Le 8 a contesté !']);
+  assert.deepEqual(decouperEnIdees('victoire 7 0'), ['victoire 7 0']);
+});
+
+test('rapport : le dernier corrigé donne le ton', async () => {
+  repondre = () => 'Brouillon.';
+  const id = await match('');
+  const { corps } = await api('POST', `/api/matchs/${id}/redactions`, { type: 'rapport', faits: 'un' });
+  await finie(id);
+  await api('PUT', `/api/redactions/${corps.id}`, { texte: 'Mon rapport relu.' });
+  await api('POST', `/api/matchs/${id}/redactions`, { type: 'rapport', faits: 'deux' });
+  await finie(id, 2);
+  assert.match(recues.at(-1).system, /ne reprends aucun fait :\nMon rapport relu\./);
+});
+
 test('lecture tolérante : texte autour du JSON, thème inconnu, thème en double', () => {
   const lu = lireDebrief(`\`\`\`json\n${debrief(
-    { theme: 'parole', constat: 'Un.', a_travailler: '' }, { theme: 'meteo', constat: 'Pluie' }, { theme: 'parole', constat: 'Deux.', a_travailler: 'Parler fort.' },
-  )}\n\`\`\``, '');
-  assert.deepEqual(lu, [{ theme: 'parole', constat: 'Un.\nDeux.', a_travailler: 'Parler fort.', aVerifier: [] }]);
+    { theme: 'parole', notes: [1, 9], constat: 'Un.', a_travailler: '' }, { theme: 'meteo', constat: 'Pluie' }, { theme: 'parole', constat: 'Deux.', a_travailler: 'Parler fort.' },
+  )}\n\`\`\``, { source: '', idees: ['une idée'] });
+  assert.deepEqual(lu, [{ n: 0, theme: 'parole', notes: ['une idée'], constat: 'Un.\nDeux.', a_travailler: 'Parler fort.', aVerifier: [] }]);
   assert.deepEqual(nombresInconnus('45+2, n° 9', "45' et n° 9"), ['2']);
 });
