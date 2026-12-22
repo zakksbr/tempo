@@ -173,7 +173,7 @@ test('compte rendu rattaché au match du dashboard, sans doublon au renvoi', asy
   assert.equal(r2.corps.deja, true);
 
   const detail = await api(`/api/matchs/${id}`);
-  assert.deepEqual(detail.corps.compteRendu.score, [1, 1]);
+  assert.deepEqual(detail.corps.score, [1, 1]);
   const t = detail.corps.compteRendu.timeline;
   assert.equal(t[0].min, "12'");
   assert.equal(t[0].type, 'carton');
@@ -237,6 +237,36 @@ test('compte rendu reconstitué : sans arrêts, avec distance et cardio', async 
   assert.equal(d.distance, 9012);
   assert.equal(d.fcMoyenne, 142);
   assert.equal(d.periodes[0].arrets, null);
+});
+
+test('score saisi à la main : remplace celui de la timeline, qui ne suit plus le score', async () => {
+  const cree = await api('/api/matchs', { method: 'POST', body: { ...fiche(), epreuve: 'U19, poule B', indemnite: '64,70' } });
+  const id = cree.corps.id;
+  assert.equal(cree.corps.indemnite, 64.7);
+  await api('/api/montre/comptes-rendus', { method: 'POST', body: { ...compteRendu(id), debut: 1766270000 } });
+  const but = async () => (await api(`/api/matchs/${id}`)).corps.compteRendu.timeline.find((l) => l.type === 'but');
+  assert.equal((await but()).score, '1-0');
+
+  await api(`/api/matchs/${id}`, { method: 'PUT', body: { ...fiche(), score_dom: 6, score_ext: 1 } });
+  const detail = await api(`/api/matchs/${id}`);
+  assert.deepEqual(detail.corps.score, [6, 1]);
+  assert.equal(detail.corps.match.epreuve, 'U19, poule B');
+  assert.equal((await but()).score, undefined);
+  assert.match((await api(`/api/matchs/${id}/export`)).corps, /# CUB 6-1 MORON/);
+
+  assert.equal((await api(`/api/matchs/${id}`, { method: 'PUT', body: { ...fiche(), score_dom: 2, score_ext: null } })).status, 400);
+});
+
+test('match reconstitué : numéros, motifs et fins de période inconnus', () => {
+  const lignes = construireTimeline({
+    reconstitue: true, equipes: ['A', 'B'],
+    periodes: [{ type: 0, depart: 0, duree: 45, debut: 0, fin: 2900, finConnue: false }],
+    journal: [{ type: 'but', eq: 0, num: null, min: '3', ts: 180 }, { type: 'carton', eq: 1, num: 5, c: 'J', motif: null, min: '9', ts: 540 }],
+  });
+  assert.deepEqual(lignes.map((l) => l.min), ["3'", "9'", '']);
+  assert.equal(lignes[0].texte, 'A · 1-0');
+  assert.equal(lignes[1].texte, '5 B');
+  assert.equal(lignes[2].score, '1-0');
 });
 
 test('timeline : minute de fin de période', () => {

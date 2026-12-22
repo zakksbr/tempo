@@ -78,12 +78,29 @@ function abreviation(valeur, nom, erreurs) {
   return texte;
 }
 
+const absent = (valeur) => valeur == null || valeur === '';
+
+// Score saisi à la main : les deux nombres, ou aucun.
+function scoreSaisi(dom, ext, erreurs) {
+  if (absent(dom) && absent(ext)) return { score_dom: null, score_ext: null };
+  if (absent(dom) || absent(ext)) erreurs.push('score : les deux équipes, ou aucune');
+  return { score_dom: entier(dom ?? 0, 0, 99, 'score domicile', erreurs), score_ext: entier(ext ?? 0, 0, 99, 'score extérieur', erreurs) };
+}
+
+function montant(valeur, erreurs) {
+  if (absent(valeur)) return null;
+  const n = Number(String(valeur).replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0 || n > 9999) erreurs.push('indemnité : montant en euros');
+  return Math.round(n * 100) / 100;
+}
+
 // Fiche de match du dashboard -> colonnes de la table matchs.
 // Renvoie { match } ou { erreurs: [...] }.
 export function validerMatch(corps) {
   const erreurs = [];
   const c = corps ?? {};
   const date = String(c.date ?? '');
+  const score = scoreSaisi(c.score_dom, c.score_ext, erreurs);
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(date)) {
     erreurs.push('date : format AAAA-MM-JJTHH:MM');
   }
@@ -103,6 +120,9 @@ export function validerMatch(corps) {
     carton_blanc: c.carton_blanc === false || c.carton_blanc === 0 ? 0 : 1,
     role: entier(c.role ?? 0, 0, 1, 'rôle', erreurs),
     notes: String(c.notes ?? '').trim().slice(0, 500),
+    epreuve: String(c.epreuve ?? '').trim().slice(0, 120),
+    ...score,
+    indemnite: montant(c.indemnite, erreurs),
   };
   return erreurs.length > 0 ? { erreurs } : { match };
 }
@@ -143,4 +163,17 @@ export function validerConseil(corps) {
   if (!TYPES_CONSEIL.includes(conseil.type)) erreurs.push('type inconnu');
   if (!conseil.texte) erreurs.push('texte vide');
   return erreurs.length > 0 ? { erreurs } : { conseil };
+}
+
+// Position du terrain, réglée à la main : centre (mètres), sens de la longueur (degrés), dimensions.
+// Renvoie null si une valeur est impossible.
+export function validerTerrain(corps) {
+  const bornes = { x: [-1000, 1000], y: [-1000, 1000], angle: [-360, 360], longueur: [30, 130], largeur: [20, 100] };
+  const terrain = {};
+  for (const [cle, [min, max]] of Object.entries(bornes)) {
+    const n = Number(corps?.[cle]);
+    if (absent(corps?.[cle]) || !Number.isFinite(n) || n < min || n > max) return null;
+    terrain[cle] = n;
+  }
+  return terrain;
 }

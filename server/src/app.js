@@ -39,6 +39,12 @@ export function creerApp(db, { dossierWeb } = {}) {
     return ligne ? { ligne, contenu: JSON.parse(ligne.contenu) } : null;
   }
 
+  // Score saisi à la main s'il y en a un, sinon celui des buts de la timeline.
+  function scoreDe(m, cr) {
+    if (m.score_dom != null) return [m.score_dom, m.score_ext];
+    return cr ? score(cr.contenu) : null;
+  }
+
   // ---- Dashboard ----
 
   app.get('/api/matchs', (req, res) => {
@@ -52,7 +58,7 @@ export function creerApp(db, { dossierWeb } = {}) {
         debriefe: m.debriefe === 1,
         termine: cr != null,
         aVenir: cr == null && m.date.slice(0, 10) >= auj,
-        score: cr ? score(cr.contenu) : null,
+        score: scoreDe(m, cr),
       };
     }));
   });
@@ -64,10 +70,10 @@ export function creerApp(db, { dossierWeb } = {}) {
     res.json({
       match: versApi(m),
       debriefs: debriefsDuMatch(db, m.id),
+      score: scoreDe(m, cr),
       compteRendu: cr && {
         recuLe: cr.ligne.recu_le,
-        score: score(cr.contenu),
-        timeline: construireTimeline(cr.contenu),
+        timeline: construireTimeline(cr.contenu, scoreDe(m, cr)),
         donnees: donnees(cr.contenu),
       },
     });
@@ -78,9 +84,9 @@ export function creerApp(db, { dossierWeb } = {}) {
     if (erreurs) return res.status(400).json({ erreurs });
     const maintenant = horodatage();
     const r = db.prepare(`INSERT INTO matchs (date, stade, equipe_dom, equipe_ext, nom_dom, nom_ext, couleur_dom, couleur_ext,
-        competition, categorie, duree, carton_blanc, role, notes, cree_le, modifie_le)
+        competition, categorie, duree, carton_blanc, role, notes, epreuve, score_dom, score_ext, indemnite, cree_le, modifie_le)
       VALUES (:date, :stade, :equipe_dom, :equipe_ext, :nom_dom, :nom_ext, :couleur_dom, :couleur_ext,
-        :competition, :categorie, :duree, :carton_blanc, :role, :notes, :cree_le, :modifie_le)`)
+        :competition, :categorie, :duree, :carton_blanc, :role, :notes, :epreuve, :score_dom, :score_ext, :indemnite, :cree_le, :modifie_le)`)
       .run({ ...match, cree_le: maintenant, modifie_le: maintenant });
     res.status(201).json(versApi(lireMatch.get(Number(r.lastInsertRowid))));
   });
@@ -89,12 +95,14 @@ export function creerApp(db, { dossierWeb } = {}) {
     const id = Number(req.params.id);
     const actuel = lireMatch.get(id);
     if (!actuel) return res.status(404).json({ erreur: 'match introuvable' });
-    // noms complets absents de la requête : gardés
-    const { match, erreurs } = validerMatch({ nom_dom: actuel.nom_dom, nom_ext: actuel.nom_ext, ...req.body });
+    // champs facultatifs absents de la requête : gardés
+    const { nom_dom, nom_ext, epreuve, score_dom, score_ext, indemnite } = actuel;
+    const { match, erreurs } = validerMatch({ nom_dom, nom_ext, epreuve, score_dom, score_ext, indemnite, ...req.body });
     if (erreurs) return res.status(400).json({ erreurs });
     db.prepare(`UPDATE matchs SET date = :date, stade = :stade, equipe_dom = :equipe_dom, equipe_ext = :equipe_ext,
         nom_dom = :nom_dom, nom_ext = :nom_ext, couleur_dom = :couleur_dom, couleur_ext = :couleur_ext, competition = :competition, categorie = :categorie,
-        duree = :duree, carton_blanc = :carton_blanc, role = :role, notes = :notes, modifie_le = :modifie_le
+        duree = :duree, carton_blanc = :carton_blanc, role = :role, notes = :notes,
+        epreuve = :epreuve, score_dom = :score_dom, score_ext = :score_ext, indemnite = :indemnite, modifie_le = :modifie_le
       WHERE id = :id`).run({ ...match, modifie_le: horodatage(), id });
     res.json(versApi(lireMatch.get(id)));
   });
@@ -125,7 +133,7 @@ export function creerApp(db, { dossierWeb } = {}) {
     const nom = `${m.date.slice(0, 10)}-${m.equipe_dom}-${m.equipe_ext}.md`.toLowerCase();
     res.type('text/markdown; charset=utf-8')
       .set('Content-Disposition', `attachment; filename="${nom}"`)
-      .send(enMarkdown(m, cr.contenu, construireTimeline(cr.contenu), debriefsDuMatch(db, m.id)));
+      .send(enMarkdown(m, cr.contenu, construireTimeline(cr.contenu, scoreDe(m, cr)), scoreDe(m, cr), debriefsDuMatch(db, m.id)));
   });
 
   routesDebriefs(app, db);
@@ -137,7 +145,7 @@ export function creerApp(db, { dossierWeb } = {}) {
       derniereSynchro: telechargement?.date ?? null,
       matchsCharges: telechargement ? JSON.parse(telechargement.detail) : [],
       dernierCompteRendu: dernier('compte_rendu')?.date ?? null,
-      comptesRendus: db.prepare('SELECT COUNT(*) AS n FROM comptes_rendus').get().n,
+      comptesRendus: db.prepare("SELECT COUNT(*) AS n FROM echanges WHERE type = 'compte_rendu'").get().n,
     });
   });
 
@@ -188,7 +196,8 @@ export function creerApp(db, { dossierWeb } = {}) {
     }
     db.prepare('INSERT INTO comptes_rendus (match_id, cle, recu_le, contenu) VALUES (?, ?, ?, ?)')
       .run(matchId, cle, horodatage(), JSON.stringify(cr));
-    noterEchange.run(horodatage(), 'compte_rendu', String(matchId));
+    // un match saisi après coup (import) n'est pas un échange avec la montre
+    if (!cr.reconstitue) noterEchange.run(horodatage(), 'compte_rendu', String(matchId));
     res.status(201).json({ id: matchId });
   });
 

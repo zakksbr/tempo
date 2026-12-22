@@ -8,7 +8,9 @@
 //     distance, fcMoyenne, fcMax,     (facultatifs : activité de la montre, périodes de jeu)
 //     stade, notes,                   (facultatifs : match créé sur la montre ou importé)
 //     issue }
-// `arrets` peut valoir null (match reconstitué sans compteur d'arrêts).
+//     reconstitue,                    (facultatif : match saisi après coup, sans la montre)
+// Match reconstitué : `arrets` vaut null, `finConnue: false` si la fin d'une période n'est pas connue,
+// un numéro ou un motif peut manquer, `sprints` et les buts aussi.
 import { EVALUATIONS, MOTIFS, RESSENTIS, THEMES } from './regles.js';
 
 const PERIODES = ['1re mi-temps', '2e mi-temps', '1re prolongation', '2e prolongation'];
@@ -29,56 +31,60 @@ export function minuteFin(p) {
   return String(Math.floor(chrono / 60) + 1);
 }
 
-// Lignes de la timeline, dans l'ordre du match.
-// Chaque ligne : { min, type, couleur?, eq?, texte, detail? }.
-// `texte` avec le nom de l'équipe (export), `detail` sans (frise du dashboard, équipe donnée par le côté).
-export function construireTimeline(cr) {
-  const equipes = cr.equipes ?? ['DOMICILE', 'EXTÉRIEUR'];
-  const elements = [];
-  for (const e of cr.journal ?? []) {
-    elements.push({ ts: e.ts ?? 0, e });
-  }
-  for (const p of cr.periodes ?? []) {
-    if (p.fin != null) {
-      elements.push({ ts: p.fin, periode: p });
-    }
-  }
+// Lignes de la timeline, dans l'ordre du match :
+//   { min, type, couleur?, eq?, num?, entrant?, precision?, score?, texte }
+// `texte` résume la ligne avec le nom de l'équipe (export) ; le dashboard se sert des autres champs.
+// `scoreFinal` : si des buts manquent dans la timeline, le score n'est pas suivi but par but.
+export function construireTimeline(cr, scoreFinal = score(cr)) {
+  const elements = [
+    ...(cr.journal ?? []).map((e) => ({ ts: e.ts ?? 0, e })),
+    ...(cr.periodes ?? []).filter((p) => p.fin != null).map((p) => ({ ts: p.fin, periode: p })),
+  ];
   // à horodatage égal, l'événement avant la fin de période
   elements.sort((a, b) => a.ts - b.ts || (a.periode ? 1 : 0) - (b.periode ? 1 : 0));
 
-  const score = [0, 0];
-  const lignes = [];
-  for (const x of elements) {
-    if (x.periode) {
-      const p = x.periode;
-      let texte = PERIODES[p.type] ?? 'Période';
-      if (p.arrets != null) texte += ` · arrêts ${duree(p.arrets)}`;
-      if (p.ta != null) texte += ` · temps additionnel +${p.ta}`;
-      lignes.push({ min: minuteFin(p), type: 'fin', texte });
-      continue;
+  const suivi = scoreFinal.join() === score(cr).join() ? [0, 0] : null;
+  return elements.map((x) => (x.periode ? lignePeriode(x.periode, suivi) : ligneEvenement(x.e, cr.equipes ?? ['DOMICILE', 'EXTÉRIEUR'], suivi)))
+    .filter(Boolean);
+}
+
+function lignePeriode(p, suivi) {
+  const precision = [
+    p.arrets != null ? `arrêts ${duree(p.arrets)}` : null,
+    p.ta != null ? `temps additionnel +${p.ta}` : null,
+  ].filter(Boolean);
+  const nom = PERIODES[p.type] ?? 'Période';
+  return {
+    min: p.finConnue === false ? '' : minuteFin(p), type: 'fin', nom,
+    precision: precision.join(', '), score: suivi?.join('-'), texte: [nom, ...precision].join(' · '),
+  };
+}
+
+function ligneEvenement(e, equipes, suivi) {
+  const nom = equipes[e.eq] ?? '';
+  const base = { min: e.min === 'TAB' ? 'TAB' : `${e.min}'`, type: e.type, eq: e.eq, num: e.num ?? null };
+  const joueur = [e.num, nom].filter((x) => x != null && x !== '').join(' ');
+  const avec = (precision, reste = {}) => ({ ...base, ...reste, precision, texte: [joueur, precision].filter(Boolean).join(' · ') });
+  switch (e.type) {
+    case 'but': {
+      if (!suivi) return avec('');
+      suivi[e.eq] += 1;
+      return avec(suivi.join('-'), { score: suivi.join('-') });
     }
-    const e = x.e;
-    const nom = equipes[e.eq] ?? '';
-    const min = e.min === 'TAB' ? 'TAB' : `${e.min}'`;
-    if (e.type === 'but') {
-      score[e.eq] += 1;
-      lignes.push({ min, type: 'but', eq: e.eq, texte: `${e.num} ${nom} · ${score[0]}-${score[1]}`, detail: `${e.num} · ${score[0]}-${score[1]}` });
-    } else if (e.type === 'carton') {
-      const texte = e.c === 'B'
-        ? `${e.num} ${nom} · exclusion 10 min`
-        : `${e.num} ${nom} · ${e.motif} ${MOTIFS[e.motif] ?? ''}`.trim();
-      const detail = e.c === 'B' ? `${e.num} · exclusion 10 min` : `${e.num} · ${MOTIFS[e.motif] ?? e.motif}`;
-      lignes.push({ min, type: 'carton', couleur: e.c, eq: e.eq, texte, detail });
-    } else if (e.type === 'remplacement') {
-      lignes.push({ min, type: 'remplacement', eq: e.eq, texte: `${e.num} > ${e.entrant} ${nom}`, detail: `${e.num} > ${e.entrant}` });
-    } else if (e.type === 'blessure') {
-      lignes.push({ min, type: 'blessure', eq: e.eq, texte: `${e.num} ${nom} · blessure ${duree(e.duree)}`, detail: `${e.num} · blessure ${duree(e.duree)}` });
-    } else if (e.type === 'tab') {
+    case 'carton':
+      if (e.c === 'B') return avec('exclusion 10 min', { couleur: 'B' });
+      return { ...avec(MOTIFS[e.motif] ?? e.motif ?? '', { couleur: e.c }), texte: `${joueur}${e.motif ? ` · ${e.motif} ${MOTIFS[e.motif] ?? ''}`.trimEnd() : ''}` };
+    case 'remplacement':
+      return { ...base, entrant: e.entrant ?? null, texte: `${e.num ?? '?'} > ${e.entrant ?? '?'} ${nom}` };
+    case 'blessure':
+      return avec(e.duree == null ? 'blessure' : `blessure ${duree(e.duree)}`);
+    case 'tab': {
       const gagnant = e.s0 > e.s1 ? equipes[0] : equipes[1];
-      lignes.push({ min: 'TAB', type: 'tab', texte: `Tirs au but ${e.s0}-${e.s1} · ${gagnant}` });
+      return { min: 'TAB', type: 'tab', texte: `Tirs au but ${e.s0}-${e.s1} · ${gagnant}` };
     }
+    default:
+      return null;
   }
-  return lignes;
 }
 
 // Score final (buts du journal).
@@ -92,7 +98,7 @@ export function score(cr) {
 
 // Données chiffrées : arrêts et temps additionnel par période, sprints, tirs au but.
 export function donnees(cr) {
-  const sprints = cr.sprints ?? [];
+  const { sprints } = cr; // absent d'un match reconstitué
   const tab = cr.tab && cr.tab.premier != null
     ? [0, 1].map((eq) => cr.tab.tirs.filter((t) => t.eq === eq && t.ok).length)
     : null;
@@ -102,9 +108,9 @@ export function donnees(cr) {
       arrets: p.arrets == null ? null : duree(p.arrets),
       ta: p.ta ?? null,
     })),
-    sprints: sprints.length,
-    vitesseMax: sprints.reduce((m, s) => Math.max(m, s.vmax ?? 0), 0),
-    distanceSprints: sprints.reduce((t, s) => t + (s.dist ?? 0), 0),
+    sprints: sprints ? sprints.length : null,
+    vitesseMax: sprints?.length ? Math.max(...sprints.map((s) => s.vmax ?? 0)) : cr.vitesseMax ?? null,
+    distanceSprints: sprints?.length ? sprints.reduce((t, s) => t + (s.dist ?? 0), 0) : null,
     tirsAuBut: tab,
     distance: typeof cr.distance === 'number' ? Math.round(cr.distance) : null,
     fcMoyenne: typeof cr.fcMoyenne === 'number' ? Math.round(cr.fcMoyenne) : null,
@@ -133,20 +139,20 @@ function debriefEnMarkdown(debriefs) {
 }
 
 // Export Markdown d'un match terminé (aide FMI, lecture par un LLM).
-export function enMarkdown(match, cr, lignes, debriefs = []) {
-  const s = score(cr);
+export function enMarkdown(match, cr, lignes, s, debriefs = []) {
   const d = donnees(cr);
   const out = [];
   out.push(`# ${nomComplet(match.nom_dom, match.equipe_dom)} ${s[0]}-${s[1]} ${nomComplet(match.nom_ext, match.equipe_ext)}`);
   out.push('');
   out.push(`- Date : ${match.date.replace('T', ' ')}`);
+  if (match.epreuve) out.push(`- Compétition : ${match.epreuve}`);
   if (match.stade) out.push(`- Stade : ${match.stade}`);
   if (d.tirsAuBut) out.push(`- Tirs au but : ${d.tirsAuBut[0]}-${d.tirsAuBut[1]}`);
   for (const p of d.periodes) {
     const details = [p.arrets != null ? `arrêts ${p.arrets}` : null, p.ta != null ? `temps additionnel +${p.ta}` : null].filter(Boolean);
     out.push(`- ${p.libelle}${details.length ? ` : ${details.join(', ')}` : ''}`);
   }
-  out.push(`- Sprints au-dessus de 18 km/h : ${d.sprints}`);
+  if (d.sprints != null) out.push(`- Sprints au-dessus de 18 km/h : ${d.sprints}`);
   if (d.distance != null) out.push(`- Distance de l'arbitre : ${(d.distance / 1000).toFixed(2)} km`);
   if (d.fcMoyenne != null) out.push(`- Fréquence cardiaque : moyenne ${d.fcMoyenne}, max ${d.fcMax ?? '?'}`);
   if (match.ressenti != null) out.push(`- Ressenti : ${RESSENTIS[match.ressenti - 1]}`);
@@ -154,7 +160,7 @@ export function enMarkdown(match, cr, lignes, debriefs = []) {
   out.push('## Timeline');
   out.push('');
   for (const l of lignes) {
-    out.push(`- ${l.min} ${l.type.toUpperCase()} ${l.couleur ? `(${l.couleur}) ` : ''}${l.texte}`);
+    out.push(`- ${[l.min, l.type.toUpperCase()].filter(Boolean).join(' ')} ${l.couleur ? `(${l.couleur}) ` : ''}${l.texte}`);
   }
   out.push('');
   if (match.bilan) out.push("## Notes d'après-match", '', match.bilan, '');

@@ -24,6 +24,10 @@ CREATE TABLE IF NOT EXISTS matchs (
   notes        TEXT    NOT NULL DEFAULT '',   -- avant le match : numéro, consignes
   bilan        TEXT    NOT NULL DEFAULT '',   -- après le match : notes libres
   ressenti     INTEGER,                       -- 1 (très dur) à 5 (très bien), NULL si pas noté
+  epreuve      TEXT    NOT NULL DEFAULT '',   -- "Départemental 1, poule A, J7"
+  score_dom    INTEGER,                       -- score saisi à la main, NULL : celui de la timeline
+  score_ext    INTEGER,
+  indemnite    REAL,                          -- euros, kilomètres compris
   cree_le      TEXT    NOT NULL,
   modifie_le   TEXT    NOT NULL
 );
@@ -34,6 +38,16 @@ CREATE TABLE IF NOT EXISTS comptes_rendus (
   cle      TEXT    NOT NULL UNIQUE,           -- début du match + équipes : un renvoi ne crée pas de doublon
   recu_le  TEXT    NOT NULL,
   contenu  TEXT    NOT NULL                   -- JSON envoyé par la montre
+);
+
+CREATE TABLE IF NOT EXISTS traces (
+  match_id INTEGER PRIMARY KEY REFERENCES matchs(id) ON DELETE CASCADE,
+  nom      TEXT NOT NULL DEFAULT '',          -- nom du fichier Garmin
+  recu_le  TEXT NOT NULL,
+  points   TEXT NOT NULL,                     -- JSON, voir gps.js
+  tours    TEXT NOT NULL,
+  periodes TEXT NOT NULL DEFAULT 'null',      -- vraies heures de jeu, si corrigées
+  terrain  TEXT NOT NULL DEFAULT 'null'       -- position du terrain, si corrigée
 );
 
 CREATE TABLE IF NOT EXISTS debriefs (
@@ -70,6 +84,10 @@ const COLONNES_AJOUTEES = {
   nom_ext: "TEXT NOT NULL DEFAULT ''",
   bilan: "TEXT NOT NULL DEFAULT ''",
   ressenti: 'INTEGER',
+  epreuve: "TEXT NOT NULL DEFAULT ''",
+  score_dom: 'INTEGER',
+  score_ext: 'INTEGER',
+  indemnite: 'REAL',
 };
 
 function ajouterColonnes(db) {
