@@ -10,6 +10,7 @@
 //   GET    /api/matchs/:id/export         compte rendu en Markdown (?format=json pour le JSON brut)
 //   GET    /api/montre                    état de la montre : derniers échanges
 //   Débriefs et conseils par thème : voir debriefs.js
+//   Fichier Garmin, heatmap et sprints : voir physique.js
 //
 //   Montre (via l'appli Garmin Connect de l'iPhone)
 //   GET    /api/montre/matchs             matchs à venir, format compact
@@ -20,6 +21,7 @@ import { join } from 'node:path';
 import { validerBilan, validerMatch, indexCouleur, dureeParDefaut } from './regles.js';
 import { aujourdhui, horodatage, libelles, versLocal } from './dates.js';
 import { debriefsDuMatch, routesDebriefs } from './debriefs.js';
+import { routesPhysique } from './physique.js';
 import { construireTimeline, donnees, enMarkdown, score } from './timeline.js';
 
 export function creerApp(db, { dossierWeb } = {}) {
@@ -137,6 +139,7 @@ export function creerApp(db, { dossierWeb } = {}) {
   });
 
   routesDebriefs(app, db);
+  routesPhysique(app, db, compteRenduDe);
 
   app.get('/api/montre', (req, res) => {
     const dernier = (type) => db.prepare('SELECT * FROM echanges WHERE type = ? ORDER BY id DESC LIMIT 1').get(type) ?? null;
