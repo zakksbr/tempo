@@ -8,11 +8,23 @@ export const COMPETITIONS = ['Championnat', 'Coupe, prolongations', 'Coupe, tirs
 export const COMPETITIONS_COURTES = ['Championnat', 'Coupe, prol.', 'Coupe, t.a.b.'];
 export const ROLES = ['Central', 'Assistant'];
 export const RESSENTIS = ['Très dur', 'Dur', 'Moyen', 'Bien', 'Très bien'];
+export const THEMES = [
+  { cle: 'parole', nom: 'Prise de parole' },
+  { cle: 'discipline', nom: 'Discipline' },
+  { cle: 'placement', nom: 'Placement' },
+  { cle: 'physique', nom: 'Physique' },
+  { cle: 'lecture', nom: 'Lecture du jeu' },
+  { cle: 'sifflet', nom: 'Sifflet et gestes' },
+  { cle: 'assistants', nom: 'Assistants' },
+  { cle: 'organisation', nom: 'Organisation' },
+];
+export const EVALUATIONS = ['À corriger', 'Mitigé', 'Point fort'];
 
 export function dureeParDefaut(categorie) {
   return categorie === 0 ? 40 : 45;
 }
 
+const HEURE_INCONNUE = '00:00';
 const jours = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const joursLongs = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const moisCourts = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -30,14 +42,16 @@ export function jourCourt(date) {
   return `${jours[x.semaine]} ${x.d} ${moisCourts[x.m - 1]}`;
 }
 
-// "2026-12-20T15:00" -> "Dimanche 20 décembre à 15:00"
+// "2026-12-20T15:00" -> "Dimanche 20 décembre à 15:00". Minuit : heure inconnue, pas affichée.
 export function dateLongue(date) {
   const x = decouper(date);
-  return `${joursLongs[x.semaine]} ${x.d} ${mois[x.m - 1]} à ${x.h}`;
+  return `${joursLongs[x.semaine]} ${x.d} ${mois[x.m - 1]}${x.h === HEURE_INCONNUE ? '' : ` à ${x.h}`}`;
 }
 
+// "15:00", ou null si l'heure n'est pas connue.
 export function heure(date) {
-  return date.split('T')[1];
+  const h = date.split('T')[1];
+  return h === HEURE_INCONNUE ? null : h;
 }
 
 // Jours entre aujourd'hui et le match (négatif s'il est passé).

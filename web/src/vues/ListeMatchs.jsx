@@ -1,4 +1,4 @@
-// Liste des matchs : à venir, terminés, passés sans compte rendu.
+// Liste des matchs : à venir, terminés (avec ou sans timeline de la montre).
 import { useState } from 'react';
 import { CATEGORIES, PALETTE, heure, jourCourt, nomDom, nomExt } from '../regles.js';
 import Entete from './Entete.jsx';
@@ -18,12 +18,14 @@ function Equipe({ nom, couleur, buts }) {
 }
 
 function Match({ m, choisi }) {
+  const details = [CATEGORIES[m.categorie], m.role === 1 && 'assistant', !m.aVenir && !m.termine && 'sans timeline'];
+  const h = heure(m.date);
   return (
     <a className={`match${choisi ? ' choisi' : ''}`} href={`#/match/${m.id}`} aria-current={choisi ? 'page' : undefined}>
       <Equipe nom={nomDom(m)} couleur={m.couleur_dom} buts={m.score?.[0]} />
       <Equipe nom={nomExt(m)} couleur={m.couleur_ext} buts={m.score?.[1]} />
       <span className="quand">
-        {jourCourt(m.date)} à {heure(m.date)}, {CATEGORIES[m.categorie]}{m.role === 1 ? ', assistant' : ''}
+        {jourCourt(m.date)}{h && ` à ${h}`}, {details.filter(Boolean).join(', ')}
       </span>
     </a>
   );
@@ -34,8 +36,7 @@ export default function ListeMatchs({ matchs, erreur, selection, grand }) {
   const tous = matchs ?? [];
   const sections = [
     ['À venir', 1, tous.filter((m) => m.aVenir)],
-    ['Terminés', 2, tous.filter((m) => m.termine).reverse()],
-    ['Passés sans compte rendu', 2, tous.filter((m) => !m.aVenir && !m.termine).reverse()],
+    ['Terminés', 2, tous.filter((m) => !m.aVenir).reverse()],
   ].filter(([, groupe, liste]) => liste.length > 0 && (filtre === 0 || filtre === groupe));
 
   return (

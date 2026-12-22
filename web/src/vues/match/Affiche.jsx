@@ -14,7 +14,7 @@ function echeance(date) {
   const jours = joursAvant(date);
   if (jours === 0) return "aujourd'hui";
   if (jours === 1) return 'demain';
-  return jours > 1 ? `dans ${jours} jours` : 'sans compte rendu';
+  return jours > 1 ? `dans ${jours} jours` : 'sans timeline';
 }
 
 export default function Affiche({ m, score }) {
@@ -24,7 +24,7 @@ export default function Affiche({ m, score }) {
         <Equipe nom={m.nom_dom} abreviation={m.equipe_dom} couleur={m.couleur_dom} />
         {score
           ? <div className="affiche-score">{score[0]} - {score[1]}</div>
-          : <div className="affiche-score heure">{heure(m.date)}</div>}
+          : <div className="affiche-score heure">{joursAvant(m.date) < 0 ? '-' : heure(m.date) ?? '-'}</div>}
         <Equipe nom={m.nom_ext} abreviation={m.equipe_ext} couleur={m.couleur_ext} />
       </div>
       <p>{dateLongue(m.date)}{score ? '' : `, ${echeance(m.date)}`}</p>
