@@ -1,8 +1,8 @@
 // Dashboard Tempo.
-// Téléphone : un écran à la fois, menu Matchs / Débriefs / Montre en bas.
+// Téléphone : un écran à la fois, menu Matchs / Débriefs / Progrès / Montre en bas.
 // Ordinateur (900 px et plus) : barre en haut, liste à gauche, match ou thème choisi à droite.
 // Adresses : #/  #/match/12  #/match/12/modifier  #/nouveau  #/montre
-//            #/debriefs  #/debriefs/12  #/debriefs/themes  #/debriefs/themes/placement
+//            #/progres  #/debriefs  #/debriefs/12  #/debriefs/themes  #/debriefs/themes/placement
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import { THEMES } from './regles.js';
@@ -12,10 +12,14 @@ import Formulaire from './vues/Formulaire.jsx';
 import Montre from './vues/Montre.jsx';
 import ListeDebriefs from './vues/debriefs/ListeDebriefs.jsx';
 import PageTheme from './vues/debriefs/PageTheme.jsx';
+import Progres from './vues/progres/Progres.jsx';
 import { Chargement, Logo } from './vues/Logo.jsx';
 
 // À l'ouverture, le logo reste affiché le temps d'un tour d'aiguille.
 const OUVERTURE_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900;
+
+// Pages sans liste à côté.
+const PAGES_SEULES = ['progres', 'montre'];
 
 function lireAdresse() {
   const morceaux = window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -27,7 +31,7 @@ function lireAdresse() {
     return { page: 'debriefs', parTheme, theme: parTheme ? morceaux[2] : undefined, id: parTheme ? undefined : Number(morceaux[1]) || undefined };
   }
   if (morceaux[0] === 'nouveau') return { page: 'nouveau' };
-  if (morceaux[0] === 'montre') return { page: 'montre' };
+  if (PAGES_SEULES.includes(morceaux[0])) return { page: morceaux[0] };
   return { page: 'liste' };
 }
 
@@ -38,6 +42,7 @@ function aller(chemin) {
 const RUBRIQUES = [
   { cle: 'matchs', nom: 'Matchs', adresse: '#/' },
   { cle: 'debriefs', nom: 'Débriefs', adresse: '#/debriefs' },
+  { cle: 'progres', nom: 'Progrès', adresse: '#/progres' },
   { cle: 'montre', nom: 'Montre', adresse: '#/montre' },
 ];
 
@@ -138,12 +143,14 @@ export default function App() {
     );
   } else if (page === 'montre') {
     contenu = <Montre grand={grand} />;
+  } else if (page === 'progres') {
+    contenu = <Progres matchs={matchs ?? []} grand={grand} />;
   }
 
   const liste = page === 'debriefs'
     ? <ListeDebriefs matchs={matchs ?? []} suivi={suivi} erreur={erreur} parTheme={parTheme} selection={theme ?? id} grand={grand} />
     : <ListeMatchs matchs={matchs} erreur={erreur} selection={id} grand={grand} />;
-  const rubrique = ['debriefs', 'montre'].includes(page) ? page : 'matchs';
+  const rubrique = ['debriefs', ...PAGES_SEULES].includes(page) ? page : 'matchs';
   const menu = RUBRIQUES.map(({ cle, nom, adresse: href }) => (
     <a key={cle} className={`onglet${cle === rubrique ? ' actif' : ''}`} href={href}>{nom}</a>
   ));
@@ -158,8 +165,8 @@ export default function App() {
           <span className="espace" />
           <a className="bouton" href="#/nouveau">Ajouter un match</a>
         </header>
-        {page === 'montre' ? (
-          <main className="panneau seul">{contenu}</main>
+        {PAGES_SEULES.includes(page) ? (
+          <main className={`panneau seul${page === 'progres' ? ' large' : ''}`}>{contenu}</main>
         ) : (
           <div className="corps">
             <aside className="cote">{liste}</aside>
@@ -173,7 +180,7 @@ export default function App() {
   return (
     <div className="tel">
       <div className="defile">{contenu ?? liste}</div>
-      {(!contenu || page === 'montre') && <nav className="menu">{menu}</nav>}
+      {(!contenu || PAGES_SEULES.includes(page)) && <nav className="menu">{menu}</nav>}
     </div>
   );
 }

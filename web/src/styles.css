@@ -192,6 +192,37 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .attente .erreur { flex-basis: 100%; color: var(--rouge); }
 .proposition .attente { padding: 0; }
 
+.choix-theme { max-width: 100%; margin: 0 0 6px -4px; padding: 6px 0; border: 0; background: none; font-size: 17px; font-weight: 600; }
+.choix-theme option { color: #000; }
+.proposition > .precision { padding: 0 0 8px; }
+.apprentissage { padding: 0 var(--marge) 6px; font-size: 15px; color: var(--gris); }
+
+/* Progrès */
+.observations, .priorites, .sources { margin: 0; padding: 0; list-style: none; }
+.observation { margin: 0 var(--marge); padding: 12px 0 4px; border-bottom: 1px solid var(--trait); }
+.observation p { padding: 2px 0 0; color: var(--texte-2); }
+.observation .liens { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.observation .action, .observation .liens { font-size: 15px; }
+.evolution-recul { color: var(--rouge); }
+.evolution-progres, .evolution-acquis { color: var(--vert); }
+.sources { padding-bottom: 8px; }
+.sources a { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 44px; }
+.sources .precision { flex-shrink: 0; }
+.barres { display: block; margin: 0 var(--marge); padding: 12px 0; border-bottom: 1px solid var(--trait); }
+.barres .nom { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 4px; }
+.barres .nom .precision { flex-shrink: 0; }
+.barre-valeur { display: grid; grid-template-columns: 30px 1fr 68px; align-items: center; min-height: 24px; }
+.barre-valeur .piste { display: block; }
+.remplie { display: block; height: 12px; border-radius: 0 4px 4px 0; }
+.mitemps-1 { background: #8DBBFA; }
+.mitemps-2 { background: #3F7FD9; }
+.barre-valeur .valeur { text-align: right; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.proposition h3:not(:first-child) { margin-top: 16px; }
+.priorites a { display: block; padding: 8px 0; color: var(--texte-2); }
+.priorites strong { display: block; color: var(--texte); }
+.priorites .precision { display: block; padding-top: 2px; }
+.proposition .a-verifier { padding-top: 8px; }
+
 /* Physique */
 .tableau { width: calc(100% - 2 * var(--marge)); margin: 6px var(--marge) 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tableau th, .tableau td { padding: 9px 0 9px 8px; border-bottom: 1px solid var(--trait); text-align: right; font-size: 15px; }
@@ -311,6 +342,7 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .panneau { flex: 1; min-width: 0; overflow-y: auto; padding: 8px 16px 40px; }
 .panneau > * { max-width: 980px; margin-left: auto; margin-right: auto; }
 .panneau.seul > * { max-width: 640px; }
+.panneau.seul.large > * { max-width: 1080px; }
 .panneau.seul h1 { padding: 20px var(--marge) 4px; font-size: 28px; line-height: 1.2; }
 .panneau .entete { position: static; }
 .vue-match { position: relative; }
