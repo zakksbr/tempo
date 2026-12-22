@@ -51,6 +51,9 @@ flowchart LR
 | `GET /api/matchs/{id}` | Dashboard | Fiche du match, timeline et données si la montre les a envoyées |
 | `POST /api/matchs`, `PUT /api/matchs/{id}`, `DELETE /api/matchs/{id}` | Dashboard | Créer, modifier, supprimer un match |
 | `PUT /api/matchs/{id}/bilan` | Dashboard | Notes d'après-match et ressenti |
+| `PUT /api/matchs/{id}/debrief/{theme}` | Dashboard | Débrief d'un thème : évaluation, constat, à travailler |
+| `GET /api/debriefs` | Dashboard | Tous les débriefs et tous les conseils |
+| `POST /api/conseils`, `PUT /api/conseils/{id}`, `DELETE /api/conseils/{id}` | Dashboard | Conseils, exercices et constats hors match d'un thème |
 | `GET /api/matchs/{id}/export` | Dashboard, LLM | Compte rendu en Markdown (`?format=json` pour le JSON brut) |
 | `GET /api/montre` | Dashboard | État de la montre : dernière synchronisation, timelines reçues |
 | `GET /api/montre/matchs` | Montre (via l'iPhone) | Matchs à venir, format compact |
