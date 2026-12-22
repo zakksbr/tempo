@@ -28,8 +28,8 @@ function Onglets({ noms, actif, onChoisir }) {
   );
 }
 
-// `debriefDabord` : ouvert depuis l'onglet Débriefs.
-export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onDebriefe }) {
+// `debriefDabord` : ouvert depuis l'onglet Débriefs. `onModifie` : score ou débrief changé, listes à relire.
+export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModifie }) {
   const [detail, setDetail] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [choix, setChoix] = useState(debriefDabord ? 'Débrief' : 'Timeline');
@@ -49,6 +49,7 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onDebr
   const avecPhysique = grand && estPasse(m, cr);
   const onglets = ongletsDe(m, cr, grand);
   const onglet = onglets.includes(choix) ? choix : 'Résumé';
+  const noterDetail = (nouveau) => { setDetail(nouveau); onModifie(); };
   const noterBilan = (bilan) => setDetail((d) => ({ ...d, match: { ...d.match, ...bilan } }));
   const noterDebrief = (debrief) => setDetail((d) => ({
     ...d, debriefs: [...d.debriefs.filter((x) => x.theme !== debrief.theme), debrief],
@@ -63,10 +64,10 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onDebr
         <div>
           {onglets.length > 0 && <Onglets noms={onglets} actif={onglet} onChoisir={setChoix} />}
           {onglet === 'Résumé' && <Resume m={m} donnees={cr?.donnees} onSupprimer={onSupprimer} />}
-          {onglet === 'Timeline' && <Timeline lignes={cr.timeline} m={m} />}
+          {onglet === 'Timeline' && <Timeline m={m} score={score} compteRendu={cr} onModifie={noterDetail} />}
           {onglet === 'Physique' && <Physique m={m} donnees={cr?.donnees} />}
           {onglet === 'Débrief' && (
-            <Debrief m={m} debriefs={debriefs} onBilan={noterBilan} onDebrief={noterDebrief} onEnregistre={onDebriefe} />
+            <Debrief m={m} debriefs={debriefs} onBilan={noterBilan} onDebrief={noterDebrief} onEnregistre={onModifie} />
           )}
         </div>
         {avecPhysique && <aside><h2>Physique</h2><Physique m={m} donnees={cr?.donnees} /></aside>}

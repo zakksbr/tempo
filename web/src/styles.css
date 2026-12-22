@@ -128,7 +128,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Timeline : trait vertical, minutes dessus */
 .timeline { position: relative; margin: 0 12px; padding: 12px 0 24px; list-style: none; }
 .timeline::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: #4A4A4F; }
-.evenement { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr); align-items: center; min-height: 48px; padding: 3px 0; }
+.evenement { position: relative; display: grid; width: 100%; border: 0; border-radius: 8px; background: none; text-align: left; cursor: pointer; grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr); align-items: center; min-height: 48px; padding: 3px 0; }
 .evenement .minute { padding: 3px 0; background: var(--fond); line-height: 1; font-size: 16px; font-weight: 500; text-align: center; color: var(--texte-2); font-variant-numeric: tabular-nums; }
 .cote-dom, .cote-ext { display: flex; align-items: center; gap: 10px; }
 .cote-dom { flex-direction: row-reverse; text-align: right; }
@@ -145,6 +145,29 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .evenement { grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); }
   .cote-dom, .cote-ext { gap: 6px; }
 }
+
+@media (hover: hover) { .evenement:hover .cote-dom, .evenement:hover .cote-ext { opacity: .7; } }
+
+/* Correction de la timeline */
+.ecart { padding: 12px var(--marge) 4px; color: var(--jaune); font-size: 15px; }
+.bas-de-timeline { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 var(--marge) 14px; }
+.bas-de-timeline p { flex-basis: 100%; font-size: 15px; color: var(--gris); }
+.en-correction { position: relative; margin: 6px 0; }
+.saisie-evenement { margin: 0 16px 16px; padding: 14px 14px 4px; border-radius: 10px; background: var(--fond-2); }
+.en-correction .saisie-evenement { margin: 0 4px; }
+.saisie-evenement h3 { margin: 0 0 10px; font-size: 17px; }
+.saisie-evenement .segments { margin: 0 0 8px; background: var(--fond); }
+.nombres { display: flex; gap: 8px; }
+.nombre { flex: 1; min-width: 0; }
+.nombre span, .motif span { display: block; padding: 4px 0; font-size: 15px; color: var(--gris); white-space: nowrap; }
+.nombre input, .motif select { width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--fond-3); font-weight: 600; }
+.nombre input { appearance: textfield; font-variant-numeric: tabular-nums; }
+.nombre input::-webkit-inner-spin-button { display: none; }
+.motif { display: block; padding-top: 4px; }
+.motif option { color: #000; }
+.saisie-evenement .erreur { padding: 10px 0 0; }
+.saisie-evenement .boutons { display: flex; justify-content: flex-end; gap: 22px; }
+.saisie-evenement .danger { margin-right: auto; }
 
 /* Résumé et notes */
 .bas-de-fiche { display: flex; justify-content: space-between; padding: 14px var(--marge); }

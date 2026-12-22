@@ -120,11 +120,11 @@ export default function App() {
 
   let contenu = null;
   if (page === 'match') {
-    contenu = <VueMatch key={id} id={id} grand={grand} onSupprimer={supprimer} onDebriefe={recharger} />;
+    contenu = <VueMatch key={id} id={id} grand={grand} onSupprimer={supprimer} onModifie={recharger} />;
   } else if (page === 'debriefs' && theme) {
     contenu = <PageTheme key={theme} cle={theme} matchs={matchs ?? []} suivi={suivi} grand={grand} onModifie={recharger} />;
   } else if (page === 'debriefs' && id) {
-    contenu = <VueMatch key={`debrief-${id}`} id={id} grand={grand} debriefDabord onSupprimer={supprimer} onDebriefe={recharger} />;
+    contenu = <VueMatch key={`debrief-${id}`} id={id} grand={grand} debriefDabord onSupprimer={supprimer} onModifie={recharger} />;
   } else if (page === 'modifier' || page === 'nouveau') {
     contenu = (
       <Formulaire
