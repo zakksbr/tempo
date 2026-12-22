@@ -12,7 +12,8 @@
 //   Débriefs et conseils par thème : voir debriefs.js
 //   Correction de la timeline : voir evenements.js
 //   Fichier Garmin, heatmap et sprints : voir physique.js
-//   Brouillons rédigés par Qwen : voir redactions.js
+//   Tendances de la saison : voir progres.js
+//   Brouillons rédigés par Qwen : voir redactions.js, exemples.js
 //
 //   Montre (via l'appli Garmin Connect de l'iPhone)
 //   GET    /api/montre/matchs             matchs à venir, format compact
@@ -24,7 +25,9 @@ import { validerBilan, validerMatch, indexCouleur, dureeParDefaut } from './regl
 import { aujourdhui, horodatage, libelles, versLocal } from './dates.js';
 import { debriefsDuMatch, routesDebriefs } from './debriefs.js';
 import { journalDe, routesEvenements } from './evenements.js';
+import { routesExemples } from './exemples.js';
 import { routesPhysique } from './physique.js';
+import { routesProgres } from './progres.js';
 import { routesRedactions } from './redactions.js';
 import { construireTimeline, donnees, enMarkdown, score } from './timeline.js';
 
@@ -150,10 +153,12 @@ export function creerApp(db, { dossierWeb, redacteur = null } = {}) {
       .send(enMarkdown(m, cr.contenu, construireTimeline(cr.contenu, scoreDe(m, cr)), scoreDe(m, cr), debriefsDuMatch(db, m.id)));
   });
 
-  routesDebriefs(app, db);
+  const enregistrerDebrief = routesDebriefs(app, db);
   routesEvenements(app, db, { lireMatch: (id) => lireMatch.get(id), compteRenduDe, detailDe });
   const physiqueDe = routesPhysique(app, db, compteRenduDe);
-  routesRedactions(app, db, { redacteur, lireMatch: (id) => lireMatch.get(id), detailDe, physiqueDe });
+  const matiereDuBilan = routesProgres(app, db, { compteRenduDe, physiqueDe });
+  const exemples = routesExemples(app, db);
+  routesRedactions(app, db, { redacteur, lireMatch: (id) => lireMatch.get(id), detailDe, physiqueDe, matiereDuBilan, exemples, enregistrerDebrief });
 
   app.get('/api/montre', (req, res) => {
     const dernier = (type) => db.prepare('SELECT * FROM echanges WHERE type = ? ORDER BY id DESC LIMIT 1').get(type) ?? null;

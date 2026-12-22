@@ -1,7 +1,7 @@
 // Base SQLite du serveur (module node:sqlite intégré à Node.js, sans dépendance).
 // Tables : les matchs saisis dans le dashboard, les comptes rendus envoyés par la
-// montre, les débriefs et les conseils par thème, les brouillons de Qwen, le journal des
-// échanges avec la montre.
+// montre, les débriefs et les conseils par thème, les brouillons de Qwen et ce que
+// l'arbitre en a gardé, le journal des échanges avec la montre.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -73,8 +73,8 @@ CREATE TABLE IF NOT EXISTS conseils (
 
 CREATE TABLE IF NOT EXISTS redactions (
   id       INTEGER PRIMARY KEY AUTOINCREMENT,
-  match_id INTEGER NOT NULL REFERENCES matchs(id) ON DELETE CASCADE,
-  type     TEXT NOT NULL,                     -- 'debrief' ou 'rapport'
+  match_id INTEGER REFERENCES matchs(id) ON DELETE CASCADE, -- NULL : bilan de la saison
+  type     TEXT NOT NULL,                     -- 'debrief', 'rapport' ou 'bilan'
   demande  TEXT NOT NULL,                     -- JSON : consignes et texte envoyés à Qwen
   etat     TEXT NOT NULL DEFAULT 'attente',   -- 'attente', 'en_cours', 'pret', 'echec'
   resultat TEXT NOT NULL DEFAULT 'null',      -- JSON, brouillon à relire
@@ -82,6 +82,17 @@ CREATE TABLE IF NOT EXISTS redactions (
   cree_le  TEXT NOT NULL,
   debut_le TEXT,
   fini_le  TEXT
+);
+
+CREATE TABLE IF NOT EXISTS exemples (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  note         TEXT    NOT NULL,              -- mots de l'arbitre
+  theme        TEXT    NOT NULL,
+  constat      TEXT    NOT NULL,              -- texte qu'il a validé
+  a_travailler TEXT    NOT NULL DEFAULT '',
+  corrige      INTEGER NOT NULL DEFAULT 0,    -- 1 : le brouillon de Qwen avait été corrigé
+  cree_le      TEXT    NOT NULL,
+  UNIQUE (note, theme)
 );
 
 CREATE TABLE IF NOT EXISTS echanges (
@@ -117,6 +128,20 @@ function ajouterColonnes(db) {
   }
 }
 
+// Première version de `redactions` : un match était obligatoire. SQLite ne sait pas
+// lever cette contrainte, la table est recréée avec son contenu.
+function rendreLeMatchFacultatif(db) {
+  const matchId = db.prepare('PRAGMA table_info(redactions)').all().find((c) => c.name === 'match_id');
+  if (matchId.notnull === 0) return;
+  const colonnes = 'id, match_id, type, demande, etat, resultat, erreur, cree_le, debut_le, fini_le';
+  db.exec(`BEGIN;
+    ALTER TABLE redactions RENAME TO redactions_v1;
+    ${SCHEMA}
+    INSERT INTO redactions (${colonnes}) SELECT ${colonnes} FROM redactions_v1;
+    DROP TABLE redactions_v1;
+    COMMIT;`);
+}
+
 export function ouvrirBase(chemin) {
   if (chemin !== ':memory:') {
     mkdirSync(dirname(chemin), { recursive: true });
@@ -125,5 +150,6 @@ export function ouvrirBase(chemin) {
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
   ajouterColonnes(db);
+  rendreLeMatchFacultatif(db);
   return db;
 }

@@ -13,7 +13,21 @@ export function debriefsDuMatch(db, id) {
   return db.prepare('SELECT theme, evaluation, constat, a_travailler FROM debriefs WHERE match_id = ?').all(id);
 }
 
+// Ajoute les routes et renvoie `enregistrer(matchId, theme, debrief)`, utile à la relecture des brouillons.
 export function routesDebriefs(app, db) {
+  // Un débrief vide est effacé.
+  function enregistrer(id, theme, debrief) {
+    if (debrief.evaluation == null && !debrief.constat && !debrief.a_travailler) {
+      db.prepare('DELETE FROM debriefs WHERE match_id = ? AND theme = ?').run(id, theme);
+      return;
+    }
+    db.prepare(`INSERT INTO debriefs (match_id, theme, evaluation, constat, a_travailler, modifie_le)
+      VALUES (:id, :theme, :evaluation, :constat, :a_travailler, :modifie_le)
+      ON CONFLICT (match_id, theme) DO UPDATE SET evaluation = :evaluation, constat = :constat,
+        a_travailler = :a_travailler, modifie_le = :modifie_le`)
+      .run({ id, theme, ...debrief, modifie_le: horodatage() });
+  }
+
   const matchExiste = db.prepare('SELECT 1 FROM matchs WHERE id = ?');
   const lireConseil = db.prepare('SELECT * FROM conseils WHERE id = ?');
   const versApi = (c) => ({ ...c, fait: c.fait === 1 });
@@ -32,15 +46,7 @@ export function routesDebriefs(app, db) {
     if (!estUnTheme(theme)) return res.status(404).json({ erreur: 'thème inconnu' });
     const { debrief, erreurs } = validerDebrief(req.body);
     if (erreurs) return res.status(400).json({ erreurs });
-    if (debrief.evaluation == null && !debrief.constat && !debrief.a_travailler) {
-      db.prepare('DELETE FROM debriefs WHERE match_id = ? AND theme = ?').run(id, theme);
-    } else {
-      db.prepare(`INSERT INTO debriefs (match_id, theme, evaluation, constat, a_travailler, modifie_le)
-        VALUES (:id, :theme, :evaluation, :constat, :a_travailler, :modifie_le)
-        ON CONFLICT (match_id, theme) DO UPDATE SET evaluation = :evaluation, constat = :constat,
-          a_travailler = :a_travailler, modifie_le = :modifie_le`)
-        .run({ id, theme, ...debrief, modifie_le: horodatage() });
-    }
+    enregistrer(id, theme, debrief);
     res.json({ theme, ...debrief });
   });
 
@@ -66,4 +72,6 @@ export function routesDebriefs(app, db) {
     db.prepare('DELETE FROM conseils WHERE id = ?').run(Number(req.params.id));
     res.status(204).end();
   });
+
+  return enregistrer;
 }

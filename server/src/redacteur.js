@@ -1,7 +1,9 @@
 // Client d'Ollama (modèle Qwen du serveur maison), pour mettre des notes au propre.
 // Réponse lue au fil de l'eau : sans carte graphique, un texte prend plusieurs minutes.
 const ATTENTE_MAX_MS = 15 * 60 * 1000;
-const REGLAGES = { temperature: 0.2, num_ctx: 4096, num_predict: 1200 };
+// Même taille de contexte que le réglage par défaut d'Ollama : le modèle n'est pas rechargé
+// quand une autre appli vient de s'en servir.
+const REGLAGES = { temperature: 0.2, num_ctx: 8192, num_predict: 1500 };
 
 async function* lignesJson(corps) {
   const decodeur = new TextDecoder();
