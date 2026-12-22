@@ -1,6 +1,7 @@
 // Base SQLite du serveur (module node:sqlite intégré à Node.js, sans dépendance).
 // Tables : les matchs saisis dans le dashboard, les comptes rendus envoyés par la
-// montre, les débriefs et les conseils par thème, le journal des échanges avec la montre.
+// montre, les débriefs et les conseils par thème, les brouillons de Qwen, le journal des
+// échanges avec la montre.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -68,6 +69,19 @@ CREATE TABLE IF NOT EXISTS conseils (
   texte   TEXT    NOT NULL,
   fait    INTEGER NOT NULL DEFAULT 0,         -- exercice intégré
   cree_le TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS redactions (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  match_id INTEGER NOT NULL REFERENCES matchs(id) ON DELETE CASCADE,
+  type     TEXT NOT NULL,                     -- 'debrief' ou 'rapport'
+  demande  TEXT NOT NULL,                     -- JSON : consignes et texte envoyés à Qwen
+  etat     TEXT NOT NULL DEFAULT 'attente',   -- 'attente', 'en_cours', 'pret', 'echec'
+  resultat TEXT NOT NULL DEFAULT 'null',      -- JSON, brouillon à relire
+  erreur   TEXT,
+  cree_le  TEXT NOT NULL,
+  debut_le TEXT,
+  fini_le  TEXT
 );
 
 CREATE TABLE IF NOT EXISTS echanges (

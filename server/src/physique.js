@@ -12,6 +12,7 @@ import { validerTerrain } from './regles.js';
 const TAILLE_MAX = '20mb';
 const secondes = (hms) => hms.split(':').reduce((t, x) => t * 60 + Number(x), 0);
 
+// Ajoute les routes et renvoie `analyse(id)`, utile aux autres modules.
 export function routesPhysique(app, db, compteRenduDe) {
   const lireMatch = db.prepare('SELECT * FROM matchs WHERE id = ?');
   const lireTraceDe = db.prepare('SELECT * FROM traces WHERE match_id = ?');
@@ -110,4 +111,6 @@ export function routesPhysique(app, db, compteRenduDe) {
     db.prepare('DELETE FROM traces WHERE match_id = ?').run(Number(req.params.id));
     res.status(204).end();
   });
+
+  return analyse;
 }

@@ -12,6 +12,7 @@
 //   Débriefs et conseils par thème : voir debriefs.js
 //   Correction de la timeline : voir evenements.js
 //   Fichier Garmin, heatmap et sprints : voir physique.js
+//   Brouillons rédigés par Qwen : voir redactions.js
 //
 //   Montre (via l'appli Garmin Connect de l'iPhone)
 //   GET    /api/montre/matchs             matchs à venir, format compact
@@ -24,9 +25,10 @@ import { aujourdhui, horodatage, libelles, versLocal } from './dates.js';
 import { debriefsDuMatch, routesDebriefs } from './debriefs.js';
 import { journalDe, routesEvenements } from './evenements.js';
 import { routesPhysique } from './physique.js';
+import { routesRedactions } from './redactions.js';
 import { construireTimeline, donnees, enMarkdown, score } from './timeline.js';
 
-export function creerApp(db, { dossierWeb } = {}) {
+export function creerApp(db, { dossierWeb, redacteur = null } = {}) {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
@@ -150,7 +152,8 @@ export function creerApp(db, { dossierWeb } = {}) {
 
   routesDebriefs(app, db);
   routesEvenements(app, db, { lireMatch: (id) => lireMatch.get(id), compteRenduDe, detailDe });
-  routesPhysique(app, db, compteRenduDe);
+  const physiqueDe = routesPhysique(app, db, compteRenduDe);
+  routesRedactions(app, db, { redacteur, lireMatch: (id) => lireMatch.get(id), detailDe, physiqueDe });
 
   app.get('/api/montre', (req, res) => {
     const dernier = (type) => db.prepare('SELECT * FROM echanges WHERE type = ? ORDER BY id DESC LIMIT 1').get(type) ?? null;
