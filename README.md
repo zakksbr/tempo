@@ -54,6 +54,9 @@ flowchart LR
 | `PUT /api/matchs/{id}/debrief/{theme}` | Dashboard | Débrief d'un thème : évaluation, constat, à travailler |
 | `GET /api/debriefs` | Dashboard | Tous les débriefs et tous les conseils |
 | `POST /api/conseils`, `PUT /api/conseils/{id}`, `DELETE /api/conseils/{id}` | Dashboard | Conseils, exercices et constats hors match d'un thème |
+| `GET /api/matchs/{id}/physique` | Dashboard | Distance, courses, cardio et positions, calculés depuis le fichier Garmin |
+| `PUT /api/matchs/{id}/trace`, `DELETE /api/matchs/{id}/trace` | Dashboard | Ajouter ou retirer le fichier Garmin (.tcx ou .gpx) |
+| `PUT /api/matchs/{id}/trace/reglages` | Dashboard | Corriger les heures de jeu et la position du terrain |
 | `GET /api/matchs/{id}/export` | Dashboard, LLM | Compte rendu en Markdown (`?format=json` pour le JSON brut) |
 | `GET /api/montre` | Dashboard | État de la montre : dernière synchronisation, timelines reçues |
 | `GET /api/montre/matchs` | Montre (via l'iPhone) | Matchs à venir, format compact |
