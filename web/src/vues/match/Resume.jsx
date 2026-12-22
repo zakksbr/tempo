@@ -1,7 +1,8 @@
-// Fiche du match, ce qui s'y est passé en chiffres, export et suppression.
+// Fiche du match, ce qui s'y est passé en chiffres, rapports, export et suppression.
 import { api } from '../../api.js';
 import { CATEGORIES, COMPETITIONS, ROLES, joursAvant, nomDom, nomExt } from '../../regles.js';
 import Lignes from '../Lignes.jsx';
+import Rapports from '../redaction/Rapports.jsx';
 
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 
@@ -12,7 +13,7 @@ function lignesPeriodes(donnees) {
   ]).filter(([, valeur]) => valeur);
 }
 
-export default function Resume({ m, donnees, onSupprimer }) {
+export default function Resume({ m, donnees, timeline, onSupprimer }) {
   function supprimer() {
     const perte = donnees ? ' La timeline, les données et les notes seront effacées définitivement.' : '';
     if (window.confirm(`Supprimer ${nomDom(m)} - ${nomExt(m)} ?${perte}`)) onSupprimer(m.id);
@@ -42,6 +43,7 @@ export default function Resume({ m, donnees, onSupprimer }) {
           <p className="prose">{m.notes}</p>
         </section>
       )}
+      {(timeline || joursAvant(m.date) < 0) && <Rapports m={m} timeline={timeline ?? []} />}
       <div className="bas-de-fiche">
         {donnees && <a className="action" href={api.lienExport(m.id)}>Exporter</a>}
         <button type="button" className="action danger" onClick={supprimer}>Supprimer le match</button>

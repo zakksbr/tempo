@@ -63,7 +63,7 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
       <div className={avecPhysique ? 'deux-colonnes' : 'une-colonne'}>
         <div>
           {onglets.length > 0 && <Onglets noms={onglets} actif={onglet} onChoisir={setChoix} />}
-          {onglet === 'Résumé' && <Resume m={m} donnees={cr?.donnees} onSupprimer={onSupprimer} />}
+          {onglet === 'Résumé' && <Resume m={m} donnees={cr?.donnees} timeline={cr?.timeline} onSupprimer={onSupprimer} />}
           {onglet === 'Timeline' && <Timeline m={m} score={score} compteRendu={cr} onModifie={noterDetail} />}
           {onglet === 'Physique' && <Physique m={m} donnees={cr?.donnees} />}
           {onglet === 'Débrief' && (

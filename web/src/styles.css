@@ -177,6 +177,21 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .debrief .etat { min-height: 0; padding-bottom: 0; }
 .debrief textarea { width: calc(100% - 32px); margin: 0 16px; overflow: hidden; resize: none; }
 
+/* Brouillons de Qwen */
+.redaction > .action { margin: 0 var(--marge); }
+.proposition { margin: 0 16px 12px; padding: 12px 14px 4px; border-radius: 10px; background: var(--fond-2); }
+.proposition h3 { margin: 0 0 8px; font-size: 17px; }
+.redaction .proposition textarea { width: 100%; margin: 0 0 8px; background: var(--fond-3); overflow: hidden; resize: none; }
+.proposition .motif { padding: 0 0 10px; }
+.proposition .etat, .proposition .erreur { min-height: 0; padding: 2px 0; }
+.proposition .boutons { display: flex; justify-content: flex-end; gap: 22px; }
+.proposition .danger { margin-right: auto; }
+.a-verifier { padding: 2px 0; font-size: 15px; color: var(--jaune); }
+.attente { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px var(--marge); }
+.attente p { flex: 1; min-width: 200px; padding: 0; font-size: 15px; color: var(--gris); }
+.attente .erreur { flex-basis: 100%; color: var(--rouge); }
+.proposition .attente { padding: 0; }
+
 /* Physique */
 .tableau { width: calc(100% - 2 * var(--marge)); margin: 6px var(--marge) 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tableau th, .tableau td { padding: 9px 0 9px 8px; border-bottom: 1px solid var(--trait); text-align: right; font-size: 15px; }
