@@ -7,7 +7,7 @@ import { creerApp } from '../src/app.js';
 import { creerRedacteur } from '../src/redacteur.js';
 import { lireDebrief, nombresInconnus } from '../src/consignes.js';
 import { choisirExemples } from '../src/exemples.js';
-import { decouperEnIdees } from '../src/notes.js';
+import { couperEnDeux, decouperEnIdees } from '../src/notes.js';
 
 const DEBUT = 1_790_000_000;
 let ollama;
@@ -187,6 +187,38 @@ test('proposition gardée : ajoutée au débrief, puis montrée en exemple', asy
   await finie(suivant);
   assert.match(recues[0].system, /Note : bcp de contestations du banc\nGardé : .*"theme":"discipline".*Le banc a beaucoup contesté/);
   assert.doesNotMatch(recues[0].prompt, /Le banc a beaucoup/);
+});
+
+test('saisie gardée, proposition coupée en deux thèmes, puis ajoutée avec son évaluation', async () => {
+  repondre = () => debrief({ theme: 'assistants', notes: [1], constat: 'Mes assistants étaient bien et mes gestes parfaits.', a_travailler: '' });
+  const id = await match('mes assistants étaient bien et mes gestes parfaits');
+  const { corps: { id: n } } = await api('POST', `/api/matchs/${id}/redactions`, { type: 'debrief' });
+  await finie(id);
+  const saisie = { n: 0, theme: 'assistants', evaluation: 3, constat: 'Mes assistants étaient bien et mes gestes excellents.', a_travailler: '' };
+  await api('PUT', `/api/redactions/${n}`, { modifier: saisie });
+  const [relu] = (await api('GET', `/api/matchs/${id}/redactions`)).corps;
+  assert.equal(relu.resultat[0].saisie.constat, saisie.constat); // toujours là en revenant
+  assert.equal(relu.resultat[0].constat, 'Mes assistants étaient bien et mes gestes parfaits.');
+
+  const coupe = (await api('PUT', `/api/redactions/${n}`, { couper: saisie })).corps.resultat;
+  assert.deepEqual(coupe.map((p) => [p.n, p.saisie.theme, p.saisie.constat]), [
+    [0, 'assistants', 'Mes assistants étaient bien.'], [1, null, 'Mes gestes excellents.'],
+  ]);
+  // une frappe envoyée en retard, d'avant la coupe, n'écrase rien
+  assert.deepEqual((await api('PUT', `/api/redactions/${n}`, { modifier: saisie })).corps.resultat, coupe);
+
+  const garder = (p) => api('POST', `/api/redactions/${n}/garder`, { a_travailler: '', ...p });
+  assert.equal((await garder({ n: 1, theme: 'sifflet', evaluation: 9, constat: 'x' })).status, 400);
+  assert.equal((await garder({ n: 1, theme: 'sifflet', evaluation: 3, constat: 'Mes gestes étaient excellents.' })).corps.debrief.evaluation, 3);
+  await garder({ n: 0, theme: 'assistants', constat: 'Mes assistants étaient bien.' });
+  const { debriefs } = (await api('GET', `/api/matchs/${id}`)).corps;
+  assert.deepEqual(debriefs.map((d) => [d.theme, d.evaluation]).sort(), [['assistants', null], ['sifflet', 3]]);
+});
+
+test('texte coupé en deux idées', () => {
+  assert.deepEqual(couperEnDeux('J\'ai crié. Le banc aussi.'), ['J\'ai crié.', 'Le banc aussi.']);
+  assert.deepEqual(couperEnDeux('bien placé, mais trop lent'), ['Bien placé.', 'Trop lent.']);
+  assert.deepEqual(couperEnDeux('Trop lent.'), ['Trop lent.', 'Trop lent.']);
 });
 
 test('exemples : les plus proches d\'abord, sans dépasser la place', () => {
