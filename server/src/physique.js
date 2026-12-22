@@ -39,10 +39,21 @@ export function routesPhysique(app, db, compteRenduDe) {
       .filter((e) => e.place);
   }
 
+  // L'analyse relit des milliers de points : elle est gardée tant que rien n'a changé.
+  const lireVersion = db.prepare('SELECT recu_le, periodes, terrain FROM traces WHERE match_id = ?');
+  const analyses = new Map();
+
   function analyse(id) {
+    const version = lireVersion.get(id);
+    if (!version) return null;
+    const cr = compteRenduDe(id);
+    const cle = JSON.stringify([version, lireMatch.get(id).duree, cr?.ligne.id, cr?.ligne.journal_corrige]);
+    if (analyses.get(id)?.cle !== cle) analyses.set(id, { cle, resultat: calculer(id, cr?.contenu) });
+    return analyses.get(id).resultat;
+  }
+
+  function calculer(id, cr) {
     const t = trace(id);
-    if (!t) return null;
-    const cr = compteRenduDe(id)?.contenu;
     const periodes = t.periodes ?? periodesParDefaut(cr, t.tours, t.points);
     const resultat = analyser({ points: t.points, periodes, terrain: t.terrain, minutesParPeriode: lireMatch.get(id).duree });
     return {
