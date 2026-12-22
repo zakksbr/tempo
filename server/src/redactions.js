@@ -5,8 +5,11 @@
 //   POST   /api/matchs/:id/redactions     { type: 'debrief' } ou { type: 'rapport', evenement?, faits }
 //   GET    /api/bilans                    point sur la saison, prêt ou en cours
 //   POST   /api/bilans                    nouveau point, l'ancien est remplacé
-//   PUT    /api/redactions/:id            { texte } : rapport retouché ; { retirer } : proposition ignorée
-//   POST   /api/redactions/:id/garder     { n, theme, constat, a_travailler } : proposition relue,
+//   PUT    /api/redactions/:id            { texte } : rapport retouché
+//                                         { retirer: n } : proposition ignorée
+//                                         { modifier: { n, version, ...saisie } } : saisie gardée, pas encore ajoutée
+//                                         { couper: { n, ...saisie } } : proposition coupée en deux thèmes
+//   POST   /api/redactions/:id/garder     { n, theme, evaluation?, constat, a_travailler } : proposition relue,
 //                                         ajoutée au débrief et retenue comme exemple
 //   POST   /api/redactions/:id/relancer   nouvel essai, avec la même demande
 //   DELETE /api/redactions/:id            brouillon effacé, rédaction en cours arrêtée
@@ -14,6 +17,7 @@
 // Rien n'est ajouté au débrief sans une relecture de l'arbitre.
 import { decrire, demandeBilan, demandeDebrief, demandeRapport, lireBilan, lireDebrief, lireRapport } from './consignes.js';
 import { horodatage } from './dates.js';
+import { couperEnDeux } from './notes.js';
 import { estUnTheme, validerDebrief } from './regles.js';
 
 const LECTURES = { debrief: lireDebrief, rapport: lireRapport, bilan: lireBilan };
@@ -22,6 +26,12 @@ const MODELE_MAX = 1800;
 const A_COMPLETER = '[à préciser';
 
 const joindre = (...textes) => textes.map((t) => t?.trim()).filter(Boolean).join('\n');
+
+// Ce que l'arbitre a changé dans une proposition, avant de l'ajouter au débrief.
+function lireSaisie(corps) {
+  const { debrief } = validerDebrief(corps);
+  return debrief && { ...debrief, theme: estUnTheme(corps.theme) ? corps.theme : null };
+}
 
 // Brouillons d'avant la numérotation des propositions : repérés par leur thème.
 function lireResultat({ type, resultat }) {
@@ -149,7 +159,7 @@ export function routesRedactions(app, db, services) {
     const ligne = lire.get(Number(req.params.id));
     if (!ligne || ligne.etat !== 'pret') return res.status(404).json({ erreur: 'brouillon introuvable' });
     const resultat = lireResultat(ligne);
-    if (ligne.type === 'debrief') return res.json(garderLeReste(ligne, resultat, req.body?.retirer));
+    if (ligne.type === 'debrief') return res.json(relire(ligne, resultat, req.body ?? {}));
     if (ligne.type !== 'rapport') return res.status(400).json({ erreur: 'ce texte ne se corrige pas' });
     const texte = String(req.body?.texte ?? resultat.texte).slice(0, 2 * FAITS_MAX);
     db.prepare('UPDATE redactions SET resultat = ? WHERE id = ?').run(JSON.stringify({ ...resultat, texte, retouche: true }), ligne.id);
@@ -170,13 +180,14 @@ export function routesRedactions(app, db, services) {
     const proposition = propositions.find((p) => p.n === req.body?.n);
     if (!proposition) return res.status(404).json({ erreur: 'proposition introuvable, rechargez la page' });
     const { theme } = req.body;
-    const { debrief: garde } = validerDebrief({ constat: req.body.constat, a_travailler: req.body.a_travailler });
+    const garde = lireSaisie(req.body);
+    if (!garde) return res.status(400).json({ erreur: 'évaluation inconnue' });
     if (!estUnTheme(theme)) return res.status(400).json({ erreur: 'choisissez le thème' });
     if (!garde.constat && !garde.a_travailler) return res.status(400).json({ erreur: 'texte vide' });
 
     const actuel = detailDe(lireMatch(ligne.match_id)).debriefs.find((d) => d.theme === theme);
     const { debrief } = validerDebrief({
-      evaluation: actuel?.evaluation,
+      evaluation: garde.evaluation ?? actuel?.evaluation,
       constat: joindre(actuel?.constat, garde.constat),
       a_travailler: joindre(actuel?.a_travailler, garde.a_travailler),
     });
@@ -188,6 +199,30 @@ export function routesRedactions(app, db, services) {
     res.json({ debrief: { theme, ...debrief }, redaction: garderLeReste(ligne, propositions, proposition.n) });
   });
 
+  function relire(ligne, propositions, { retirer, modifier, couper }) {
+    if (retirer !== undefined) return garderLeReste(ligne, propositions, retirer);
+    const demande = modifier ?? couper;
+    const rang = propositions.findIndex((p) => p.n === demande?.n);
+    const saisie = lireSaisie(demande);
+    // une saisie partie avant que la proposition soit coupée ou ajoutée arrive trop tard : ignorée
+    const perimee = modifier && propositions[rang]?.version !== modifier.version;
+    if (rang < 0 || !saisie || perimee) return versApi(ligne);
+    const p = propositions[rang];
+    if (modifier) return enregistrerPropositions(ligne, propositions.with(rang, { ...p, saisie }));
+
+    const [debut, suite] = couperEnDeux(saisie.constat);
+    const version = (p.version ?? 0) + 1;
+    const n = Math.max(...propositions.map((x) => Number(x.n) || 0)) + 1;
+    return enregistrerPropositions(ligne, propositions.toSpliced(rang, 1,
+      { ...p, version, saisie: { ...saisie, constat: debut } },
+      { ...p, n, version, saisie: { theme: null, evaluation: null, constat: suite, a_travailler: '' } }));
+  }
+
+  function enregistrerPropositions(ligne, propositions) {
+    db.prepare('UPDATE redactions SET resultat = ? WHERE id = ?').run(JSON.stringify(propositions), ligne.id);
+    return versApi(lire.get(ligne.id));
+  }
+
   // Retire une proposition relue ; le brouillon disparaît avec la dernière.
   function garderLeReste(ligne, propositions, n) {
     const reste = propositions.filter((p) => p.n !== n);
@@ -195,8 +230,7 @@ export function routesRedactions(app, db, services) {
       effacer(ligne.id);
       return null;
     }
-    db.prepare('UPDATE redactions SET resultat = ? WHERE id = ?').run(JSON.stringify(reste), ligne.id);
-    return versApi(lire.get(ligne.id));
+    return enregistrerPropositions(ligne, reste);
   }
 
   app.delete('/api/redactions/:id', (req, res) => {
