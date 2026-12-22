@@ -1,6 +1,6 @@
 // Base SQLite du serveur (module node:sqlite intégré à Node.js, sans dépendance).
-// Trois tables : les matchs saisis dans le dashboard, les comptes rendus envoyés
-// par la montre, et le journal des échanges avec la montre.
+// Tables : les matchs saisis dans le dashboard, les comptes rendus envoyés par la
+// montre, les débriefs et les conseils par thème, le journal des échanges avec la montre.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -34,6 +34,25 @@ CREATE TABLE IF NOT EXISTS comptes_rendus (
   cle      TEXT    NOT NULL UNIQUE,           -- début du match + équipes : un renvoi ne crée pas de doublon
   recu_le  TEXT    NOT NULL,
   contenu  TEXT    NOT NULL                   -- JSON envoyé par la montre
+);
+
+CREATE TABLE IF NOT EXISTS debriefs (
+  match_id     INTEGER NOT NULL REFERENCES matchs(id) ON DELETE CASCADE,
+  theme        TEXT    NOT NULL,              -- clé de THEMES (regles.js)
+  evaluation   INTEGER,                       -- 1 à corriger, 2 mitigé, 3 point fort, NULL si pas noté
+  constat      TEXT    NOT NULL DEFAULT '',
+  a_travailler TEXT    NOT NULL DEFAULT '',
+  modifie_le   TEXT    NOT NULL,
+  PRIMARY KEY (match_id, theme)
+);
+
+CREATE TABLE IF NOT EXISTS conseils (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  theme   TEXT    NOT NULL,
+  type    TEXT    NOT NULL,                   -- 'conseil', 'exercice' (à cocher) ou 'constat' (hors match)
+  texte   TEXT    NOT NULL,
+  fait    INTEGER NOT NULL DEFAULT 0,         -- exercice intégré
+  cree_le TEXT    NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS echanges (

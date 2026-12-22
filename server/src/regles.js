@@ -44,6 +44,22 @@ export function indexCouleur(valeur) {
 // Ressenti après un match, de 1 à 5.
 export const RESSENTIS = ['Très dur', 'Dur', 'Moyen', 'Bien', 'Très bien'];
 
+// Thèmes d'un débrief, dans l'ordre d'affichage.
+export const THEMES = [
+  { cle: 'parole', nom: 'Prise de parole' },
+  { cle: 'discipline', nom: 'Discipline' },
+  { cle: 'placement', nom: 'Placement' },
+  { cle: 'physique', nom: 'Physique' },
+  { cle: 'lecture', nom: 'Lecture du jeu' },
+  { cle: 'sifflet', nom: 'Sifflet et gestes' },
+  { cle: 'assistants', nom: 'Assistants' },
+  { cle: 'organisation', nom: 'Organisation' },
+];
+export const EVALUATIONS = ['À corriger', 'Mitigé', 'Point fort'];
+const TYPES_CONSEIL = ['conseil', 'exercice', 'constat'];
+
+export const estUnTheme = (cle) => THEMES.some((t) => t.cle === cle);
+
 function entier(valeur, min, max, nom, erreurs) {
   const n = Number(valeur);
   if (!Number.isInteger(n) || n < min || n > max) {
@@ -99,4 +115,32 @@ export function validerBilan(corps) {
   const ressenti = c.ressenti == null ? null : entier(c.ressenti, 1, RESSENTIS.length, 'ressenti', erreurs);
   const bilan = { bilan: String(c.bilan ?? '').trim().slice(0, 5000), ressenti };
   return erreurs.length > 0 ? { erreurs } : { bilan };
+}
+
+// Débrief d'un thème -> { evaluation, constat, a_travailler }, evaluation null si pas notée.
+export function validerDebrief(corps) {
+  const erreurs = [];
+  const c = corps ?? {};
+  const debrief = {
+    evaluation: c.evaluation == null ? null : entier(c.evaluation, 1, EVALUATIONS.length, 'évaluation', erreurs),
+    constat: String(c.constat ?? '').trim().slice(0, 5000),
+    a_travailler: String(c.a_travailler ?? '').trim().slice(0, 2000),
+  };
+  return erreurs.length > 0 ? { erreurs } : { debrief };
+}
+
+// Conseil, exercice ou constat hors match, rattaché à un thème.
+export function validerConseil(corps) {
+  const erreurs = [];
+  const c = corps ?? {};
+  const conseil = {
+    theme: String(c.theme ?? ''),
+    type: String(c.type ?? ''),
+    texte: String(c.texte ?? '').trim().slice(0, 2000),
+    fait: c.fait === true || c.fait === 1 ? 1 : 0,
+  };
+  if (!estUnTheme(conseil.theme)) erreurs.push('thème inconnu');
+  if (!TYPES_CONSEIL.includes(conseil.type)) erreurs.push('type inconnu');
+  if (!conseil.texte) erreurs.push('texte vide');
+  return erreurs.length > 0 ? { erreurs } : { conseil };
 }
