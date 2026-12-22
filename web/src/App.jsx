@@ -1,13 +1,17 @@
 // Dashboard Tempo.
-// Téléphone : un écran à la fois, onglets Matchs / Montre en bas.
-// Ordinateur (900 px et plus) : barre en haut, liste des matchs à gauche, match choisi à droite.
+// Téléphone : un écran à la fois, menu Matchs / Débriefs / Montre en bas.
+// Ordinateur (900 px et plus) : barre en haut, liste à gauche, match ou thème choisi à droite.
 // Adresses : #/  #/match/12  #/match/12/modifier  #/nouveau  #/montre
+//            #/debriefs  #/debriefs/12  #/debriefs/themes  #/debriefs/themes/placement
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
+import { THEMES } from './regles.js';
 import ListeMatchs from './vues/ListeMatchs.jsx';
 import VueMatch from './vues/match/VueMatch.jsx';
 import Formulaire from './vues/Formulaire.jsx';
 import Montre from './vues/Montre.jsx';
+import ListeDebriefs from './vues/debriefs/ListeDebriefs.jsx';
+import PageTheme from './vues/debriefs/PageTheme.jsx';
 import { Chargement, Logo } from './vues/Logo.jsx';
 
 // À l'ouverture, le logo reste affiché le temps d'un tour d'aiguille.
@@ -18,6 +22,10 @@ function lireAdresse() {
   if (morceaux[0] === 'match' && morceaux[1]) {
     return { page: morceaux[2] === 'modifier' ? 'modifier' : 'match', id: Number(morceaux[1]) };
   }
+  if (morceaux[0] === 'debriefs') {
+    const parTheme = morceaux[1] === 'themes';
+    return { page: 'debriefs', parTheme, theme: parTheme ? morceaux[2] : undefined, id: parTheme ? undefined : Number(morceaux[1]) || undefined };
+  }
   if (morceaux[0] === 'nouveau') return { page: 'nouveau' };
   if (morceaux[0] === 'montre') return { page: 'montre' };
   return { page: 'liste' };
@@ -27,9 +35,32 @@ function aller(chemin) {
   window.location.hash = chemin;
 }
 
+const RUBRIQUES = [
+  { cle: 'matchs', nom: 'Matchs', adresse: '#/' },
+  { cle: 'debriefs', nom: 'Débriefs', adresse: '#/debriefs' },
+  { cle: 'montre', nom: 'Montre', adresse: '#/montre' },
+];
+
 // Match ouvert d'office sur ordinateur : le prochain, sinon le dernier.
 function matchParDefaut(matchs) {
   return matchs?.find((m) => m.aVenir) ?? matchs?.at(-1);
+}
+
+const dernierPasse = (matchs) => matchs?.findLast((m) => !m.aVenir);
+
+// Sur ordinateur, le panneau de droite n'est jamais vide : une adresse de liste ouvre un élément.
+function adressePrecise(adresse, matchs, grand) {
+  if (!grand) return adresse;
+  if (adresse.page === 'liste') {
+    const m = matchParDefaut(matchs);
+    return m ? { page: 'match', id: m.id } : adresse;
+  }
+  if (adresse.page === 'debriefs') {
+    return adresse.parTheme
+      ? { ...adresse, theme: adresse.theme ?? THEMES[0].cle }
+      : { ...adresse, id: adresse.id ?? dernierPasse(matchs)?.id };
+  }
+  return adresse;
 }
 
 function useGrandEcran() {
@@ -47,6 +78,7 @@ function useGrandEcran() {
 export default function App() {
   const [adresse, setAdresse] = useState(lireAdresse);
   const [matchs, setMatchs] = useState(null);
+  const [suivi, setSuivi] = useState({ debriefs: [], conseils: [] });
   const [erreur, setErreur] = useState(null);
   const [ouvert, setOuvert] = useState(OUVERTURE_MS === 0);
   const grand = useGrandEcran();
@@ -63,14 +95,15 @@ export default function App() {
   }, []);
 
   const recharger = useCallback(() => {
-    api.matchs().then((l) => { setMatchs(l); setErreur(null); }).catch((e) => setErreur(e.message));
+    Promise.all([api.matchs(), api.debriefs()])
+      .then(([l, s]) => { setMatchs(l); setSuivi(s); setErreur(null); })
+      .catch((e) => setErreur(e.message));
   }, []);
   useEffect(recharger, [recharger]);
 
   if (!ouvert || (!matchs && !erreur)) return <Chargement pleinePage />;
 
-  const parDefaut = grand && adresse.page === 'liste' ? matchParDefaut(matchs) : null;
-  const { page, id } = parDefaut ? { page: 'match', id: parDefaut.id } : adresse;
+  const { page, id, parTheme, theme } = adressePrecise(adresse, matchs, grand);
   const matchFiche = matchs?.find((m) => m.id === id);
 
   async function enregistrer(fiche) {
@@ -87,7 +120,11 @@ export default function App() {
 
   let contenu = null;
   if (page === 'match') {
-    contenu = <VueMatch key={id} id={id} grand={grand} onSupprimer={supprimer} />;
+    contenu = <VueMatch key={id} id={id} grand={grand} onSupprimer={supprimer} onDebriefe={recharger} />;
+  } else if (page === 'debriefs' && theme) {
+    contenu = <PageTheme key={theme} cle={theme} matchs={matchs ?? []} suivi={suivi} grand={grand} onModifie={recharger} />;
+  } else if (page === 'debriefs' && id) {
+    contenu = <VueMatch key={`debrief-${id}`} id={id} grand={grand} debriefDabord onSupprimer={supprimer} onDebriefe={recharger} />;
   } else if (page === 'modifier' || page === 'nouveau') {
     contenu = (
       <Formulaire
@@ -103,10 +140,13 @@ export default function App() {
     contenu = <Montre grand={grand} />;
   }
 
-  const liste = (
-    <ListeMatchs matchs={matchs} erreur={erreur} selection={id} grand={grand} />
-  );
-  const ongletMontre = page === 'montre';
+  const liste = page === 'debriefs'
+    ? <ListeDebriefs matchs={matchs ?? []} suivi={suivi} erreur={erreur} parTheme={parTheme} selection={theme ?? id} grand={grand} />
+    : <ListeMatchs matchs={matchs} erreur={erreur} selection={id} grand={grand} />;
+  const rubrique = ['debriefs', 'montre'].includes(page) ? page : 'matchs';
+  const menu = RUBRIQUES.map(({ cle, nom, adresse: href }) => (
+    <a key={cle} className={`onglet${cle === rubrique ? ' actif' : ''}`} href={href}>{nom}</a>
+  ));
 
   if (grand) {
     return (
@@ -114,12 +154,11 @@ export default function App() {
         <header className="barre">
           <Logo taille={32} />
           <span className="marque">Tempo</span>
-          <a className={`onglet${ongletMontre ? '' : ' actif'}`} href="#/">Matchs</a>
-          <a className={`onglet${ongletMontre ? ' actif' : ''}`} href="#/montre">Montre</a>
+          {menu}
           <span className="espace" />
           <a className="bouton" href="#/nouveau">Ajouter un match</a>
         </header>
-        {ongletMontre ? (
+        {page === 'montre' ? (
           <main className="panneau seul">{contenu}</main>
         ) : (
           <div className="corps">
@@ -133,13 +172,8 @@ export default function App() {
 
   return (
     <div className="tel">
-      <div className="defile">{page === 'liste' ? liste : contenu}</div>
-      {(page === 'liste' || page === 'montre') && (
-        <nav className="menu">
-          <a className={ongletMontre ? '' : 'actif'} href="#/">Matchs</a>
-          <a className={ongletMontre ? 'actif' : ''} href="#/montre">Montre</a>
-        </nav>
-      )}
+      <div className="defile">{contenu ?? liste}</div>
+      {(!contenu || page === 'montre') && <nav className="menu">{menu}</nav>}
     </div>
   );
 }
