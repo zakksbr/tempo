@@ -59,6 +59,9 @@ flowchart LR
 | `GET /api/matchs/{id}/physique` | Dashboard | Distance, courses, cardio et positions, calculés depuis le fichier Garmin |
 | `PUT /api/matchs/{id}/trace`, `DELETE /api/matchs/{id}/trace` | Dashboard | Ajouter ou retirer le fichier Garmin (.tcx ou .gpx) |
 | `PUT /api/matchs/{id}/trace/reglages` | Dashboard | Corriger les heures de jeu et la position du terrain |
+| `GET /api/redacteur` | Dashboard | Modèle qui rédige les brouillons, ou rien s'il n'est pas branché |
+| `GET /api/matchs/{id}/redactions`, `POST /api/matchs/{id}/redactions` | Dashboard | Brouillons du match : débrief par thème ou rapport |
+| `PUT /api/redactions/{n}`, `DELETE /api/redactions/{n}`, `POST /api/redactions/{n}/relancer` | Dashboard | Relire, effacer ou relancer un brouillon |
 | `GET /api/matchs/{id}/export` | Dashboard, LLM | Compte rendu en Markdown (`?format=json` pour le JSON brut) |
 | `GET /api/montre` | Dashboard | État de la montre : dernière synchronisation, timelines reçues |
 | `GET /api/montre/matchs` | Montre (via l'iPhone) | Matchs à venir, format compact |
@@ -69,6 +72,8 @@ flowchart LR
 Le serveur (Node.js 22, base SQLite intégrée à Node, Express) sert l'API et le dashboard React compilé, à la même adresse. Il est livré en image Docker (`Dockerfile`, `docker-compose.yml`) et n'est accessible qu'en HTTPS via Tailscale.
 
 Chaque équipe a un nom complet, affiché dans le dashboard et l'export, et une abréviation choisie (6 caractères au plus), la seule envoyée à la montre.
+
+Brouillons : un modèle local (Qwen, servi par Ollama) range les notes d'après-match par thème et met au propre les rapports. Il ne reçoit que les notes et les faits du match, sans aucun nom de joueur, et rien n'est gardé sans relecture. Les nombres absents des notes sont signalés. Consignes : `server/src/consignes.js`.
 
 Développement : `npm run dev` dans `server/` (API) et dans `web/` (dashboard, appels `/api` renvoyés vers le serveur) ; `npm test` dans `server/` pour les tests de l'API.
 
