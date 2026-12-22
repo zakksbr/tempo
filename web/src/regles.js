@@ -20,6 +20,30 @@ export const THEMES = [
 ];
 export const EVALUATIONS = ['À corriger', 'Mitigé', 'Point fort'];
 
+// Motifs IFAB (Loi 12), libellés du cahier des charges.
+export const MOTIFS = {
+  A1: 'Retarder la reprise du jeu',
+  A2: 'Manifester sa désapprobation en paroles ou en actes',
+  A3: 'Entrer, revenir sur le terrain ou le quitter sans permission',
+  A4: 'Ne pas respecter la distance requise',
+  A5: 'Enfreindre avec persistance les Lois du Jeu',
+  A6: 'Comportement antisportif',
+  A7: 'Pénétrer dans la zone de visionnage',
+  A8: 'Faire de manière excessive le signe de visionnage',
+  E1: 'Annihiler une occasion de but par une main délibérée',
+  E2: 'Annihiler une occasion de but par une main non délibérée hors de sa surface',
+  E3: "Annihiler une occasion de but manifeste par une faute",
+  E4: 'Faute grossière',
+  E5: 'Mordre ou cracher sur quelqu\'un',
+  E6: 'Acte de brutalité',
+  E7: 'Se couvrir la bouche en s\'adressant à un adversaire',
+  E8: 'Propos ou gestes blessants, injurieux ou grossiers',
+  E9: 'Quitter le terrain pour protester',
+  E10: 'Inciter d\'autres joueurs à quitter le terrain',
+  E11: 'Second avertissement',
+  E12: 'Pénétrer dans la salle de vidéo',
+};
+
 export function dureeParDefaut(categorie) {
   return categorie === 0 ? 40 : 45;
 }
