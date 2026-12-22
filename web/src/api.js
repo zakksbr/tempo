@@ -1,9 +1,10 @@
 // Appels à l'API du serveur Tempo (même adresse que le dashboard).
-async function appel(chemin, options = {}) {
+// `body` : objet envoyé en JSON ; `texte` : contenu d'un fichier.
+async function appel(chemin, { method, body, texte } = {}) {
   const r = await fetch(chemin, {
-    ...options,
-    headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
-    body: options.body ? JSON.stringify(options.body) : undefined,
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : texte != null ? { 'Content-Type': 'application/xml' } : undefined,
+    body: body ? JSON.stringify(body) : texte,
   });
   if (r.status === 204) return null;
   const corps = await r.json().catch(() => null);
@@ -20,6 +21,12 @@ export const api = {
   creer: (fiche) => appel('/api/matchs', { method: 'POST', body: fiche }),
   modifier: (id, fiche) => appel(`/api/matchs/${id}`, { method: 'PUT', body: fiche }),
   noterBilan: (id, bilan) => appel(`/api/matchs/${id}/bilan`, { method: 'PUT', body: bilan }),
+  physique: (id) => appel(`/api/matchs/${id}/physique`),
+  envoyerTrace: async (id, fichier) => {
+    const texte = await fichier.text();
+    return appel(`/api/matchs/${id}/trace?nom=${encodeURIComponent(fichier.name)}`, { method: 'PUT', texte });
+  },
+  reglerTrace: (id, reglages) => appel(`/api/matchs/${id}/trace/reglages`, { method: 'PUT', body: reglages }),
   noterDebrief: (id, theme, debrief) => appel(`/api/matchs/${id}/debrief/${theme}`, { method: 'PUT', body: debrief }),
   debriefs: () => appel('/api/debriefs'),
   ajouterConseil: (conseil) => appel('/api/conseils', { method: 'POST', body: conseil }),
