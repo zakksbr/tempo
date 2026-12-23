@@ -51,8 +51,10 @@ flowchart LR
 | `GET /api/matchs/{id}` | Dashboard | Fiche du match, timeline et données si la montre les a envoyées |
 | `POST /api/matchs`, `PUT /api/matchs/{id}`, `DELETE /api/matchs/{id}` | Dashboard | Créer, modifier, supprimer un match |
 | `PUT /api/matchs/{id}/bilan` | Dashboard | Notes d'après-match et ressenti |
-| `PUT /api/matchs/{id}/debrief/{theme}` | Dashboard | Débrief d'un thème : évaluation, constat, à travailler |
-| `GET /api/debriefs` | Dashboard | Tous les débriefs et tous les conseils |
+| `PUT /api/matchs/{id}/debrief/{theme}` | Dashboard | Débrief d'un thème : constat, à travailler |
+| `PUT /api/matchs/{id}/notes/{critere}` | Dashboard | Note d'un critère de la grille JAD : niveau, raison, auteur |
+| `POST /api/matchs/{id}/notes/confirmer` | Dashboard | Confirmer les notes proposées |
+| `GET /api/debriefs` | Dashboard | Débriefs, notes, niveau actuel de chaque critère et conseils |
 | `POST /api/conseils`, `PUT /api/conseils/{id}`, `DELETE /api/conseils/{id}` | Dashboard | Conseils, exercices et constats hors match d'un thème |
 | `POST /api/matchs/{id}/evenements`, `DELETE /api/matchs/{id}/evenements` | Dashboard | Ajouter un événement oublié, revenir à la timeline d'origine |
 | `PUT /api/matchs/{id}/evenements/{n}`, `DELETE /api/matchs/{id}/evenements/{n}` | Dashboard | Corriger ou supprimer un événement de la timeline |
@@ -63,7 +65,7 @@ flowchart LR
 | `GET /api/matchs/{id}/redactions`, `POST /api/matchs/{id}/redactions` | Dashboard | Brouillons du match : débrief par thème ou rapport |
 | `POST /api/redactions/{n}/garder` | Dashboard | Ajouter une proposition relue au débrief, et la garder comme exemple |
 | `POST /api/exemples` | Reprise de débriefs | Exemple donné au modèle : mots d'origine et texte validé |
-| `GET /api/progres` | Dashboard | Thèmes à travailler au prochain match, avec la raison et les exercices notés |
+| `GET /api/progres` | Dashboard | Critères à travailler au prochain match, avec la raison et les exercices notés |
 | `GET /api/bilans`, `POST /api/bilans` | Dashboard | Point sur la saison rédigé par le modèle |
 | `PUT /api/redactions/{n}`, `DELETE /api/redactions/{n}`, `POST /api/redactions/{n}/relancer` | Dashboard | Relire, effacer ou relancer un brouillon |
 | `GET /api/matchs/{id}/export` | Dashboard, LLM | Compte rendu en Markdown (`?format=json` pour le JSON brut) |
@@ -79,7 +81,9 @@ Chaque équipe a un nom complet, affiché dans le dashboard et l'export, et une 
 
 Brouillons : un modèle local (Qwen, servi par Ollama) range les notes d'après-match par thème et met au propre les rapports. Il ne reçoit que les notes et les faits du match, sans aucun nom de joueur, et rien n'est gardé sans relecture. Les nombres absents des notes et les idées oubliées sont signalés, et les textes gardés servent d'exemples pour les suivants. Consignes : `server/src/consignes.js`.
 
-Progrès : le serveur choisit sans modèle les trois thèmes à travailler au prochain match, d'après les derniers débriefs et les fichiers GPS (`server/src/tendances.js`). Le modèle ne rédige que le résumé, à partir de ces mêmes calculs.
+Grille JAD : chaque match se note sur les 20 critères du rapport d'observation des jeunes arbitres, de MS (manquement significatif) à PF (point fort). Une note proposée ne remplace jamais celle de l'arbitre, et celle de l'observateur ne se modifie pas dans le dashboard (`server/src/regles.js`).
+
+Progrès : le serveur choisit sans modèle les trois critères à travailler au prochain match, d'après les dernières notes de la grille et les fichiers GPS (`server/src/tendances.js`). Le modèle ne rédige que le résumé, à partir de ces mêmes calculs.
 
 Développement : `npm run dev` dans `server/` (API) et dans `web/` (dashboard, appels `/api` renvoyés vers le serveur) ; `npm test` dans `server/` pour les tests de l'API.
 
