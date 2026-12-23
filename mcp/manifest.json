@@ -1,0 +1,32 @@
+{
+  "manifest_version": "0.3",
+  "name": "tempo",
+  "display_name": "Tempo",
+  "version": "1.0.0",
+  "description": "Des questions à Claude sur ses matchs d'arbitrage : timelines, débriefs, grille JAD, physique. Lecture seule.",
+  "author": { "name": "Zakaria Sabri" },
+  "icon": "icone.png",
+  "server": {
+    "type": "node",
+    "entry_point": "mcp/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/mcp/index.js"],
+      "env": { "TEMPO_ADRESSE": "${user_config.adresse}" }
+    }
+  },
+  "tools": [
+    { "name": "saison", "description": "Tous les matchs, le niveau sur chaque critère et les priorités" },
+    { "name": "match", "description": "Tout sur un match" },
+    { "name": "theme", "description": "Un thème sur toute la saison" }
+  ],
+  "user_config": {
+    "adresse": {
+      "type": "string",
+      "title": "Adresse de Tempo",
+      "description": "La même que dans le navigateur. Tailscale doit être actif.",
+      "required": true
+    }
+  },
+  "compatibility": { "platforms": ["darwin", "win32"], "runtimes": { "node": ">=18" } }
+}

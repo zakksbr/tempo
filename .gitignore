@@ -57,6 +57,9 @@ xcuserdata/
 ios/build/
 .swiftpm/
 
+# --- Connecteur Claude assemblé (contient l'adresse du serveur) ---
+*.mcpb
+
 # --- Divers ---
 *.log
 *.tmp
