@@ -2,12 +2,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { enCours } from '../../redactions.js';
+import { depuis } from '../../regles.js';
 import { Logo } from '../Logo.jsx';
-
-function depuis(iso) {
-  const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
-  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}`;
-}
 
 export default function Attente({ redaction: r, faire }) {
   const [, avancer] = useState(0);

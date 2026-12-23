@@ -285,6 +285,20 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .constat-match .tete strong { font-weight: 600; }
 .constat-match .quand { margin-bottom: 4px; font-size: 15px; color: var(--gris); }
 
+/* Discussion avec Claude */
+.discussion { padding: 0 var(--marge) 6px; }
+.discussion h2 { padding-left: 0; padding-right: 0; }
+.discussion .paragraphes, .discussion .erreur, .discussion .attente { padding-left: 0; padding-right: 0; margin-left: 0; margin-right: 0; }
+.demander { width: 100%; margin: 14px 0 0; padding: 13px; border: 0; border-radius: 10px; background: var(--fond-3); color: var(--orange); font-weight: 600; cursor: pointer; }
+.echange { padding-bottom: 6px; }
+.echange + .echange { border-top: 1px solid var(--trait); }
+.echange .question { margin: 0; padding: 12px 0 6px; color: var(--gris); white-space: pre-line; }
+.a-ajouter { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; padding: 10px 0; border-top: 1px solid var(--trait); }
+.a-ajouter .action { flex-shrink: 0; padding: 0; }
+.a-ajouter strong { font-weight: 600; }
+.discussion form { display: flex; align-items: flex-end; gap: 14px; padding: 8px 0; border-top: 1px solid var(--trait); }
+.discussion textarea { flex: 1; margin: 0; overflow: hidden; resize: none; }
+
 /* Grille JAD */
 .niveau h3 { margin: 0; padding: 18px var(--marge) 2px; font-size: 17px; }
 h3.MS, strong.MS { color: var(--rouge); }
@@ -351,7 +365,6 @@ h3.PF, strong.PF { color: var(--vert); }
 .panneau .entete { position: static; }
 .vue-match { position: relative; }
 .modifier { position: absolute; top: 14px; right: 36px; }
-.titre-page { display: flex; justify-content: space-between; align-items: baseline; padding-right: var(--marge); }
 .deux-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
 .deux-colonnes-egales { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
 .page-theme h1 { padding: 14px var(--marge) 0; font-size: 28px; line-height: 1.2; }

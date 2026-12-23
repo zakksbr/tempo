@@ -1,8 +1,8 @@
 // Un thème sur toute la saison : ses critères de la grille, exercices, conseils, puis les constats match par match.
 import { CRITERES, THEMES, jourCourt, nomDom, nomExt } from '../../regles.js';
 import Entete from '../Entete.jsx';
-import LienClaude from '../LienClaude.jsx';
 import Paragraphes from '../Paragraphes.jsx';
+import Discussion from '../claude/Discussion.jsx';
 import GrilleSaison from '../grille/GrilleSaison.jsx';
 import Conseils from './Conseils.jsx';
 
@@ -19,9 +19,10 @@ export default function PageTheme({ cle, matchs, suivi, grand, onModifie }) {
   return (
     <div className="page-theme">
       {grand
-        ? <div className="titre-page"><h1>{theme.nom}</h1><LienClaude question={`Avec Tempo, regarde le thème « ${theme.nom} » sur toute ma saison : ce qui progresse, ce qui coince, et ce que je travaille d'abord.`} /></div>
+        ? <h1>{theme.nom}</h1>
         : <Entete gauche={<a className="action" href="#/debriefs/themes">Thèmes</a>} titre={theme.nom} />}
       <GrilleSaison criteres={CRITERES.filter((c) => c.theme === cle)} matchs={matchs} suivi={suivi} />
+      <Discussion key={cle} sujet={`theme-${cle}`} question="Regarde ce thème sur toute ma saison : ce qui progresse, ce qui coince, et ce que je travaille d'abord." onAjoute={onModifie} />
       <div className={grand ? 'deux-colonnes-egales' : undefined}>
         <div>
           <Conseils titre="À travailler" type="exercice" placeholder="Un réflexe ou un exercice à intégrer" {...communs} />

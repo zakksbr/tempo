@@ -133,3 +133,9 @@ export function horodatageCourt(iso) {
 // Nom complet, ou abréviation si le match a été créé sur la montre.
 export const nomDom = (m) => m.nom_dom || m.equipe_dom;
 export const nomExt = (m) => m.nom_ext || m.equipe_ext;
+
+// Temps écoulé depuis un instant : "42 s", "3 min 07".
+export function depuis(iso) {
+  const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}`;
+}

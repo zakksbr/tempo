@@ -69,6 +69,12 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
   const noterDebrief = (debrief) => changer((d) => ({ debriefs: [...d.debriefs.filter((x) => x.theme !== debrief.theme), debrief] }));
 
   const changerNotes = (changement) => changer((d) => ({ notes: changement(d.notes) }));
+  // proposition de Claude ajoutée : seul ce qui a changé est repris, une saisie en cours reste
+  const reprendre = ({ debrief, note }) => {
+    if (debrief) noterDebrief(debrief);
+    if (note) changerNotes((avant) => [...avant.filter((n) => n.critere !== note.critere), note]);
+    onModifie();
+  };
 
   return (
     <div className="vue-match">
@@ -82,7 +88,7 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
           {onglet === 'Timeline' && <Timeline m={m} score={score} compteRendu={cr} onModifie={noterDetail} />}
           {onglet === 'Physique' && <Physique m={m} donnees={cr?.donnees} />}
           {onglet === 'Débrief' && (
-            <Debrief m={m} debriefs={debriefs} onBilan={noterBilan} onDebrief={noterDebrief} onEnregistre={onModifie} />
+            <Debrief m={m} debriefs={debriefs} onBilan={noterBilan} onDebrief={noterDebrief} onAjoute={reprendre} onEnregistre={onModifie} />
           )}
           {onglet === 'Grille' && <GrilleMatch matchId={m.id} notes={notes} onNotes={changerNotes} onEnregistre={onModifie} />}
         </div>
