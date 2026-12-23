@@ -55,7 +55,7 @@ test('protocole : ouverture, liste des outils, méthode inconnue', async () => {
   assert.equal(result.protocolVersion, '2025-03-26');
   processus.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
   const { result: { tools } } = await demander('tools/list');
-  assert.deepEqual(tools.map((t) => t.name), ['saison', 'match', 'theme', 'ajouter_notes', 'ajouter_debrief', 'noter_critere', 'exercice', 'retenir']);
+  assert.deepEqual(tools.map((t) => t.name), ['saison', 'match', 'theme', 'ajouter_notes', 'noter_critere', 'exercice', 'retenir']);
   assert.deepEqual(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name), ['saison', 'match', 'theme']);
   assert.equal((await demander('resources/list')).error.code, -32601);
 });
@@ -83,11 +83,6 @@ test('écriture : ajouts à la suite, note remplacée, observateur protégé, co
   await dire('ajouter_notes', { match: '2026-01-10', texte: 'Match calme.' });
   await dire('ajouter_notes', { match: '2026-01-10', texte: 'Froid.' });
   assert.equal((await lireMatch()).match.bilan, 'Match calme.\nFroid.');
-
-  const ajout = { match: '2026-01-10', theme: 'placement', constat: 'Mieux en 2e mi-temps.', mots: 'c t mieux en 2e' };
-  await dire('ajouter_debrief', ajout);
-  await dire('ajouter_debrief', ajout); // renvoyé : pas de doublon
-  assert.equal((await lireMatch()).debriefs[0].constat, 'Trop dans l\'axe.\nMieux en 2e mi-temps.');
 
   const [, note] = await dire('noter_critere', { match: '1', critere: 'diagonale', niveau: 'QA', raison: 'Angle tenu.' });
   assert.match(note, /QA\. Angle tenu\.\nNote remplacée : PA \(à confirmer\)\. Trop axial\./);

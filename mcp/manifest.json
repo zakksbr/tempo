@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "tempo",
   "display_name": "Tempo",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Des questions à Claude sur ses matchs d'arbitrage : timelines, débriefs, grille JAD, physique. Et y ajouter ce que l'arbitre a accepté.",
   "author": { "name": "Zakaria Sabri" },
   "icon": "icone.png",
@@ -20,7 +20,6 @@
     { "name": "match", "description": "Tout sur un match" },
     { "name": "theme", "description": "Un thème sur toute la saison" },
     { "name": "ajouter_notes", "description": "Ajoute aux notes à chaud d'un match" },
-    { "name": "ajouter_debrief", "description": "Ajoute à un thème du débrief" },
     { "name": "noter_critere", "description": "Note un critère de la grille" },
     { "name": "exercice", "description": "Ajoute un exercice ou le marque acquis" },
     { "name": "retenir", "description": "Garde une conclusion, relue ensuite par Qwen et Claude" }

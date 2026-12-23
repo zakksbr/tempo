@@ -41,19 +41,6 @@ export const OUTILS = [
     annotations: AJOUT,
   },
   {
-    name: 'ajouter_debrief',
-    title: 'Ajouter au débrief',
-    description: `Ajoute un constat ou un point à travailler à un thème du débrief d'un match, à la suite de ce qui est écrit. Écris à la première personne, comme l'arbitre.${ACCORD}`,
-    inputSchema: parametres({
-      match: LE_MATCH,
-      theme: LE_THEME,
-      constat: { type: 'string', description: 'Ce qui s\'est passé' },
-      a_travailler: { type: 'string', description: 'Ce qu\'il change au prochain match' },
-      mots: { type: 'string', description: 'Les mots exacts de l\'arbitre dont vient ce texte. Qwen, le modèle de son serveur, s\'en sert pour apprendre sa façon d\'écrire.' },
-    }, ['match', 'theme']),
-    annotations: AJOUT,
-  },
-  {
     name: 'noter_critere',
     title: 'Noter un critère',
     description: `Donne ou change la note d'un critère de la grille pour un match. L'ancienne note est remplacée, sauf celle d'un observateur.${ACCORD}`,
@@ -201,12 +188,6 @@ async function ajouterNotes({ match: choix, texte }) {
   return `Ajouté. Notes à chaud du ${jour(m)} (${affiche(m)}) :\n\n${bilan}`;
 }
 
-async function ajouterDebrief({ match: choix, ...debrief }) {
-  const m = await trouverUn(choix);
-  const garde = await ecrire('POST', `/api/matchs/${m.id}/ajouts`, debrief);
-  return `Ajouté. ${nomDuTheme(garde.theme)}, ${jour(m)} (${affiche(m)}) :\n\n${garde.constat}${garde.a_travailler ? `\n\nÀ travailler : ${garde.a_travailler}` : ''}`;
-}
-
 async function noterCritere({ match: choix, critere, niveau, raison }) {
   const m = await trouverUn(choix);
   const rang = NIVEAUX.findIndex((n) => n.code === niveau) + 1;
@@ -226,11 +207,11 @@ async function exercice({ theme: cle, texte, acquis }) {
 
 async function retenir({ texte, theme: cle }) {
   await ecrire('POST', '/api/enseignements', { texte, theme: cle });
-  return `Retenu : ${texte}\nQwen en tiendra compte au prochain résumé de la saison.`;
+  return `Retenu : ${texte}`;
 }
 
 const ACTIONS = {
-  saison, match, theme, ajouter_notes: ajouterNotes, ajouter_debrief: ajouterDebrief, noter_critere: noterCritere, exercice, retenir,
+  saison, match, theme, ajouter_notes: ajouterNotes, noter_critere: noterCritere, exercice, retenir,
 };
 
 export function appeler(nom, parametres) {
