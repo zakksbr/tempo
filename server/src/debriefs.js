@@ -21,8 +21,8 @@ export function debriefsDuMatch(db, id) {
 
 const BILAN_MAX = 5000;
 
-// Ajoute les routes et renvoie de quoi garder ce que Claude ou Qwen propose : `noter` un
-// critère, `confirmer` les notes d'un match, `ajouterConseil`.
+// Ajoute les routes et renvoie de quoi garder ce que Claude ou Qwen propose : les
+// `notesDe` un match, `noter` un critère, `confirmer` les notes d'un match, `ajouterConseil`.
 export function routesDebriefs(app, db) {
   // Un débrief vide est effacé.
   function enregistrer(id, theme, debrief) {
@@ -36,6 +36,8 @@ export function routesDebriefs(app, db) {
         a_travailler = :a_travailler, modifie_le = :modifie_le`)
       .run({ id, theme, ...debrief, modifie_le: horodatage() });
   }
+
+  const notesDe = (id) => notesDuMatch(db, id);
 
   // Renvoie { note }, null si elle est effacée, ou { erreur } si une note plus sûre est en place.
   function noter(id, critere, note) {
@@ -57,14 +59,17 @@ export function routesDebriefs(app, db) {
   // Les notes proposées deviennent celles de l'arbitre.
   function confirmer(id) {
     db.prepare("UPDATE notes SET auteur = 'arbitre', modifie_le = ? WHERE match_id = ? AND auteur = 'propose'").run(horodatage(), id);
-    return notesDuMatch(db, id);
+    return notesDe(id);
   }
 
   const matchExiste = db.prepare('SELECT 1 FROM matchs WHERE id = ?');
   const lireConseil = db.prepare('SELECT * FROM conseils WHERE id = ?');
   const versApi = (c) => ({ ...c, fait: c.fait === 1 });
 
+  // Un conseil déjà noté n'est pas ajouté une deuxième fois.
   function ajouterConseil(conseil) {
+    const deja = db.prepare('SELECT * FROM conseils WHERE theme = ? AND type = ? AND texte = ?').get(conseil.theme, conseil.type, conseil.texte);
+    if (deja) return versApi(deja);
     const r = db.prepare('INSERT INTO conseils (theme, type, texte, fait, cree_le) VALUES (:theme, :type, :texte, :fait, :cree_le)')
       .run({ ...conseil, cree_le: horodatage() });
     return versApi(lireConseil.get(Number(r.lastInsertRowid)));
@@ -134,5 +139,5 @@ export function routesDebriefs(app, db) {
     res.status(204).end();
   });
 
-  return { noter, confirmer, ajouterConseil };
+  return { notesDe, noter, confirmer, ajouterConseil };
 }

@@ -34,10 +34,10 @@ import { routesRapports } from './rapports.js';
 import { creerRelais } from './relais.js';
 import { construireTimeline, donnees, enMarkdown, score } from './timeline.js';
 
-// 'a_faire', 'a_valider' (rien que des notes proposées) ou 'fait'
-function etatDuDebrief(auteurs) {
-  if (auteurs.some((n) => n.auteur !== 'propose')) return 'fait';
-  return auteurs.length > 0 ? 'a_valider' : 'a_faire';
+// 'a_faire', 'a_valider' (une note, un texte ou un changement attend l'arbitre) ou 'fait'
+function etatDuDebrief(auteurs, enAttente) {
+  if (enAttente || auteurs.some((n) => n.auteur === 'propose')) return 'a_valider';
+  return auteurs.length > 0 ? 'fait' : 'a_faire';
 }
 
 export function creerApp(db, { dossierWeb, claude = null, qwen = null } = {}) {
@@ -87,13 +87,14 @@ export function creerApp(db, { dossierWeb, claude = null, qwen = null } = {}) {
   app.get('/api/matchs', (req, res) => {
     const matchs = db.prepare('SELECT * FROM matchs ORDER BY date ASC').all();
     const auteurs = Map.groupBy(db.prepare('SELECT DISTINCT match_id, auteur FROM notes').all(), (n) => n.match_id);
+    const enAttente = new Set(db.prepare("SELECT match_id FROM echanges_claude WHERE debrief <> '' AND valide = 0").all().map((e) => e.match_id));
     const auj = aujourdhui();
     res.json(matchs.map((m) => {
       const cr = compteRenduDe(m.id);
       const aVenir = cr == null && m.date.slice(0, 10) >= auj;
       return {
         ...versApi(m),
-        debrief: aVenir || m.role === 1 ? null : etatDuDebrief(auteurs.get(m.id) ?? []),
+        debrief: aVenir || m.role === 1 ? null : etatDuDebrief(auteurs.get(m.id) ?? [], enAttente.has(m.id)),
         termine: cr != null,
         aVenir,
         score: scoreDe(m, cr),
@@ -169,9 +170,9 @@ export function creerApp(db, { dossierWeb, claude = null, qwen = null } = {}) {
   const physiqueDe = routesPhysique(app, db, compteRenduDe);
   const services = { relais: creerRelais({ claude, qwen }), lireMatch: (id) => lireMatch.get(id), detailDe, physiqueDe };
   const memoire = routesMemoire(app, db);
-  routesDiscussions(app, db, { ...services, debriefs, memoire });
+  const prioritesDuMoment = routesProgres(app, db, memoire);
+  routesDiscussions(app, db, { ...services, debriefs, memoire, prioritesDuMoment });
   routesRapports(app, db, services);
-  routesProgres(app, db, memoire);
 
   app.get('/api/montre', (req, res) => {
     const dernier = (type) => db.prepare('SELECT * FROM echanges WHERE type = ? ORDER BY id DESC LIMIT 1').get(type) ?? null;

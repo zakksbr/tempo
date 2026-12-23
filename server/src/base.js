@@ -151,7 +151,12 @@ const COLONNES_AJOUTEES = {
   comptes_rendus: { journal_corrige: 'TEXT' },
   // 'claude' ou 'qwen' : à qui la demande est confiée, et qui a répondu
   redactions: { choix: 'TEXT', par: 'TEXT' },
-  echanges_claude: { choix: 'TEXT', par: 'TEXT' },
+  echanges_claude: {
+    choix: 'TEXT',
+    par: 'TEXT',
+    debrief: "TEXT NOT NULL DEFAULT ''",        // débrief du match, réécrit en entier à chaque échange
+    valide: 'INTEGER NOT NULL DEFAULT 0',       // 1 : l'arbitre l'a validé, Qwen peut l'apprendre
+  },
 };
 
 function ajouterColonnes(db) {
