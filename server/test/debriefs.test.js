@@ -30,27 +30,26 @@ async function nouveauMatch() {
 
 test('débrief : enregistré par thème, visible dans le match, la liste et l\'ensemble', async () => {
   const id = await nouveauMatch();
-  const r = await api('PUT', `/api/matchs/${id}/debrief/placement`, { evaluation: 1, constat: ' Trop dans l\'axe. ', a_travailler: 'Coin de surface' });
+  const r = await api('PUT', `/api/matchs/${id}/debrief/placement`, { constat: ' Trop dans l\'axe. ', a_travailler: 'Coin de surface' });
   assert.equal(r.status, 200);
-  await api('PUT', `/api/matchs/${id}/debrief/placement`, { evaluation: 2, constat: 'Mieux en 2e.' });
+  await api('PUT', `/api/matchs/${id}/debrief/placement`, { constat: 'Mieux en 2e.' });
 
   const match = await api('GET', `/api/matchs/${id}`);
-  assert.deepEqual(match.corps.debriefs, [{ theme: 'placement', evaluation: 2, constat: 'Mieux en 2e.', a_travailler: '' }]);
+  assert.deepEqual(match.corps.debriefs, [{ theme: 'placement', constat: 'Mieux en 2e.', a_travailler: '' }]);
   assert.equal((await api('GET', '/api/matchs')).corps.find((m) => m.id === id).debriefe, true);
   assert.ok((await api('GET', '/api/debriefs')).corps.debriefs.some((d) => d.match_id === id));
 });
 
 test('débrief vidé : effacé, le match redevient à débriefer', async () => {
   const id = await nouveauMatch();
-  await api('PUT', `/api/matchs/${id}/debrief/physique`, { evaluation: 3 });
-  await api('PUT', `/api/matchs/${id}/debrief/physique`, { evaluation: null, constat: '  ' });
+  await api('PUT', `/api/matchs/${id}/debrief/physique`, { constat: 'En forme.' });
+  await api('PUT', `/api/matchs/${id}/debrief/physique`, { constat: '  ' });
   assert.equal((await api('GET', '/api/matchs')).corps.find((m) => m.id === id).debriefe, false);
 });
 
-test('débrief refusé : thème, évaluation ou match inconnus', async () => {
+test('débrief refusé : thème ou match inconnus', async () => {
   const id = await nouveauMatch();
   assert.equal((await api('PUT', `/api/matchs/${id}/debrief/meteo`, { constat: 'x' })).status, 404);
-  assert.equal((await api('PUT', `/api/matchs/${id}/debrief/physique`, { evaluation: 4 })).status, 400);
   assert.equal((await api('PUT', '/api/matchs/9999/debrief/physique', { constat: 'x' })).status, 404);
 });
 
@@ -77,8 +76,39 @@ test('conseils : ajout, exercice coché, modification, suppression', async () =>
 test('export : le débrief est repris par thème', async () => {
   const id = await nouveauMatch();
   await api('POST', '/api/montre/comptes-rendus', { matchId: id, debut: 1795874400, equipes: ['PE2', 'MED'], periodes: [], journal: [] });
-  await api('PUT', `/api/matchs/${id}/debrief/placement`, { evaluation: 1, constat: 'Trop dans l\'axe.', a_travailler: 'Coin de surface.' });
+  await api('PUT', `/api/matchs/${id}/debrief/placement`, { constat: 'Trop dans l\'axe.', a_travailler: 'Coin de surface.' });
+  await api('PUT', `/api/matchs/${id}/notes/diagonale`, { niveau: 2, auteur: 'propose', raison: 'Trop axial.' });
+  await api('PUT', `/api/matchs/${id}/notes/sifflet`, { niveau: 4 });
   const md = await api('GET', `/api/matchs/${id}/export`);
-  assert.match(md.corps, /### Placement : à corriger/);
+  assert.match(md.corps, /### Placement\n/);
   assert.match(md.corps, /À travailler : Coin de surface\./);
+  assert.match(md.corps, /### Potentiel physique au service du jeu\n\n- Diagonale et anticipation : PA \(à confirmer\)\. Trop axial\./);
+  assert.match(md.corps, /- Coup de sifflet net : PF\n/);
+});
+
+test('grille : note enregistrée, corrigée, effacée', async () => {
+  const id = await nouveauMatch();
+  const noter = (critere, note) => api('PUT', `/api/matchs/${id}/notes/${critere}`, note);
+  assert.deepEqual((await noter('diagonale', { niveau: 2, raison: ' Trop axial. ' })).corps, { critere: 'diagonale', niveau: 2, auteur: 'arbitre', raison: 'Trop axial.' });
+  await noter('diagonale', { niveau: 3 });
+  assert.deepEqual((await api('GET', `/api/matchs/${id}`)).corps.notes, [{ critere: 'diagonale', niveau: 3, auteur: 'arbitre', raison: '' }]);
+  assert.ok((await api('GET', '/api/debriefs')).corps.notes.some((n) => n.match_id === id));
+  assert.equal((await noter('diagonale', { niveau: null })).corps, null);
+  assert.deepEqual((await api('GET', `/api/matchs/${id}`)).corps.notes, []);
+  assert.equal((await noter('diagonale', { niveau: 5 })).status, 400);
+  assert.equal((await noter('diagonale', { niveau: 2, auteur: 'voisin' })).status, 400);
+  assert.equal((await noter('meteo', { niveau: 2 })).status, 404);
+  assert.equal((await api('PUT', '/api/matchs/9999/notes/diagonale', { niveau: 2 })).status, 404);
+});
+
+test('grille : une note proposée se confirme et ne remplace jamais une note plus sûre', async () => {
+  const id = await nouveauMatch();
+  const noter = (critere, note) => api('PUT', `/api/matchs/${id}/notes/${critere}`, note);
+  await noter('fautes', { niveau: 2, auteur: 'propose' });
+  await noter('courage', { niveau: 1, auteur: 'observateur' });
+  const { corps } = await api('POST', `/api/matchs/${id}/notes/confirmer`);
+  assert.deepEqual(corps.map((n) => [n.critere, n.auteur]).sort(), [['courage', 'observateur'], ['fautes', 'arbitre']]);
+  assert.equal((await noter('fautes', { niveau: 4, auteur: 'propose' })).status, 409);
+  assert.equal((await noter('courage', { niveau: 4 })).status, 409);
+  assert.equal((await noter('courage', { niveau: null })).status, 409);
 });

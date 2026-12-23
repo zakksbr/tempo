@@ -169,7 +169,7 @@ test('demandes refusées : pas de notes, pas de Qwen', async () => {
 test('proposition gardée : ajoutée au débrief, puis montrée en exemple', async () => {
   repondre = () => debrief({ theme: 'parole', notes: [1], constat: 'Beaucoup de contestations.', a_travailler: '' });
   const id = await match('bcp de contestations du banc');
-  await api('PUT', `/api/matchs/${id}/debrief/discipline`, { evaluation: 2, constat: 'Déjà écrit.', a_travailler: '' });
+  await api('PUT', `/api/matchs/${id}/debrief/discipline`, { constat: 'Déjà écrit.', a_travailler: '' });
   const { corps } = await api('POST', `/api/matchs/${id}/redactions`, { type: 'debrief' });
   await finie(id);
   const garder = (reste) => api('POST', `/api/redactions/${corps.id}/garder`, { n: 0, constat: 'Le banc a beaucoup contesté.', a_travailler: 'Rappeler à l\'ordre plus tôt.', ...reste });
@@ -177,7 +177,7 @@ test('proposition gardée : ajoutée au débrief, puis montrée en exemple', asy
   assert.equal((await garder({ n: 7, theme: 'discipline' })).status, 404);
   const r = await garder({ theme: 'discipline' }); // Qwen avait dit « parole »
   assert.deepEqual(r.corps, {
-    debrief: { theme: 'discipline', evaluation: 2, constat: 'Déjà écrit.\nLe banc a beaucoup contesté.', a_travailler: 'Rappeler à l\'ordre plus tôt.' },
+    debrief: { theme: 'discipline', constat: 'Déjà écrit.\nLe banc a beaucoup contesté.', a_travailler: 'Rappeler à l\'ordre plus tôt.' },
     redaction: null,
   });
   assert.equal((await api('GET', '/api/redacteur')).corps.exemples, 1);
@@ -189,12 +189,12 @@ test('proposition gardée : ajoutée au débrief, puis montrée en exemple', asy
   assert.doesNotMatch(recues[0].prompt, /Le banc a beaucoup/);
 });
 
-test('saisie gardée, proposition coupée en deux thèmes, puis ajoutée avec son évaluation', async () => {
+test('saisie gardée, proposition coupée en deux thèmes, puis ajoutée', async () => {
   repondre = () => debrief({ theme: 'assistants', notes: [1], constat: 'Mes assistants étaient bien et mes gestes parfaits.', a_travailler: '' });
   const id = await match('mes assistants étaient bien et mes gestes parfaits');
   const { corps: { id: n } } = await api('POST', `/api/matchs/${id}/redactions`, { type: 'debrief' });
   await finie(id);
-  const saisie = { n: 0, theme: 'assistants', evaluation: 3, constat: 'Mes assistants étaient bien et mes gestes excellents.', a_travailler: '' };
+  const saisie = { n: 0, theme: 'assistants', constat: 'Mes assistants étaient bien et mes gestes excellents.', a_travailler: '' };
   await api('PUT', `/api/redactions/${n}`, { modifier: saisie });
   const [relu] = (await api('GET', `/api/matchs/${id}/redactions`)).corps;
   assert.equal(relu.resultat[0].saisie.constat, saisie.constat); // toujours là en revenant
@@ -208,11 +208,10 @@ test('saisie gardée, proposition coupée en deux thèmes, puis ajoutée avec so
   assert.deepEqual((await api('PUT', `/api/redactions/${n}`, { modifier: saisie })).corps.resultat, coupe);
 
   const garder = (p) => api('POST', `/api/redactions/${n}/garder`, { a_travailler: '', ...p });
-  assert.equal((await garder({ n: 1, theme: 'sifflet', evaluation: 9, constat: 'x' })).status, 400);
-  assert.equal((await garder({ n: 1, theme: 'sifflet', evaluation: 3, constat: 'Mes gestes étaient excellents.' })).corps.debrief.evaluation, 3);
+  await garder({ n: 1, theme: 'sifflet', constat: 'Mes gestes étaient excellents.' });
   await garder({ n: 0, theme: 'assistants', constat: 'Mes assistants étaient bien.' });
   const { debriefs } = (await api('GET', `/api/matchs/${id}`)).corps;
-  assert.deepEqual(debriefs.map((d) => [d.theme, d.evaluation]).sort(), [['assistants', null], ['sifflet', 3]]);
+  assert.deepEqual(debriefs.map((d) => [d.theme, d.constat]).sort(), [['assistants', 'Mes assistants étaient bien.'], ['sifflet', 'Mes gestes étaient excellents.']]);
 });
 
 test('texte coupé en deux idées', () => {
