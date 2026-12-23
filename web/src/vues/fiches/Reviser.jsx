@@ -1,12 +1,14 @@
-// Onglet Réviser : les lois du jeu et leur recherche, les placements, les phrases prêtes.
+// Onglet Réviser : les lois du jeu et leur recherche, le quiz, les placements, les phrases prêtes.
 import { useState } from 'react';
 import { chercher, useFiches } from '../../fiches.js';
 import Entete from '../Entete.jsx';
 import { Chargement } from '../Logo.jsx';
+import Quiz from '../quiz/Quiz.jsx';
 import ListeFiches from './ListeFiches.jsx';
 
 const PAGES = [
   { cle: 'lois', nom: 'Lois du jeu', rubrique: 'loi', recherche: 'Main, blessé, carton blanc' },
+  { cle: 'quiz', nom: 'Quiz' },
   { cle: 'placements', nom: 'Placements', rubrique: 'placement' },
   { cle: 'phrases', nom: 'Phrases', rubrique: 'phrase', recherche: 'Banc, main, capitaine' },
 ];
@@ -40,9 +42,10 @@ export default function Reviser({ partie, grand }) {
       <nav className="segments" aria-label="Réviser">
         {PAGES.map((p) => <a key={p.cle} className={p === page ? 'actif' : ''} href={`#/reviser/${p.cle}`} aria-current={p === page ? 'page' : undefined}>{p.nom}</a>)}
       </nav>
-      {erreur && <p className="erreur">Serveur injoignable : {erreur}</p>}
-      {!fiches && !erreur && <Chargement />}
-      {fiches && <Page key={page.cle} page={page} fiches={fiches} relire={relire} />}
+      {page.cle === 'quiz' && <Quiz />}
+      {page.rubrique && erreur && <p className="erreur">Serveur injoignable : {erreur}</p>}
+      {page.rubrique && !fiches && !erreur && <Chargement />}
+      {page.rubrique && fiches && <Page key={page.cle} page={page} fiches={fiches} relire={relire} />}
     </div>
   );
 }

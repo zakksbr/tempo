@@ -336,6 +336,31 @@ mark { background: none; color: var(--jaune); }
 .deroule dt { font-weight: 600; font-variant-numeric: tabular-nums; }
 .deroule dd { color: var(--texte-2); }
 
+/* Quiz */
+.quiz { max-width: 680px; padding: 14px var(--marge) 0; }
+.quiz > .bouton, .question .bouton, .fin-quiz .bouton { width: 100%; min-height: 48px; border: 0; cursor: pointer; }
+.quiz .niveau h2 { padding: 26px 0 4px; }
+.quiz .niveau ul { padding: 0; }
+.quiz .compte { flex-shrink: 0; color: var(--gris); font-size: 15px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.avancee { display: flex; justify-content: space-between; align-items: center; color: var(--gris); font-size: 15px; font-variant-numeric: tabular-nums; }
+.question { display: grid; gap: 14px; }
+.question h2 { padding: 4px 0; font-size: 20px; line-height: 1.35; letter-spacing: 0; }
+.reponses { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.reponses button { display: block; width: 100%; min-height: 50px; padding: 11px 14px; border: 2px solid transparent; border-radius: 10px; background: var(--fond-2); color: var(--texte); line-height: 1.35; text-align: left; cursor: pointer; }
+.reponses button:disabled { cursor: default; color: var(--gris); }
+.reponses .bonne:disabled { border-color: var(--vert); color: var(--texte); }
+.reponses .fausse:disabled { border-color: var(--rouge); color: var(--texte); }
+.reponses em { display: block; font-size: 15px; font-style: normal; }
+.bonne em { color: var(--vert); }
+.fausse em { color: var(--rouge); }
+.auto-correction { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.auto-correction button { min-height: 48px; border: 0; border-radius: 10px; background: var(--fond-3); font-weight: 600; cursor: pointer; }
+.fin-quiz .score { padding: 10px 0 16px; font-size: 28px; font-weight: 700; }
+.fin-quiz h2 { padding: 26px 0 0; }
+.fin-quiz li strong { display: block; font-weight: 600; }
+.fin-quiz ul { margin: 0; padding: 0; list-style: none; }
+.fin-quiz li { padding: 12px 0; border-bottom: 1px solid var(--trait); color: var(--texte-2); }
+
 /* Grille JAD */
 .niveau h3 { margin: 0; padding: 18px var(--marge) 2px; font-size: 17px; }
 h3.MS, strong.MS { color: var(--rouge); }
