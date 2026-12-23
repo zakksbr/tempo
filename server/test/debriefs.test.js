@@ -112,3 +112,18 @@ test('grille : une note proposée se confirme et ne remplace jamais une note plu
   assert.equal((await noter('courage', { niveau: 4 })).status, 409);
   assert.equal((await noter('courage', { niveau: null })).status, 409);
 });
+
+test('ajouts venus de Claude : à la suite, sans dépasser la place, avec les mots gardés pour Qwen', async () => {
+  const id = await nouveauMatch();
+  const ajouter = (corps) => api('POST', `/api/matchs/${id}/ajouts`, corps);
+  await api('PUT', `/api/matchs/${id}/debrief/parole`, { constat: 'Début.', a_travailler: 'Phrases prêtes.' });
+  const r = await ajouter({ theme: 'parole', constat: 'Suite.', mots: 'la suite koi' });
+  assert.deepEqual(r.corps, { theme: 'parole', constat: 'Début.\nSuite.', a_travailler: 'Phrases prêtes.' });
+  assert.equal((await ajouter({ theme: 'parole', constat: 'x'.repeat(4995) })).status, 400);
+  assert.equal((await api('GET', `/api/matchs/${id}`)).corps.debriefs[0].constat, 'Début.\nSuite.');
+  assert.equal((await ajouter({ theme: 'meteo', constat: 'x' })).status, 400);
+  assert.equal((await ajouter({ theme: 'parole' })).status, 400);
+  assert.equal((await api('POST', '/api/matchs/9999/ajouts', { bilan: 'x' })).status, 404);
+  const [e] = (await api('POST', '/api/enseignements', { texte: 'Perd ses moyens face aux dirigeants', theme: 'parole' })).corps;
+  assert.deepEqual((await api('DELETE', `/api/enseignements/${e.id}`)).corps, []);
+});

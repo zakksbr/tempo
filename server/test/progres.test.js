@@ -76,7 +76,9 @@ test('bilan : les priorités reprennent les pistes de l\'arbitre, les chiffres i
     observations: [{ titre: 'Placement', sens: 'frein', texte: '2 des 3 derniers matchs' }],
     constats: [{ theme: 'placement', constat: 'Trop dans l\'axe' }],
     pistes: [{ theme: 'placement', texte: 'Tenir la diagonale' }, { theme: 'lecture', texte: 'Regarder un match' }],
+    enseignements: [{ theme: 'lecture', texte: 'Décroche dans les matchs calmes' }, { theme: null, texte: 'Meilleur sous pression' }],
   });
+  assert.match(demande.texte, /déjà compris de son arbitrage :\n- Lecture du jeu : Décroche dans les matchs calmes\n- Meilleur sous pression/);
   assert.match(demande.texte, /2\. Lecture du jeu : Regarder un match/);
   const lu = lireBilan(JSON.stringify({
     progres: 'Rien.', freins: 'Placement : 2 sur 3, 80 % du temps.',
@@ -101,6 +103,8 @@ test('API : progrès et bilan', async () => {
   }
   const { priorites } = await (await fetch(`${url}/progres`)).json();
   assert.deepEqual(priorites, [{ critere: 'diagonale', theme: 'placement', raison: 'À améliorer sur 3 des 3 matchs notés.', exercices: [] }]);
+  await poster('/enseignements', { theme: 'placement', texte: 'Trop axial sur les matchs calmes' });
+  await poster('/enseignements', { theme: 'sifflet', texte: 'Sifflet trop court' }); // pas un thème à travailler
   await poster('/bilans');
   assert.equal((await poster('/bilans')).status, 202);
   await new Promise((ok) => { setTimeout(ok, 30); });
@@ -108,6 +112,8 @@ test('API : progrès et bilan', async () => {
   assert.equal(bilans.length, 1); // le nouveau remplace l'ancien
   assert.equal(bilans[0].resultat.progres, 'Mieux.');
   assert.match(demandes.at(-1).texte, /Diagonale et anticipation \(à travailler\)/);
+  assert.match(demandes.at(-1).texte, /Trop axial sur les matchs calmes/);
+  assert.doesNotMatch(demandes.at(-1).texte, /Sifflet trop court/);
   serveur.close();
 });
 
