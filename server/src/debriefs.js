@@ -1,10 +1,10 @@
-// Débriefs : pour chaque match, un constat et un point à travailler par thème, et une note par
-// critère de la grille JAD. Pour chaque thème, ce qui vaut pour tous les matchs (conseils, exercices, constats hors match).
+// Débriefs : pour chaque match, une note par critère de la grille JAD, et les constats par thème
+// repris d'anciens débriefs. Pour chaque thème, ce qui vaut pour tous les matchs (conseils, exercices, constats hors match).
 //
 //   GET    /api/debriefs                    débriefs, notes, niveau actuel de chaque critère et conseils
 //   PUT    /api/matchs/:id/debrief/:theme   débrief d'un thème sur un match (vide : effacé)
 //   PUT    /api/matchs/:id/notes/:critere   note de la grille JAD ({ niveau: null } : effacée)
-//   POST   /api/matchs/:id/notes/confirmer  les notes proposées deviennent celles de l'arbitre
+//   POST   /api/matchs/:id/ajouts           { bilan } : texte ajouté aux notes à chaud (connecteur Claude)
 //   POST   /api/conseils                    ajout
 //   PUT    /api/conseils/:id                texte modifié, exercice coché
 //   DELETE /api/conseils/:id                suppression
@@ -19,10 +19,10 @@ export function debriefsDuMatch(db, id) {
   return db.prepare('SELECT theme, constat, a_travailler FROM debriefs WHERE match_id = ?').all(id);
 }
 
-const LIMITES = { constat: 5000, a_travailler: 2000 };
+const BILAN_MAX = 5000;
 
-// Ajoute les routes et renvoie de quoi garder ce qui vient des brouillons de Qwen et des
-// discussions avec Claude : `completer` un débrief, `noter` un critère, `ajouterConseil`.
+// Ajoute les routes et renvoie de quoi garder ce que Claude ou Qwen propose : `noter` un
+// critère, `confirmer` les notes d'un match, `ajouterConseil`.
 export function routesDebriefs(app, db) {
   // Un débrief vide est effacé.
   function enregistrer(id, theme, debrief) {
@@ -35,16 +35,6 @@ export function routesDebriefs(app, db) {
       ON CONFLICT (match_id, theme) DO UPDATE SET constat = :constat,
         a_travailler = :a_travailler, modifie_le = :modifie_le`)
       .run({ id, theme, ...debrief, modifie_le: horodatage() });
-  }
-
-  // Ajoute à la suite de ce qui est écrit, sans rien remplacer ni répéter.
-  // Renvoie le débrief complet, ou null s'il n'y a plus la place.
-  function completer(id, theme, ajout) {
-    const actuel = debriefsDuMatch(db, id).find((d) => d.theme === theme);
-    const debrief = Object.fromEntries(Object.keys(LIMITES).map((cle) => [cle, ajouterTexte(actuel?.[cle], ajout[cle])]));
-    if (Object.entries(LIMITES).some(([cle, limite]) => debrief[cle].length > limite)) return null;
-    enregistrer(id, theme, debrief);
-    return debrief;
   }
 
   // Renvoie { note }, null si elle est effacée, ou { erreur } si une note plus sûre est en place.
@@ -62,6 +52,12 @@ export function routesDebriefs(app, db) {
       ON CONFLICT (match_id, critere) DO UPDATE SET niveau = :niveau, auteur = :auteur, raison = :raison, modifie_le = :modifie_le`)
       .run({ id, critere, ...note, modifie_le: horodatage() });
     return { note: { critere, ...note } };
+  }
+
+  // Les notes proposées deviennent celles de l'arbitre.
+  function confirmer(id) {
+    db.prepare("UPDATE notes SET auteur = 'arbitre', modifie_le = ? WHERE match_id = ? AND auteur = 'propose'").run(horodatage(), id);
+    return notesDuMatch(db, id);
   }
 
   const matchExiste = db.prepare('SELECT 1 FROM matchs WHERE id = ?');
@@ -107,11 +103,14 @@ export function routesDebriefs(app, db) {
     res.json(garde.note);
   });
 
-  app.post('/api/matchs/:id/notes/confirmer', (req, res) => {
-    const id = Number(req.params.id);
-    if (!matchExiste.get(id)) return res.status(404).json({ erreur: 'match introuvable' });
-    db.prepare("UPDATE notes SET auteur = 'arbitre', modifie_le = ? WHERE match_id = ? AND auteur = 'propose'").run(horodatage(), id);
-    res.json(notesDuMatch(db, id));
+  app.post('/api/matchs/:id/ajouts', (req, res) => {
+    const m = db.prepare('SELECT id, bilan FROM matchs WHERE id = ?').get(Number(req.params.id));
+    if (!m) return res.status(404).json({ erreur: 'match introuvable' });
+    const ajout = String(req.body?.bilan ?? '').trim();
+    const bilan = ajouterTexte(m.bilan, ajout);
+    if (!ajout || bilan.length > BILAN_MAX) return res.status(400).json({ erreur: ajout ? 'il n\'y a plus la place dans ces notes' : 'texte vide' });
+    db.prepare('UPDATE matchs SET bilan = ?, modifie_le = ? WHERE id = ?').run(bilan, horodatage(), m.id);
+    res.json({ bilan });
   });
 
   app.post('/api/conseils', (req, res) => {
@@ -135,5 +134,5 @@ export function routesDebriefs(app, db) {
     res.status(204).end();
   });
 
-  return { completer, noter, ajouterConseil };
+  return { noter, confirmer, ajouterConseil };
 }
