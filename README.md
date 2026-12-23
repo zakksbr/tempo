@@ -24,7 +24,8 @@ Projet personnel, à usage individuel pour l'instant.
 ## Stack
 
 - **Montre** : Monkey C, SDK Connect IQ (application de type *Watch App*)
-- **Serveur** : Node.js, API REST en HTTPS, serveur MCP, base SQLite
+- **Serveur** : Node.js, API REST en HTTPS, base SQLite
+- **Connecteur Claude** : serveur MCP local en Node.js, sans dépendance
 - **Web** : React
 - **iPhone** : Swift / SwiftUI (Xcode)
 - **Hébergement** : serveur maison, Docker, accessible uniquement via Tailscale
@@ -87,6 +88,8 @@ Progrès : le serveur choisit sans modèle les trois critères à travailler au 
 
 Développement : `npm run dev` dans `server/` (API) et dans `web/` (dashboard, appels `/api` renvoyés vers le serveur) ; `npm test` dans `server/` pour les tests de l'API.
 
+Connecteur Claude : `mcp/` tourne sur l'ordinateur, dans l'appli Claude, et lit l'API par Tailscale : la saison, un match, un thème. Il n'envoie que des requêtes GET. Les matchs lus pour répondre à une question sont transmis à Claude. `node mcp/assembler.js` crée l'extension à installer.
+
 ## Organisation du dépôt
 
 - `docs/logo/` : logo de Tempo (SVG, PNG, icône iPhone pour la V3)
@@ -97,6 +100,7 @@ Développement : `npm run dev` dans `server/` (API) et dans `web/` (dashboard, a
 - `watch/` : appli montre en Monkey C, voir `watch/README.md`
 - `server/` : API Node.js et base SQLite (V2)
 - `web/` : dashboard React, téléphone et ordinateur (V2)
+- `mcp/` : connecteur Claude, extension de l'appli Claude pour ordinateur (V2)
 - `Dockerfile`, `docker-compose.yml` : image du serveur avec le dashboard compilé
 - `ios/` : appli iPhone (V3, à venir)
 
