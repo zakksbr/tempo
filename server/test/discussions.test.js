@@ -84,6 +84,31 @@ test('réponse à Claude : la suite est envoyée, l\'exercice corrigé remplace 
   assert.deepEqual((await api('GET', '/debriefs')).corps.conseils.slice(avant).map((c) => c.texte), ['Deux']);
 });
 
+test('retour sur un débrief validé : la note en place attend l\'accord, celle de l\'observateur ne bouge pas', async () => {
+  const id = await nouveauMatch();
+  const ecrire = (corps) => api('POST', `/matchs/${id}/debrief`, corps);
+  const etat = async () => (await api('GET', '/matchs')).corps.find((m) => m.id === id).debrief;
+  const notes = async () => Object.fromEntries((await api('GET', `/matchs/${id}`)).corps.notes.map((n) => [n.critere, [n.niveau, n.auteur]]));
+  await api('PUT', `/matchs/${id}/notes/courage`, { niveau: 1, auteur: 'observateur' });
+  const { corps } = await ecrire({ debrief: 'Bien.', criteres: [{ critere: 'fautes', niveau: 'PA', raison: 'a' }, { critere: 'sifflet', niveau: 'PF', raison: 'b' }] });
+  assert.deepEqual([corps.debrief, corps.etat, corps.valide, await etat()], ['Bien.', 'pret', 0, 'a_valider']);
+  await api('POST', `/matchs/${id}/valider`);
+  assert.equal(await etat(), 'fait');
+
+  repondre = async () => ({
+    debrief: 'Bien, tacle vu.', reponse: 'C\'est corrigé.', exercice: { theme: 'lecture', texte: '' }, retenir: '',
+    criteres: [{ critere: 'fautes', niveau: 'QA', raison: 'Tacle vu.' }, { critere: 'sifflet', niveau: 'PF', raison: 'autre' }, { critere: 'courage', niveau: 'PF', raison: 'x' }],
+  });
+  await api('POST', `/claude/match-${id}`, { question: 'le tacle, je l\'ai vu', choix: 'claude' });
+  const e = (await attendre(`match-${id}`)).at(-1);
+  assert.match(demandes.at(-1).texte, /Débrief actuel :\nBien\./);
+  assert.deepEqual(e.aGarder, [{ type: 'critere', critere: 'fautes', niveau: 3, texte: 'Tacle vu.', etat: 'propose' }]);
+  assert.deepEqual([await notes(), await etat()], [{ courage: [1, 'observateur'], fautes: [2, 'arbitre'], sifflet: [4, 'arbitre'] }, 'a_valider']);
+  await api('POST', `/matchs/${id}/valider`);
+  assert.deepEqual([(await notes()).fautes, await etat()], [[3, 'arbitre'], 'fait']);
+  assert.equal((await ecrire({ debrief: ' ' })).status, 400);
+});
+
 test('saison : la conclusion se garde une seule fois', async () => {
   repondre = async () => ({ reponse: 'Vu.', retenir: 'Décroche quand le match est calme.' });
   await api('POST', '/claude/saison', { question: 'Fais le point.' });

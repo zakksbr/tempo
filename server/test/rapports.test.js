@@ -144,25 +144,28 @@ test('Claude indisponible : Qwen fait le débrief, avec ceux déjà validés sou
     }
     throw new Error('débrief jamais fini');
   };
-  repondre = () => JSON.stringify({ criteres: [{ critere: 'diagonale', niveau: 'MS', raison: 'Trop dans l\'axe.' }], reponse: 'Trop axial.', exercice: { theme: 'placement', texte: '' }, retenir: '' });
+  repondre = () => JSON.stringify({ criteres: [{ critere: 'diagonale', niveau: 'MS', raison: 'Trop dans l\'axe.' }], debrief: 'Trop axial.', reponse: '', exercice: { theme: 'placement', texte: '' }, retenir: '' });
   const premier = await match('tjrs ds l\'axe');
   assert.equal((await debriefer(premier)).par, 'qwen');
   assert.doesNotMatch(recues.at(-1).system, /déjà validés/); // rien n'est encore validé
   await api('POST', `/api/matchs/${premier}/valider`);
 
   await debriefer(await match('encore ds l\'axe'));
-  assert.match(recues.at(-1).system, /déjà validés[\s\S]*Notes : tjrs ds l'axe\nDébrief validé : \{"criteres":\[\{"critere":"diagonale","niveau":"MS".*"reponse":"Trop axial\."/);
+  assert.match(recues.at(-1).system, /déjà validés[\s\S]*Notes : tjrs ds l'axe\nDébrief validé : \{"criteres":\[\{"critere":"diagonale","niveau":"MS".*"debrief":"Trop axial\."/);
   assert.match(recues.at(-1).prompt, /encore ds l'axe/);
-  // la saison demande de lire tout Tempo : Qwen ne sait pas faire
-  await api('POST', '/api/claude/saison', { question: 'x' });
-  await new Promise((ok) => { setTimeout(ok, 30); });
-  assert.equal((await api('GET', '/api/claude/saison')).corps[0].erreur, 'limite atteinte');
+  // le point sur la saison : tout le carnet est dans le message
+  repondre = () => JSON.stringify({ reponse: 'Placement à revoir.', retenir: '' });
+  await api('POST', '/api/claude/saison', { question: 'Fais le point.', choix: 'qwen' });
+  await new Promise((ok) => { setTimeout(ok, 50); });
+  const [point] = (await api('GET', '/api/claude/saison')).corps;
+  assert.deepEqual([point.par, point.reponse], ['qwen', 'Placement à revoir.']);
+  assert.match(recues.at(-1).prompt, /Matchs :\n- 2026-[\s\S]*Manquement significatif : diagonale[\s\S]*Derniers débriefs :\n2026-.* : Trop axial\./i);
 });
 
 test('confié à Qwen : Claude n\'est pas appelé ; choix impossible refusé', async () => {
   let appels = 0;
   claude = async () => { appels += 1; return { texte: 'Claude.' }; };
-  repondre = (d) => (d.prompt.includes('Arbitre :') ? JSON.stringify({ reponse: 'Vu.' }) : rapport('Qwen.'));
+  repondre = (d) => (d.prompt.includes('Arbitre :') ? JSON.stringify({ debrief: 'Vu.' }) : rapport('Qwen.'));
   const id = await match('');
   const { corps } = await api('POST', `/api/matchs/${id}/rapports`, { faits: 'x', choix: 'qwen' });
   const [r] = await finis(id);
@@ -172,36 +175,32 @@ test('confié à Qwen : Claude n\'est pas appelé ; choix impossible refusé', a
   await api('POST', `/api/claude/match-${id}`, { question: 'Débriefe.', choix: 'qwen' });
   await new Promise((ok) => { setTimeout(ok, 50); });
   const [e] = (await api('GET', `/api/claude/match-${id}`)).corps;
-  assert.deepEqual([e.choix, e.par, e.reponse, appels], ['qwen', 'qwen', 'Vu.', 1]);
-  assert.equal((await api('POST', '/api/claude/saison', { question: 'x', choix: 'qwen' })).status, 503);
+  assert.deepEqual([e.choix, e.par, e.debrief, appels], ['qwen', 'qwen', 'Vu.', 1]);
   assert.equal((await api('POST', `/api/matchs/${id}/rapports`, { faits: 'x', choix: 'voisin' })).status, 503);
   claude = enPanne;
 });
 
-test('Qwen apprend du travail de Claude une fois validé, pas d\'un débrief repris ou en attente', async () => {
-  const claudeEcrit = (reponse) => async () => ({ reponse, criteres: [{ critere: 'fautes', niveau: 'PF', raison: 'Tacle vu.' }], exercice: { theme: 'lecture', texte: `Exercice ${reponse}` }, retenir: '' });
+test('Qwen apprend du dernier texte validé et des corrections, pas de ce qui attend', async () => {
+  const claudeEcrit = (debrief) => async () => ({ debrief, reponse: '', criteres: [{ critere: 'fautes', niveau: 'PF', raison: 'Tacle vu.' }], exercice: { theme: 'lecture', texte: `Exercice ${debrief}` }, retenir: '' });
   const demander = async (id, question, choix) => {
     await api('POST', `/api/claude/match-${id}`, { question, choix });
     await new Promise((ok) => { setTimeout(ok, 50); });
   };
-  const [bon, repris, attente] = [await match('tacle un'), await match('tacle deux'), await match('tacle trois')];
-  claude = claudeEcrit('Bon.');
-  await demander(bon, 'Débriefe.');
-  await api('POST', `/api/matchs/${bon}/valider`);
-  claude = claudeEcrit('Repris.');
-  await demander(repris, 'Débriefe.');
-  await demander(repris, 'Non.');
+  const [repris, attente] = [await match('tacle un'), await match('tacle deux')];
+  claude = claudeEcrit('Premier.');
+  await demander(repris, 'Débriefe ce match.');
+  claude = claudeEcrit('Corrigé.');
+  await demander(repris, 'le tacle etait a la 30e');
   await api('POST', `/api/matchs/${repris}/valider`);
   claude = claudeEcrit('Attente.');
-  await demander(attente, 'Débriefe.');
+  await demander(attente, 'Débriefe ce match.');
   claude = enPanne;
 
-  repondre = () => JSON.stringify({ reponse: 'Vu.' });
-  await demander(await match('tacle quatre'), 'Débriefe.', 'qwen');
+  repondre = () => JSON.stringify({ debrief: 'Vu.' });
+  await demander(await match('tacle trois'), 'Débriefe ce match.', 'qwen');
   const { system } = recues.at(-1);
-  assert.match(system, /Notes : tacle un\nDébrief validé : .*"reponse":"Bon\.","exercice":\{"theme":"lecture","texte":"Exercice Bon\."\}/);
-  assert.match(system, /Notes : tacle deux\nDébrief validé : \{"criteres":\[.*\]\}\n/);
-  assert.doesNotMatch(system, /tacle trois|Repris\.|Attente\./);
+  assert.match(system, /Notes : tacle un\nIl a fait corriger : le tacle etait a la 30e\nDébrief validé : .*"debrief":"Corrigé\.","exercice":\{"theme":"lecture","texte":"Exercice Corrigé\."\}/);
+  assert.doesNotMatch(system, /tacle deux|Premier\.|Attente\./);
 });
 
 test('souvenirs : les plus proches d\'abord, sans dépasser la place', () => {
