@@ -14,4 +14,6 @@
     <property id="competition" type="number">0</property>
     <!-- V1b. 0 central, 1 assistant -->
     <property id="role" type="number">0</property>
+    <!-- rappel de concentration toutes les 10 min de jeu (central) -->
+    <property id="rappel" type="boolean">true</property>
 </properties>

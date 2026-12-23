@@ -10,6 +10,7 @@
     <string id="CartonBlanc">Carton blanc autorisé</string>
     <string id="Competition">Compétition</string>
     <string id="Role">Rôle</string>
+    <string id="Rappel">Rappel toutes les 10 min</string>
 
     <string id="Championnat">Championnat</string>
     <string id="CoupeProl">Coupe : prolongations puis tirs au but</string>

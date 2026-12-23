@@ -4,7 +4,7 @@ import Toybox.WatchUi;
 
 // Réglages du match depuis la montre, avant le coup d'envoi (UP maintenu) :
 // noms et couleurs des équipes, rôle, compétition, catégorie, carton blanc,
-// et timeline des matchs précédents.
+// rappel toutes les 10 min, et timeline des matchs précédents.
 // Utile quand l'appli est installée à la main : les réglages de l'appli
 // Garmin Connect ne s'affichent que pour une appli installée depuis le store.
 
@@ -54,6 +54,7 @@ class ReglagesMatch {
             ["categorie", "Catégorie", Categories.libelle(match.categorie), null],
             ["duree", "Durée", "2 × " + match.dureePeriode().toString() + " min", null],
             ["blanc", "Carton blanc", match.cartonBlanc ? "Autorisé" : "Non autorisé", null],
+            ["rappel", "Rappel 10 min", getApp().lireReglage("rappel", true) ? "Activé" : "Désactivé", null],
             ["couleurDomicile", "Couleur " + match.equipes[0], null, match.couleurs[0]],
             ["couleurExterieur", "Couleur " + match.equipes[1], null, match.couleurs[1]],
             ["historique", "Matchs précédents", "timeline", null],
@@ -111,6 +112,12 @@ class ReglagesMatch {
             return ["Carton blanc", [
                 [true, "Autorisé", null, null],
                 [false, "Non autorisé", null, null]
+            ]];
+        }
+        if (id.equals("rappel")) {
+            return ["Rappel 10 min", [
+                [true, "Activé", "assistants, axe", null],
+                [false, "Désactivé", null, null]
             ]];
         }
         return ["Couleur", couleurs()];

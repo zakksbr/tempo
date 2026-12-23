@@ -53,4 +53,7 @@
             <listEntry value="1">@Strings.Assistant</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.rappel" title="@Strings.Rappel">
+        <settingConfig type="boolean" />
+    </setting>
 </settings>
