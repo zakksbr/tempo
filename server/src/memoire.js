@@ -17,7 +17,10 @@ const MOTS_MAX = 900;
 const RAISON_MAX = 120;
 const DEBRIEFS = { nombre: 3, place: 6000 };
 const EXEMPLES = { nombre: 3, place: 900 };
-const ENSEIGNEMENTS = 5;
+const ENSEIGNEMENTS = 8;
+const CORRECTIONS_MAX = 300;
+// Demandes envoyées par les boutons du dashboard : ce ne sont pas des corrections.
+const DEMANDES = ['Débriefe ce match.', 'Refais ce débrief.'];
 
 const texteDe = (valeur) => String(valeur ?? '').trim();
 
@@ -40,7 +43,8 @@ export function choisir(mots, souvenirs, { nombre, place }) {
   return choisis;
 }
 
-// Ajoute les routes et renvoie `retenir(conclusion)`, `rappeler(mots, matchId)` et `compter()`.
+// Ajoute les routes et renvoie `retenir(conclusion)`, `enseignements()`, `rappeler(mots, matchId)`, `debriefDe(matchId)`
+// et `compter()`.
 export function routesMemoire(app, db) {
   const enseignements = () => db.prepare('SELECT * FROM enseignements ORDER BY id').all();
 
@@ -54,32 +58,38 @@ export function routesMemoire(app, db) {
     return null;
   }
 
-  // Texte et exercice du débrief écrit par Claude ou Qwen, si l'arbitre l'a validé tel quel :
-  // repris ou laissé en attente, il apprendrait une erreur.
+  const valides = db.prepare("SELECT question, debrief, propositions FROM echanges_claude WHERE match_id = ? AND valide = 1 ORDER BY id");
+
+  // Dernier débrief validé d'un match, ou ''.
+  const debriefDe = (matchId) => valides.all(matchId).findLast((e) => e.debrief)?.debrief ?? '';
+
+  // Débrief validé d'un match : son texte, l'exercice gardé, et ce que l'arbitre a fait corriger.
   function ecrit(matchId) {
-    const reponses = db.prepare("SELECT reponse, propositions FROM echanges_claude WHERE match_id = ? AND etat = 'pret'").all(matchId);
-    if (reponses.length !== 1) return {};
-    const [{ reponse, propositions }] = reponses;
-    const aGarder = JSON.parse(propositions);
-    if (aGarder.some((p) => p.etat !== 'garde' && p.etat !== 'ecarte')) return {};
-    const exercice = aGarder.find((p) => p.type === 'exercice' && p.etat === 'garde');
-    return { reponse, ...(exercice && { exercice: { theme: exercice.theme, texte: exercice.texte } }) };
+    const echanges = valides.all(matchId);
+    const exercice = echanges.flatMap((e) => JSON.parse(e.propositions)).findLast((p) => p.type === 'exercice' && p.etat === 'garde');
+    return {
+      debrief: echanges.findLast((e) => e.debrief)?.debrief ?? '',
+      exercice: exercice && { theme: exercice.theme, texte: exercice.texte },
+      corrections: echanges.filter((e) => !DEMANDES.includes(e.question)).map((e) => e.question).join(' / ').slice(-CORRECTIONS_MAX),
+    };
   }
 
   // Débriefs validés : les mots de l'arbitre (notes à chaud, anciens constats), puis ce qu'il en a
   // gardé, sous la forme demandée à Qwen.
   function debriefsValides(saufMatch = null) {
-    const notes = Map.groupBy(db.prepare('SELECT * FROM notes').all(), (n) => n.match_id);
+    const notes = Map.groupBy(db.prepare("SELECT * FROM notes WHERE auteur <> 'propose'").all(), (n) => n.match_id);
     return db.prepare(`SELECT m.id, m.bilan, (SELECT group_concat(constat, char(10)) FROM debriefs d WHERE d.match_id = m.id) AS constats
       FROM matchs m WHERE m.id IS NOT ? ORDER BY m.date`).all(saufMatch)
-      .map((m) => ({ ...m, grille: notes.get(m.id) ?? [] }))
-      .filter((m) => (m.bilan || m.constats) && m.grille.some((n) => n.auteur === 'arbitre'))
+      .filter((m) => (m.bilan || m.constats) && notes.has(m.id))
       .map((m) => {
         const mots = [m.bilan, m.constats].filter(Boolean).join('\n').slice(0, MOTS_MAX);
-        const criteres = m.grille.filter((n) => n.auteur === 'arbitre')
-          .map(({ critere, niveau, raison }) => ({ critere, niveau: NIVEAUX[niveau - 1].code, raison: raison.slice(0, RAISON_MAX) }));
-        const valide = { criteres, ...(m.grille.every((n) => n.auteur !== 'propose') && ecrit(m.id)) };
-        return { mots, texte: `Notes : ${mots.replace(/\n+/g, ' / ')}\nDébrief validé : ${JSON.stringify(valide)}` };
+        const criteres = notes.get(m.id).map(({ critere, niveau, raison }) => ({ critere, niveau: NIVEAUX[niveau - 1].code, raison: raison.slice(0, RAISON_MAX) }));
+        const { debrief, exercice, corrections } = ecrit(m.id);
+        return {
+          mots,
+          texte: [`Notes : ${mots.replace(/\n+/g, ' / ')}`, corrections && `Il a fait corriger : ${corrections.replace(/\n+/g, ' ')}`,
+            `Débrief validé : ${JSON.stringify({ criteres, ...(debrief && { debrief }), ...(exercice && { exercice }) })}`].filter(Boolean).join('\n'),
+        };
       });
   }
 
@@ -119,5 +129,5 @@ export function routesMemoire(app, db) {
     res.status(201).json(e);
   });
 
-  return { retenir, rappeler, compter: () => debriefsValides().length };
+  return { retenir, enseignements, rappeler, debriefDe, compter: () => debriefsValides().length };
 }
