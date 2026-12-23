@@ -71,7 +71,7 @@ flowchart LR
 | `PUT /api/claude/echanges/{n}/a-garder/{k}`, `DELETE /api/claude/echanges/{n}` | Dashboard | Garder ou écarter un exercice ou une conclusion, effacer un échange |
 | `GET /api/fiches`, `GET /api/fiches/{id}/schema`, `PUT /api/fiches/{id}` | Dashboard | Avant-match, placements, phrases et lois du jeu, avec leur schéma |
 | `POST /api/fiches` | Reprise de fiches | Fiche ajoutée ou mise à jour, sauf si l'arbitre l'a corrigée |
-| `GET /api/quiz`, `POST /api/quiz/{id}/reponses` | Dashboard | Questions de révision, dernière réponse donnée |
+| `GET /api/quiz`, `POST /api/quiz/{id}/reponses` | Dashboard | Questions de révision, écrites ou en vidéo (YouTube), dernière réponse donnée |
 | `POST /api/quiz` | Reprise de questions | Question ajoutée ou mise à jour, ses réponses sont gardées |
 | `GET /api/matchs/{id}/preparation`, `PUT /api/matchs/{id}/preparation` | Dashboard | Checklist d'avant-match, propre à chaque match |
 | `GET /api/progres` | Dashboard | Critères à travailler au prochain match, avec la raison et les exercices notés |
