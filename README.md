@@ -66,7 +66,8 @@ flowchart LR
 | `POST /api/exemples` | Reprise de débriefs | Exemple donné au modèle : mots d'origine et texte validé |
 | `POST /api/matchs/{id}/ajouts` | Connecteur Claude | Ajout aux notes à chaud |
 | `GET /api/enseignements`, `POST /api/enseignements`, `DELETE /api/enseignements/{id}` | Connecteur Claude, dashboard | Conclusions retenues avec Claude |
-| `GET /api/claude/{sujet}`, `POST /api/claude/{sujet}` | Dashboard | Débrief d'un match (`match-{id}`), confié à Claude ou à Qwen, ou question à Claude sur la `saison` |
+| `GET /api/claude/{sujet}`, `POST /api/claude/{sujet}` | Dashboard | Débrief d'un match (`match-{id}`) ou point sur la `saison`, confié à Claude ou à Qwen |
+| `POST /api/matchs/{id}/debrief` | Reprise de débriefs | Débrief écrit ailleurs, à valider |
 | `PUT /api/claude/echanges/{n}/a-garder/{k}`, `DELETE /api/claude/echanges/{n}` | Dashboard | Garder ou écarter un exercice ou une conclusion, effacer un échange |
 | `GET /api/progres` | Dashboard | Critères à travailler au prochain match, avec la raison et les exercices notés |
 | `GET /api/matchs/{id}/export` | Dashboard, LLM | Compte rendu en Markdown (`?format=json` pour le JSON brut) |
@@ -80,7 +81,7 @@ Le serveur (Node.js 22, base SQLite intégrée à Node, Express) sert l'API et l
 
 Chaque équipe a un nom complet, affiché dans le dashboard et l'export, et une abréviation choisie (6 caractères au plus), la seule envoyée à la montre.
 
-Débrief : l'arbitre écrit ses notes à chaud, Claude ou Qwen, au choix, en tire l'essentiel du match, remplit la grille et propose une chose à travailler (`server/src/discussions.js`). L'arbitre corrige, puis valide d'un appui ; jusque-là, les notes restent marquées comme proposées. Le serveur appelle Claude Code avec le jeton d'un abonnement (`CLAUDE_CODE_OAUTH_TOKEN`), jamais avec une clé API : rien n'est facturé à l'usage. Claude n'a que des outils de lecture sur Tempo. Les matchs lus pour répondre lui sont transmis, sans aucun nom de joueur.
+Débrief : l'arbitre écrit ses notes à chaud, Claude ou Qwen, au choix, en tire l'essentiel du match, remplit la grille et propose une chose à travailler (`server/src/discussions.js`). L'arbitre corrige, puis valide d'un appui ; jusque-là, les notes restent marquées comme proposées. Il peut revenir sur un débrief validé, avec l'un ou l'autre : la note en place ne change qu'une fois le changement validé. Le serveur appelle Claude Code avec le jeton d'un abonnement (`CLAUDE_CODE_OAUTH_TOKEN`), jamais avec une clé API : rien n'est facturé à l'usage. Claude n'a que des outils de lecture sur Tempo. Les matchs lus pour répondre lui sont transmis, sans aucun nom de joueur.
 
 Grille JAD : chaque match se note sur les 20 critères du rapport d'observation des jeunes arbitres, de MS (manquement significatif) à PF (point fort). Une note proposée ne remplace jamais celle de l'arbitre, et celle de l'observateur ne se modifie pas dans le dashboard (`server/src/regles.js`).
 
@@ -88,7 +89,7 @@ Progrès : le serveur choisit sans modèle les trois critères à travailler au 
 
 Développement : `npm run dev` dans `server/` (API) et dans `web/` (dashboard, appels `/api` renvoyés vers le serveur) ; `npm test` dans `server/` pour les tests de l'API.
 
-Qwen, modèle local servi par Ollama, apprend du travail de Claude et des corrections de l'arbitre : il retient chaque débrief validé, avec les notes à chaud, la grille, le texte et l'exercice (`server/src/memoire.js`). Il écrit à la place de Claude quand l'arbitre le choisit, ou quand Claude n'est pas disponible (`server/src/relais.js`). Il n'est pas réentraîné : à chaque demande, il relit les débriefs validés les plus proches et les conclusions gardées. Les nombres d'un rapport absents des notes sont signalés.
+Qwen, modèle local servi par Ollama, apprend du travail de Claude et des corrections de l'arbitre : il retient chaque débrief validé, avec les notes à chaud, les corrections demandées, la grille, le dernier texte et l'exercice (`server/src/memoire.js`). Il écrit à la place de Claude quand l'arbitre le choisit, ou quand Claude n'est pas disponible (`server/src/relais.js`). Il n'est pas réentraîné : à chaque demande, il relit les débriefs validés les plus proches et les conclusions gardées. Les nombres d'un rapport absents des notes sont signalés.
 
 Connecteur Claude : `mcp/` tourne aussi sur l'ordinateur, dans l'appli Claude, et passe par Tailscale. Claude lit la saison, un match ou un thème, et ajoute aux notes à chaud, à la grille ou aux exercices ce que l'arbitre a accepté dans la discussion. Il ne supprime rien et ne touche ni aux scores, ni aux timelines, ni aux notes d'un observateur. Les matchs lus pour répondre à une question sont transmis à Claude. `node mcp/assembler.js` crée l'extension à installer.
 
