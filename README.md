@@ -66,6 +66,8 @@ flowchart LR
 | `GET /api/matchs/{id}/redactions`, `POST /api/matchs/{id}/redactions` | Dashboard | Brouillons du match : débrief par thème ou rapport |
 | `POST /api/redactions/{n}/garder` | Dashboard | Ajouter une proposition relue au débrief, et la garder comme exemple |
 | `POST /api/exemples` | Reprise de débriefs | Exemple donné au modèle : mots d'origine et texte validé |
+| `POST /api/matchs/{id}/ajouts` | Connecteur Claude | Ajout aux notes à chaud ou à un thème du débrief |
+| `GET /api/enseignements`, `POST /api/enseignements`, `DELETE /api/enseignements/{id}` | Connecteur Claude, dashboard | Conclusions retenues avec Claude |
 | `GET /api/progres` | Dashboard | Critères à travailler au prochain match, avec la raison et les exercices notés |
 | `GET /api/bilans`, `POST /api/bilans` | Dashboard | Point sur la saison rédigé par le modèle |
 | `PUT /api/redactions/{n}`, `DELETE /api/redactions/{n}`, `POST /api/redactions/{n}/relancer` | Dashboard | Relire, effacer ou relancer un brouillon |
@@ -88,7 +90,9 @@ Progrès : le serveur choisit sans modèle les trois critères à travailler au 
 
 Développement : `npm run dev` dans `server/` (API) et dans `web/` (dashboard, appels `/api` renvoyés vers le serveur) ; `npm test` dans `server/` pour les tests de l'API.
 
-Connecteur Claude : `mcp/` tourne sur l'ordinateur, dans l'appli Claude, et lit l'API par Tailscale : la saison, un match, un thème. Il n'envoie que des requêtes GET. Les matchs lus pour répondre à une question sont transmis à Claude. `node mcp/assembler.js` crée l'extension à installer.
+Connecteur Claude : `mcp/` tourne sur l'ordinateur, dans l'appli Claude, et passe par Tailscale. Claude lit la saison, un match ou un thème, et ajoute aux notes, au débrief, à la grille ou aux exercices ce que l'arbitre a accepté dans la discussion. Il ne supprime rien et ne touche ni aux scores, ni aux timelines, ni aux notes d'un observateur. Les matchs lus pour répondre à une question sont transmis à Claude. `node mcp/assembler.js` crée l'extension à installer.
+
+Qwen profite de ces échanges (`server/src/claude.js`) : les textes gardés lui servent d'exemples, et les conclusions retenues de matière pour son résumé de la saison.
 
 ## Organisation du dépôt
 
