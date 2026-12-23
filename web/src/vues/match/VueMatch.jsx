@@ -1,4 +1,4 @@
-// Page d'un match. Terminé : résumé, timeline, physique, débrief et grille en onglets
+// Page d'un match. Terminé : résumé, timeline, physique et débrief en onglets
 // (sur ordinateur, le physique reste affiché à droite). À venir : sa fiche.
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
@@ -6,7 +6,6 @@ import { joursAvant } from '../../regles.js';
 import { useRetour } from '../../retour.js';
 import Entete from '../Entete.jsx';
 import { Chargement } from '../Logo.jsx';
-import GrilleMatch from '../grille/GrilleMatch.jsx';
 import Affiche from './Affiche.jsx';
 import Debrief from './Debrief.jsx';
 import Physique from './Physique.jsx';
@@ -19,7 +18,7 @@ const estPasse = (m, cr) => cr != null || joursAvant(m.date) < 0;
 
 function ongletsDe(m, cr, grand) {
   if (!estPasse(m, cr)) return [];
-  return ['Résumé', cr && 'Timeline', !grand && 'Physique', 'Débrief', 'Grille'].filter(Boolean);
+  return ['Résumé', cr && 'Timeline', !grand && 'Physique', 'Débrief'].filter(Boolean);
 }
 
 function Onglets({ noms, actif, onChoisir }) {
@@ -32,11 +31,11 @@ function Onglets({ noms, actif, onChoisir }) {
   );
 }
 
-// `debriefDabord` : onglet à ouvrir quand on vient des débriefs. `onModifie` : score ou débrief changé, listes à relire.
+// `debriefDabord` : ouvrir sur le débrief. `onModifie` : score ou débrief changé, listes à relire.
 export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModifie }) {
   const [detail, setDetail] = useState(null);
   const [erreur, setErreur] = useState(null);
-  const [choix, setChoix] = useState(debriefDabord ?? 'Timeline');
+  const [choix, setChoix] = useState(debriefDabord ? 'Débrief' : 'Timeline');
 
   useEffect(() => {
     api.match(id).then(setDetail).catch((e) => setErreur(e.message));
@@ -54,7 +53,7 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
 
   const modifier = <a className="action" href={`#/match/${id}/modifier`}>Modifier</a>;
   const entete = !grand && (
-    <Entete gauche={<a className="action" href={debriefDabord ? '#/debriefs' : '#/'}>{debriefDabord ? 'Débriefs' : 'Matchs'}</a>} titre="Match" droite={detail && modifier} />
+    <Entete gauche={<a className="action" href="#/">Matchs</a>} titre="Match" droite={detail && modifier} />
   );
   if (erreur) return <>{entete}<p className="erreur">{erreur}</p></>;
   if (!detail) return <>{entete}<Chargement /></>;
@@ -66,15 +65,9 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
   const noterDetail = (nouveau) => { setDetail(nouveau); onModifie(); };
   const changer = (changement) => { saisir(); setDetail((d) => ({ ...d, ...changement(d) })); };
   const noterBilan = (bilan) => changer((d) => ({ match: { ...d.match, ...bilan } }));
-  const noterDebrief = (debrief) => changer((d) => ({ debriefs: [...d.debriefs.filter((x) => x.theme !== debrief.theme), debrief] }));
-
   const changerNotes = (changement) => changer((d) => ({ notes: changement(d.notes) }));
-  // proposition de Claude ajoutée : seul ce qui a changé est repris, une saisie en cours reste
-  const reprendre = ({ debrief, note }) => {
-    if (debrief) noterDebrief(debrief);
-    if (note) changerNotes((avant) => [...avant.filter((n) => n.critere !== note.critere), note]);
-    onModifie();
-  };
+  // grille remplie par Claude : elle seule est reprise, une saisie en cours reste
+  const relireNotes = () => api.match(id).then((relu) => { changerNotes(() => relu.notes); onModifie(); }).catch(() => {});
 
   return (
     <div className="vue-match">
@@ -88,9 +81,8 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
           {onglet === 'Timeline' && <Timeline m={m} score={score} compteRendu={cr} onModifie={noterDetail} />}
           {onglet === 'Physique' && <Physique m={m} donnees={cr?.donnees} />}
           {onglet === 'Débrief' && (
-            <Debrief m={m} debriefs={debriefs} onBilan={noterBilan} onDebrief={noterDebrief} onAjoute={reprendre} onEnregistre={onModifie} />
+            <Debrief m={m} debriefs={debriefs} notes={notes} onBilan={noterBilan} onNotes={changerNotes} relireNotes={relireNotes} onEnregistre={onModifie} />
           )}
-          {onglet === 'Grille' && <GrilleMatch matchId={m.id} notes={notes} onNotes={changerNotes} onEnregistre={onModifie} />}
         </div>
         {avecPhysique && <aside><h2>Physique</h2><Physique m={m} donnees={cr?.donnees} /></aside>}
       </div>

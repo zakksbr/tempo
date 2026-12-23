@@ -177,28 +177,18 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .debrief .etat { min-height: 0; padding-bottom: 0; }
 .debrief textarea { width: calc(100% - 32px); margin: 0 16px; overflow: hidden; resize: none; }
 
-/* Brouillons de Qwen */
-.redaction > .action { margin: 0 var(--marge); }
+/* Rapports */
 .proposition { margin: 0 16px 12px; padding: 12px 14px 4px; border-radius: 10px; background: var(--fond-2); }
 .proposition h3 { margin: 0 0 8px; font-size: 17px; }
-.redaction .proposition textarea { width: 100%; margin: 0 0 8px; background: var(--fond-3); overflow: hidden; resize: none; }
+.proposition textarea { margin: 0 0 8px; background: var(--fond-3); overflow: hidden; resize: none; }
 .proposition .motif { padding: 0 0 10px; }
 .proposition .etat, .proposition .erreur { min-height: 0; padding: 2px 0; }
 .proposition .boutons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 22px; }
 .proposition .danger { margin-right: auto; }
-.proposition .segments { margin: 0 0 8px; background: var(--fond); }
 .a-verifier { padding: 2px 0; font-size: 15px; color: var(--jaune); }
-.attente { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px var(--marge); }
+.attente { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px 0; }
 .attente p { flex: 1; min-width: 200px; padding: 0; font-size: 15px; color: var(--gris); }
 .attente .erreur { flex-basis: 100%; color: var(--rouge); }
-.proposition .attente { padding: 0; }
-
-.tete-proposition { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.tete-proposition .action { flex-shrink: 0; padding: 6px 0; font-size: 15px; }
-.choix-theme { min-width: 0; margin: 0 0 0 -4px; padding: 6px 0; border: 0; background: none; font-size: 17px; font-weight: 600; }
-.choix-theme option { color: #000; }
-.proposition > .precision { padding: 0 0 8px; }
-.apprentissage { padding: 0 var(--marge) 6px; font-size: 15px; color: var(--gris); }
 
 /* Progrès */
 .enseignements { margin: 0; padding: 0 var(--marge); list-style: none; }
@@ -210,12 +200,6 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .priorite .raisons { color: var(--gris); }
 .exercice { padding-top: 8px; }
 .exercice > div { display: flex; flex-wrap: wrap; gap: 0 24px; }
-.priorites { margin: 0; padding: 0; list-style: none; }
-.proposition h3:not(:first-child) { margin-top: 16px; }
-.priorites a { display: block; padding: 8px 0; color: var(--texte-2); }
-.priorites strong { display: block; color: var(--texte); }
-.priorites .precision { display: block; padding-top: 2px; }
-.proposition .a-verifier { padding-top: 8px; }
 
 /* Physique */
 .tableau { width: calc(100% - 2 * var(--marge)); margin: 6px var(--marge) 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -261,13 +245,14 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .paragraphes { display: grid; gap: 8px; color: var(--texte-2); }
 .a-travailler { margin-top: 8px; white-space: pre-line; color: var(--gris); }
 
-.theme { margin: 0 var(--marge); padding-bottom: 12px; border-bottom: 1px solid var(--trait); }
-.theme h3 { margin: 0; font-size: inherit; }
-.theme h3 button { display: flex; justify-content: space-between; gap: 16px; width: 100%; padding: 13px 0 4px; border: 0; background: none; font-weight: 600; text-align: left; cursor: pointer; }
-.theme .segments { margin: 6px 0 0; }
-.theme label { display: block; padding: 12px 0 6px; font-size: 15px; color: var(--gris); }
-.debrief .theme textarea { width: 100%; margin: 0; }
-.theme .etat, .theme .erreur { padding: 6px 0 0; }
+.debrief > .segments { margin-top: 10px; }
+.validation { padding: 18px var(--marge) 8px; }
+.validation .bouton { width: 100%; min-height: 48px; border: 0; cursor: pointer; }
+.valide { padding: 14px var(--marge); }
+.anciens { margin: 14px var(--marge); border-top: 1px solid var(--trait); }
+.anciens summary { padding: 13px 0; color: var(--gris); cursor: pointer; }
+.anciens h3 { margin: 0 0 4px; font-size: 17px; }
+.anciens section { padding-bottom: 16px; }
 
 .titre-section { display: flex; justify-content: space-between; align-items: flex-end; padding-right: var(--marge); }
 .titre-section .action { padding: 0 0 8px; }
@@ -288,14 +273,21 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 /* Discussion avec Claude */
 .discussion { padding: 0 var(--marge) 6px; }
 .discussion h2 { padding-left: 0; padding-right: 0; }
-.discussion .paragraphes, .discussion .erreur, .discussion .attente { padding-left: 0; padding-right: 0; margin-left: 0; margin-right: 0; }
-.demander { width: 100%; margin: 14px 0 0; padding: 13px; border: 0; border-radius: 10px; background: var(--fond-3); color: var(--orange); font-weight: 600; cursor: pointer; }
+.discussion .paragraphes, .discussion .erreur { padding-left: 0; padding-right: 0; margin-left: 0; margin-right: 0; }
+.choix { display: flex; flex-wrap: wrap; gap: 8px 10px; width: 100%; padding: 12px 0; }
+.choix p { flex-basis: 100%; padding: 0; font-size: 17px; font-weight: 600; color: var(--texte); }
+.choix button { flex: 1; min-height: 48px; border: 0; border-radius: 10px; font-weight: 600; cursor: pointer; }
+.choix .demander { background: var(--fond-3); color: var(--orange); }
+.choix button:disabled { opacity: .5; cursor: default; }
 .echange { padding-bottom: 6px; }
 .echange + .echange { border-top: 1px solid var(--trait); }
 .echange .question { margin: 0; padding: 12px 0 6px; color: var(--gris); white-space: pre-line; }
-.a-ajouter { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; padding: 10px 0; border-top: 1px solid var(--trait); }
-.a-ajouter .action { flex-shrink: 0; padding: 0; }
-.a-ajouter strong { font-weight: 600; }
+.echange > .precision { padding: 6px 0; }
+.a-garder { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; padding: 11px 0; border-top: 1px solid var(--trait); }
+.a-garder > :last-child { flex-shrink: 0; }
+.a-garder p { padding: 0; }
+.a-garder strong { font-weight: 600; }
+.a-garder .action { padding: 0; }
 .discussion form { display: flex; align-items: flex-end; gap: 14px; padding: 8px 0; border-top: 1px solid var(--trait); }
 .discussion textarea { flex: 1; margin: 0; overflow: hidden; resize: none; }
 
@@ -314,9 +306,8 @@ h3.PF, strong.PF { color: var(--vert); }
 .historique .action { padding: 6px 0 0; }
 .grille > .action { margin: 8px var(--marge); }
 .grille > .explication { padding-top: 14px; }
-.a-confirmer { margin: 12px 16px 0; padding: 12px 14px 4px; border-radius: 10px; background: var(--fond-2); }
-.a-confirmer .erreur { padding: 0 0 8px; }
 .saisie-note .segments { margin: 0; }
+.debrief .saisie-note textarea { width: 100%; margin: 0; }
 .saisie-note label { display: block; padding: 10px 0 6px; font-size: 15px; color: var(--gris); }
 .saisie-note textarea { overflow: hidden; resize: none; }
 .saisie-note .etat, .saisie-note .erreur { padding: 6px 0; }
@@ -367,5 +358,5 @@ h3.PF, strong.PF { color: var(--vert); }
 .modifier { position: absolute; top: 14px; right: 36px; }
 .deux-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
 .deux-colonnes-egales { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
-.page-theme h1 { padding: 14px var(--marge) 0; font-size: 28px; line-height: 1.2; }
+.page-theme > h1 { padding: 14px var(--marge) 0; font-size: 28px; line-height: 1.2; }
 .colonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }

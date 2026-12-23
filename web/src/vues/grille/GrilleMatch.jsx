@@ -39,18 +39,6 @@ function Saisie({ matchId, critere, note, onChange, onEnregistre }) {
   );
 }
 
-function AConfirmer({ matchId, nombre, onConfirme }) {
-  const [erreur, setErreur] = useState(null);
-  const confirmer = () => api.confirmerNotes(matchId).then(onConfirme).catch((e) => setErreur(e.message));
-  return (
-    <div className="a-confirmer">
-      <p>{nombre > 1 ? `${nombre} notes proposées` : 'Une note proposée'} d'après vos débriefs. Touchez un critère pour le corriger.</p>
-      <button type="button" className="action fort" onClick={confirmer}>Tout confirmer</button>
-      {erreur && <p className="erreur">{erreur}</p>}
-    </div>
-  );
-}
-
 // `onNotes(changement)` : notes changées à l'écran, `onEnregistre()` : listes à relire.
 export default function GrilleMatch({ matchId, notes, onNotes, onEnregistre }) {
   // { cle, niveau } du critère ouvert : il garde sa place tant qu'on le modifie
@@ -59,8 +47,7 @@ export default function GrilleMatch({ matchId, notes, onNotes, onEnregistre }) {
   const niveaux = Object.fromEntries(notes.map((n) => [n.critere, n.niveau]));
   const places = ouvert ? { ...niveaux, [ouvert.cle]: ouvert.niveau } : niveaux;
   const sansNote = CRITERES.filter((c) => !places[c.cle]).length;
-  const montrerTout = tout || notes.length === 0;
-  const proposees = notes.filter((n) => n.auteur === 'propose').length;
+  const proposee = notes.some((n) => n.auteur === 'propose');
   const observee = notes.some((n) => n.auteur === 'observateur');
   const changer = (cle, note) => onNotes((avant) => [...avant.filter((n) => n.critere !== cle), ...(note ? [note] : [])]);
 
@@ -72,14 +59,15 @@ export default function GrilleMatch({ matchId, notes, onNotes, onEnregistre }) {
 
   return (
     <div className="grille">
-      {proposees > 0 && (
-        <AConfirmer matchId={matchId} nombre={proposees} onConfirme={(nouvelles) => { onNotes(() => nouvelles); onEnregistre(); }} />
-      )}
+      {(notes.length > 0 || tout) && <h2>Grille JAD</h2>}
+      {proposee && <p className="explication">Remplie d'après vos notes. Touchez un critère pour le corriger.</p>}
       {observee && <p className="explication">Notes de votre observateur.</p>}
-      <ParNiveau criteres={montrerTout ? CRITERES : CRITERES.filter((c) => places[c.cle])} niveaux={places}
+      <ParNiveau criteres={tout ? CRITERES : CRITERES.filter((c) => places[c.cle])} niveaux={places}
         ouvert={ouvert?.cle} onOuvrir={(cle) => setOuvert(cle && { cle, niveau: niveaux[cle] })} detail={detail} />
-      {!montrerTout && sansNote > 0 && (
-        <button type="button" className="action" onClick={() => setTout(true)}>Noter les autres critères ({sansNote})</button>
+      {!tout && sansNote > 0 && (
+        <button type="button" className="action" onClick={() => setTout(true)}>
+          {notes.length > 0 ? `Noter les autres critères (${sansNote})` : 'Remplir la grille à la main'}
+        </button>
       )}
     </div>
   );

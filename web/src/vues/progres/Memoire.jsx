@@ -1,24 +1,28 @@
-// Conclusions tirées avec Claude, que Qwen relit pour son résumé. Absent tant qu'il n'y en a pas.
+// Ce que Qwen retient des débriefs validés, écrits par Claude ou par lui.
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { useRetour } from '../../retour.js';
 
-export default function Enseignements() {
-  const [liste, setListe] = useState([]);
+function resume(n) {
+  if (n === 0) return 'Il apprend de chaque débrief que vous validez.';
+  return `${n > 1 ? `${n} débriefs validés` : 'Un débrief validé'}. Il les relit avant d'écrire, pour noter et écrire à votre façon.`;
+}
+
+export default function Memoire({ debriefs }) {
+  const [conclusions, setConclusions] = useState([]);
   const [erreur, setErreur] = useState(null);
-  const suivre = useCallback((promesse) => promesse.then(setListe).catch((e) => setErreur(e.message)), []);
+  const suivre = useCallback((promesse) => promesse.then(setConclusions).catch((e) => setErreur(e.message)), []);
   const relire = useCallback(() => { suivre(api.enseignements()); }, [suivre]);
   useEffect(relire, [relire]);
   useRetour(relire);
 
-  if (liste.length === 0) return null;
   return (
     <section>
-      <h2>Retenu avec Claude</h2>
-      <p className="explication">Qwen s'en sert pour son résumé.</p>
+      <h2>Ce que Qwen retient</h2>
+      <p className="explication">{resume(debriefs)}</p>
       {erreur && <p className="erreur">{erreur}</p>}
       <ul className="enseignements">
-        {liste.toReversed().map((e) => (
+        {conclusions.toReversed().map((e) => (
           <li key={e.id}>
             <span>{e.texte}</span>
             <button type="button" className="action" aria-label={`Oublier : ${e.texte}`} onClick={() => suivre(api.oublier(e.id))}>Oublier</button>

@@ -1,21 +1,24 @@
 // Onglet Progrès : quoi travailler au prochain match, où il en est sur
-// chaque critère de la grille JAD, puis le résumé de Qwen.
+// chaque critère de la grille JAD, et ce que Qwen en retient.
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { CRITERES } from '../../regles.js';
+import { useReponses } from '../../reponses.js';
 import { useRetour } from '../../retour.js';
 import Entete from '../Entete.jsx';
 import { Chargement } from '../Logo.jsx';
+import AGarder from '../claude/AGarder.jsx';
 import Discussion from '../claude/Discussion.jsx';
 import GrilleSaison from '../grille/GrilleSaison.jsx';
-import Enseignements from './Enseignements.jsx';
-import PointDeQwen from './PointDeQwen.jsx';
+import Memoire from './Memoire.jsx';
 import Priorites from './Priorites.jsx';
 
 export default function Progres({ matchs, suivi, grand, onModifie }) {
   const [progres, setProgres] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [ajouts, setAjouts] = useState(0); // relit ce qui a été retenu
+
+  const discussion = useReponses(api.discussion, 'saison');
 
   const relire = useCallback(() => {
     api.progres().then(setProgres).catch((e) => setErreur(e.message));
@@ -33,16 +36,18 @@ export default function Progres({ matchs, suivi, grand, onModifie }) {
         <div className={grand ? 'deux-colonnes-egales' : undefined}>
           <div>
             <Priorites priorites={progres.priorites} onIntegre={toutRelire} />
-            <Discussion sujet="saison" question="Fais le point sur ma saison et aide-moi à préparer mon prochain match." onAjoute={toutRelire} />
+            <Discussion discussion={discussion} sujet="saison" titre="Le point sur la saison" branche={{ claude: discussion.branche.claude }} invite="Faire le point avec"
+              question="Fais le point sur ma saison et aide-moi à préparer mon prochain match.">
+              <AGarder discussion={discussion} action={{ nom: 'Garder', garder: true }} onFait={toutRelire} />
+            </Discussion>
           </div>
           <div>
             <section>
               <h2>Où vous en êtes</h2>
               <p className="explication">Grille JAD, d'après vos trois derniers matchs notés. Touchez un critère pour savoir pourquoi.</p>
-              <GrilleSaison criteres={CRITERES} matchs={matchs} suivi={suivi} />
+              <GrilleSaison criteres={CRITERES} matchs={matchs} suivi={suivi} versTheme />
             </section>
-            <PointDeQwen />
-            <Enseignements key={ajouts} />
+            <Memoire key={ajouts} debriefs={progres.debriefsRetenus} />
           </div>
         </div>
       )}

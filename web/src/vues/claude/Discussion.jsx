@@ -1,75 +1,65 @@
-// « Demander à Claude » : la question part d'un appui, la réponse s'écrit ici. On peut
-// répondre à la suite, et ajouter à Tempo ce que Claude propose.
-import { useEffect, useState } from 'react';
+// Une demande à Claude ou à Qwen, sa réponse, et de quoi lui répondre.
+import { useState } from 'react';
 import { api } from '../../api.js';
-import { enReponse, useDiscussion } from '../../discussion.js';
-import { depuis } from '../../regles.js';
-import { Logo } from '../Logo.jsx';
+import { enAttente } from '../../reponses.js';
 import Paragraphes from '../Paragraphes.jsx';
 import ZoneTexte from '../ZoneTexte.jsx';
-import Proposition from './Proposition.jsx';
+import Attente from './Attente.jsx';
+import Choix from './Choix.jsx';
 
-function Attente({ echange, onArreter }) {
-  const [, avancer] = useState(0);
-  useEffect(() => {
-    const minuterie = setInterval(() => avancer((n) => n + 1), 1000);
-    return () => clearInterval(minuterie);
-  }, []);
-  return (
-    <div className="attente" role="status">
-      <Logo taille={32} anime />
-      <p>{echange.debut_le ? `Claude lit Tempo et répond, ${depuis(echange.debut_le)}.` : 'Claude finit une autre réponse.'}</p>
-      <button type="button" className="action" onClick={onArreter}>Arrêter</button>
-    </div>
-  );
-}
-
-function Echange({ echange: e, questionDeDepart, faire, onAjoute }) {
-  const effacer = () => faire(() => api.effacerEchange(e.id));
+function Echange({ echange: e, questionDeDepart, onArreter }) {
   return (
     <article className="echange">
       {e.question !== questionDeDepart && <p className="question">{e.question}</p>}
-      {enReponse(e) && <Attente echange={e} onArreter={effacer} />}
+      {enAttente(e) && <Attente reponse={e} onArreter={onArreter} />}
       {e.etat === 'echec' && <p className="erreur">Pas de réponse : {e.erreur}.</p>}
       {e.etat === 'pret' && <Paragraphes texte={e.reponse} />}
-      {e.propositions.map((p, n) => (
-        <Proposition key={n} proposition={p}
-          onAjouter={() => faire(() => api.ajouterProposition(e.id, n)).then((ajout) => ajout && onAjoute(ajout))} />
-      ))}
+      {e.etat === 'pret' && e.par === 'qwen' && <p className="precision">Écrit par Qwen{e.choix === 'claude' && ', Claude n\'était pas disponible'}.</p>}
     </article>
   );
 }
 
-// `question` : celle qui part au premier appui. `onAjoute(ajout)` : une proposition a été ajoutée à Tempo.
-export default function Discussion({ sujet, question, onAjoute }) {
-  const { branche, echanges, attendue, erreur, faire } = useDiscussion(sujet);
+// `discussion` : useReponses(api.discussion, sujet). `branche` : { claude, qwen }, qui peut répondre.
+// `question` : celle qui part au premier appui, `invite` : ce qui est écrit au-dessus des boutons.
+// `principal` : le geste attendu sur cette page.
+// `avant()` : à finir avant d'envoyer (saisie en cours). `children` : sous la réponse.
+export default function Discussion({ discussion, sujet, branche, titre, question, invite, principal, avant, children }) {
+  const { liste, attendue, erreur, faire } = discussion;
   const [tout, setTout] = useState(false);
   const [suite, setSuite] = useState('');
-  if (!branche && echanges.length === 0) return null;
+  const dernier = liste.at(-1);
+  const possible = branche.claude || branche.qwen;
+  if (!possible && !dernier) return null;
 
-  const demander = (texte) => faire(() => api.demanderAClaude(sujet, texte));
+  const demander = (texte, choix) => faire(async () => {
+    await avant?.();
+    await api.demander(sujet, texte, choix);
+  });
+  // la suite va à celui qui a été choisi, même si l'autre l'a remplacé
+  const interlocuteur = branche[dernier?.choix] ? dernier.choix : undefined;
   const envoyer = async (evenement) => {
     evenement.preventDefault();
-    if (await demander(suite)) setSuite('');
+    if (await demander(suite, interlocuteur)) setSuite('');
   };
-  const visibles = tout ? echanges : echanges.slice(-1);
-  const dernier = echanges.at(-1);
 
   return (
     <section className="discussion">
-      {!dernier && <button type="button" className="demander" onClick={() => demander(question)}>Demander à Claude</button>}
-      {dernier && <h2>Claude</h2>}
-      {visibles.length < echanges.length && (
+      {!dernier && <Choix titre={invite} branche={branche} principal={principal} onChoisir={(choix) => demander(question, choix)} />}
+      {dernier && <h2>{titre}</h2>}
+      {!tout && liste.length > 1 && (
         <button type="button" className="action" onClick={() => setTout(true)}>Voir le début de la discussion</button>
       )}
-      {visibles.map((e) => <Echange key={e.id} echange={e} questionDeDepart={question} faire={faire} onAjoute={onAjoute} />)}
+      {(tout ? liste : liste.slice(-1)).map((e) => (
+        <Echange key={e.id} echange={e} questionDeDepart={question} onArreter={() => faire(() => api.effacerEchange(e.id))} />
+      ))}
+      {children}
       {erreur && <p className="erreur">{erreur}</p>}
-      {dernier?.etat === 'echec' && branche && (
-        <button type="button" className="action" onClick={() => demander(dernier.question)}>Réessayer</button>
+      {dernier?.etat === 'echec' && possible && (
+        <Choix titre="Réessayer avec" branche={branche} onChoisir={(choix) => demander(dernier.question, choix)} />
       )}
-      {dernier?.etat === 'pret' && branche && !attendue && (
+      {dernier?.etat === 'pret' && possible && !attendue && (
         <form onSubmit={envoyer}>
-          <ZoneTexte rows={1} maxLength={4000} valeur={suite} onChange={setSuite} aria-label="Répondre à Claude" placeholder="Répondre à Claude" />
+          <ZoneTexte rows={1} maxLength={4000} valeur={suite} onChange={setSuite} aria-label="Répondre" placeholder="Corriger ou demander" />
           <button type="submit" className="action fort" disabled={!suite.trim()}>Envoyer</button>
         </form>
       )}

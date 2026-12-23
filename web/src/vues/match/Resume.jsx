@@ -2,7 +2,7 @@
 import { api } from '../../api.js';
 import { CATEGORIES, COMPETITIONS, ROLES, joursAvant, nomDom, nomExt } from '../../regles.js';
 import Lignes from '../Lignes.jsx';
-import Rapports from '../redaction/Rapports.jsx';
+import Rapports from './Rapports.jsx';
 
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 

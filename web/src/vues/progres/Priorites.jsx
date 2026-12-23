@@ -1,5 +1,5 @@
 // Ce qu'il faut travailler au prochain match : trois critères de la grille au plus, pourquoi, et un
-// exercice déjà noté par l'arbitre. Coché, il passe dans les exercices intégrés.
+// exercice déjà noté par l'arbitre. Coché, il passe dans les exercices acquis.
 import { useState } from 'react';
 import { api } from '../../api.js';
 import { CRITERES } from '../../regles.js';
@@ -32,11 +32,11 @@ export default function Priorites({ priorites, onIntegre }) {
       {priorites.length === 0 && <p className="vide">Aucun critère ne ressort. Il faut au moins trois matchs notés dans la grille.</p>}
       {priorites.map(({ critere, theme, raison, exercices }) => (
         <article key={critere} className="priorite">
-          <h3><a href={`#/debriefs/themes/${theme}`}>{CRITERES.find((c) => c.cle === critere).nom}</a></h3>
+          <h3><a href={`#/themes/${theme}`}>{CRITERES.find((c) => c.cle === critere).nom}</a></h3>
           <p className="raisons">{raison}</p>
           {exercices.length > 0
             ? <Exercice key={exercices[0].id} exercices={exercices} onIntegre={onIntegre} />
-            : <a className="action" href={`#/debriefs/themes/${theme}`}>Noter un exercice</a>}
+            : <a className="action" href={`#/themes/${theme}`}>Noter un exercice</a>}
         </article>
       ))}
     </section>
