@@ -6,7 +6,7 @@ import { lireJson } from './consignes.js';
 export function creerRelais({ claude = null, qwen = null } = {}) {
   let file = Promise.resolve();
 
-  // choix : 'claude' ou 'qwen'. pourClaude, pourQwen : { consignes, texte, format }. Sans pourQwen, Claude seul peut répondre.
+  // choix : 'claude' ou 'qwen'. pourClaude, pourQwen : { consignes, texte, format }.
   // onDebut('claude' | 'qwen') : celui qui commence à écrire.
   async function traiter({ choix, pourClaude, pourQwen, signal, onDebut }) {
     if (choix === 'claude') {
@@ -14,7 +14,7 @@ export function creerRelais({ claude = null, qwen = null } = {}) {
       try {
         return { recu: await claude.demander({ ...pourClaude, signal }), par: 'claude' };
       } catch (e) {
-        if (signal.aborted || !qwen || !pourQwen) throw e;
+        if (signal.aborted || !qwen) throw e;
         console.error('Claude :', e.message, '; Qwen prend le relais');
       }
     }
@@ -32,9 +32,8 @@ export function creerRelais({ claude = null, qwen = null } = {}) {
   }
 
   // Choix demandé, ou celui par défaut -> 'claude', 'qwen', ou null si personne ne peut répondre.
-  // `qwenPeut` : faux pour une demande que seul Claude sait traiter.
-  function choisir(demande, qwenPeut = true) {
-    const possibles = [claude && 'claude', qwen && qwenPeut && 'qwen'].filter(Boolean);
+  function choisir(demande) {
+    const possibles = [claude && 'claude', qwen && 'qwen'].filter(Boolean);
     return demande == null ? possibles[0] ?? null : possibles.find((p) => p === demande) ?? null;
   }
 

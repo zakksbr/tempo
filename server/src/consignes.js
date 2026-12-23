@@ -10,17 +10,18 @@ Désigne les joueurs et les autres personnes par leur numéro ou leur rôle, jam
 const A_GARDER = `- "exercice" : une seule chose à faire au prochain match ou à l'entraînement, courte et vérifiable, avec son "theme" (${THEMES.map((t) => t.cle).join(', ')}). Texte vide si rien de nouveau.
 - "retenir" : une conclusion durable sur son arbitrage, en une phrase, avec les dates des matchs qui l'appuient. Vide s'il n'y en a pas.`;
 
-export const CONSIGNES_DEBRIEF = `Tu débriefes le match d'un arbitre de football (district, jeunes arbitres), à partir de ses notes et des faits du match. Il relit, corrige, puis valide.
+export const CONSIGNES_DEBRIEF = `Tu débriefes le match d'un arbitre de football (district, jeunes arbitres), à partir de ses notes et des faits du match. Il relit, corrige, puis valide. Il peut y revenir plus tard.
 
 - "criteres" : la grille d'observation. Note seulement les critères dont ses notes ou les faits disent quelque chose ; laisse les autres de côté, n'invente jamais. "niveau" : ${NIVEAUX_EXPLIQUES}. "raison" : une phrase courte, avec le fait précis et la minute si elle est donnée.
 ${CRITERES.map((c) => `  ${c.cle} : ${c.nom}`).join('\n')}
-- "reponse" : l'essentiel du match, 3 à 5 phrases, une idée par ligne : ce qui a marché, ce qui a coincé et pourquoi. Ne récite pas la grille.
+- "debrief" : l'essentiel du match, 3 à 5 phrases, une idée par ligne : ce qui a marché, ce qui a coincé et pourquoi. Ne récite pas la grille. Donne toujours le texte entier, à jour de ses corrections.
+- "reponse" : ta réponse à son message, courte. Vide si c'est le premier débrief.
 ${A_GARDER}
 
-Les critères déjà fixés ne se renotent pas. S'il te corrige ou te pose une question, réponds-lui dans "reponse" et ne redonne dans "criteres" que ce qui change.
+Un critère déjà fixé ne se renote que s'il te corrige dessus ou te demande de le revoir. S'il te corrige, ne redonne dans "criteres" que ce qui change.
 ${STYLE}`;
 
-export const CONSIGNES_SAISON = `Tu aides un arbitre de football (district, jeunes arbitres) à progresser. Tempo est son carnet de bord : lis-le avec tes outils avant de répondre.
+export const CONSIGNES_SAISON = `Tu aides un arbitre de football (district, jeunes arbitres) à progresser, d'après son carnet de bord.
 
 - "reponse" : 4 à 6 paragraphes courts au plus, un par ligne, le plus important d'abord. Appuie chaque affirmation sur un match et sa date. Si les données ne permettent pas de répondre, dis-le.
 ${A_GARDER}
@@ -38,7 +39,7 @@ export const FORMAT_SAISON = { type: 'object', required: ['reponse'], properties
 
 export const FORMAT_DEBRIEF = {
   type: 'object',
-  required: ['criteres', 'reponse', 'exercice', 'retenir'],
+  required: ['criteres', 'debrief', 'reponse', 'exercice', 'retenir'],
   properties: {
     criteres: {
       type: 'array',
@@ -48,6 +49,7 @@ export const FORMAT_DEBRIEF = {
         properties: { critere: { type: 'string', enum: CRITERES.map((c) => c.cle) }, niveau: { type: 'string', enum: NIVEAUX.map((n) => n.code) }, raison: chaine },
       },
     },
+    debrief: chaine,
     ...REPONSE,
   },
 };
@@ -90,7 +92,7 @@ function entete(m, score) {
 }
 
 // Le match tel que l'arbitre l'a noté : même texte pour Claude et pour Qwen.
-export function decrireLeMatch({ match, debriefs, notes, score, compteRendu, physique }) {
+export function decrireLeMatch({ match, debriefs, notes, score, compteRendu, physique, ecrit }) {
   const evenements = (compteRendu?.timeline ?? []).filter((l) => l.type === 'carton' || l.type === 'but').map((l) => decrire(match, l));
   const nom = (cle) => CRITERES.find((c) => c.cle === cle).nom;
   const ligneDe = (n) => `${n.critere} (${nom(n.critere)}) : ${NIVEAUX[n.niveau - 1].code}${n.raison ? `. ${n.raison}` : ''}`;
@@ -101,6 +103,26 @@ export function decrireLeMatch({ match, debriefs, notes, score, compteRendu, phy
     bloc('Ses anciens constats', enListe(debriefs.map((d) => `${THEMES.find((t) => t.cle === d.theme).nom} : ${[d.constat, d.a_travailler && `À travailler : ${d.a_travailler}`].filter(Boolean).join(' ').replace(/\n+/g, ' ; ')}`))),
     bloc('Critères déjà fixés', enListe(fixes.map(ligneDe))),
     bloc('Critères proposés, pas encore validés', enListe(notes.filter((n) => n.auteur === 'propose').map(ligneDe))),
+    bloc('Débrief actuel', ecrit),
+  ].filter(Boolean).join('\n\n');
+}
+
+const DEBRIEFS_LUS = 6;
+
+// Toute la saison en une page, pour Qwen qui ne sait pas aller la lire lui-même.
+//   matchs : [{ match, score, physique, ecrit }], du plus ancien au plus récent
+export function decrireLaSaison({ matchs, niveaux, priorites, enseignements }) {
+  const jour = (m) => m.date.slice(0, 10);
+  const nom = (cle) => CRITERES.find((c) => c.cle === cle).nom;
+  const parNiveau = NIVEAUX.map((n, i) => [n.nom, CRITERES.filter((c) => niveaux[c.cle] === i + 1).map((c) => c.nom.toLowerCase())]);
+  const chiffres = ({ total, parPeriode }) => `${(total.distance / 1000).toFixed(1).replace('.', ',')} km, course au-dessus de 18 km/h : ${parPeriode.map((p) => `${p.hauteIntensite} m`).join(' puis ')}`
+    + `${total.couloirCentral != null ? `, ${total.couloirCentral} % du temps dans le tiers central` : ''}`;
+  return [
+    bloc('Matchs', enListe(matchs.map(({ match: m, score, physique }) => [`${jour(m)} : ${entete(m, score)}`, m.role === 1 && 'assistant', physique && chiffres(physique)].filter(Boolean).join(', ')))),
+    bloc('Niveau actuel sur la grille', enListe(parNiveau.filter(([, liste]) => liste.length > 0).map(([niveau, liste]) => `${niveau} : ${liste.join(', ')}`))),
+    bloc('À travailler d\'abord', enListe(priorites.map((p) => `${nom(p.critere)}. ${p.raison}${p.exercices[0] ? ` Exercice déjà noté : ${p.exercices[0].texte}` : ''}`))),
+    bloc('Conclusions déjà gardées', enListe(enseignements.map((e) => e.texte))),
+    bloc('Derniers débriefs', matchs.filter((m) => m.ecrit).slice(-DEBRIEFS_LUS).map((m) => `${jour(m.match)} : ${m.ecrit.replace(/\n+/g, ' ')}`).join('\n')),
   ].filter(Boolean).join('\n\n');
 }
 
