@@ -307,6 +307,7 @@ mark { background: none; color: var(--jaune); }
 .texte-fiche li::marker { color: var(--gris); }
 .texte-fiche strong { color: var(--texte); font-weight: 600; }
 .phrase .texte-fiche { color: var(--gris); }
+.texte-fiche .provenance { color: var(--gris); font-size: 15px; }
 .phrase .dite { color: var(--texte); }
 .tableau-fiche { width: 100%; border-collapse: collapse; font-size: 16px; }
 .tableau-fiche th, .tableau-fiche td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--trait); text-align: left; vertical-align: top; }

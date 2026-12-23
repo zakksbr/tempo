@@ -38,7 +38,10 @@ function Tableau({ lignes }) {
 
 function Bloc({ lignes }) {
   if (estTableau(lignes[0])) return <Tableau lignes={lignes} />;
-  if (!estListe(lignes[0])) return <p><Ligne texte={lignes.join(' ')} /></p>;
+  if (!estListe(lignes[0])) {
+    const provenance = lignes[0].startsWith('Source :');
+    return <p className={provenance ? 'provenance' : undefined}><Ligne texte={lignes.join(' ')} /></p>;
+  }
   const Liste = lignes[0].startsWith('-') ? 'ul' : 'ol';
   return <Liste>{lignes.map((l, i) => <li key={i}><Ligne texte={l.replace(/^(-|\d+\.)\s+/, '')} /></li>)}</Liste>;
 }
