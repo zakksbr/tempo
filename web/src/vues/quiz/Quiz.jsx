@@ -1,4 +1,4 @@
-// Quiz : une série de dix, au choix sur tout, sur ses erreurs ou sur un thème.
+// Quiz : une série de dix, au choix à l'écrit, en vidéo, sur ses erreurs ou sur un thème.
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { TAILLE, composer, parTheme, preparer } from '../../quiz.js';
@@ -9,9 +9,14 @@ const accord = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 function Accueil({ questions, onCommencer }) {
   const ratees = questions.filter((q) => q.juste === false);
+  const filmees = questions.filter((q) => q.video);
+  const ecrites = questions.filter((q) => !q.video);
   return (
     <div className="quiz">
-      <button type="button" className="bouton" onClick={() => onCommencer(composer(questions))}>Commencer, {Math.min(TAILLE, questions.length)} questions</button>
+      <div className="departs">
+        {ecrites.length > 0 && <button type="button" className="bouton" onClick={() => onCommencer(composer(ecrites))}>{accord(Math.min(TAILLE, ecrites.length), 'question')}</button>}
+        {filmees.length > 0 && <button type="button" className="bouton" onClick={() => onCommencer(composer(filmees))}>{accord(Math.min(TAILLE, filmees.length), 'vidéo')}</button>}
+      </div>
       {ratees.length > 0 && <button type="button" className="action" onClick={() => onCommencer(composer(ratees))}>Revoir mes erreurs ({ratees.length})</button>}
       <section className="niveau">
         <h2>Par thème</h2>

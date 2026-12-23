@@ -338,7 +338,8 @@ mark { background: none; color: var(--jaune); }
 
 /* Quiz */
 .quiz { max-width: 680px; padding: 14px var(--marge) 0; }
-.quiz > .bouton, .question .bouton, .fin-quiz .bouton { width: 100%; min-height: 48px; border: 0; cursor: pointer; }
+.departs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.departs .bouton, .question .bouton, .fin-quiz .bouton { width: 100%; min-height: 48px; border: 0; cursor: pointer; }
 .quiz .niveau h2 { padding: 26px 0 4px; }
 .quiz .niveau ul { padding: 0; }
 .quiz .compte { flex-shrink: 0; color: var(--gris); font-size: 15px; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -353,6 +354,11 @@ mark { background: none; color: var(--jaune); }
 .reponses em { display: block; font-size: 15px; font-style: normal; }
 .bonne em { color: var(--vert); }
 .fausse em { color: var(--rouge); }
+.cadre-video { aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: #000; }
+.cadre-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.question .delai { color: var(--gris); font-size: 15px; }
+.question .erreur { padding: 0; }
+.question .erreur a { color: var(--orange); }
 .auto-correction { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .auto-correction button { min-height: 48px; border: 0; border-radius: 10px; background: var(--fond-3); font-weight: 600; cursor: pointer; }
 .fin-quiz .score { padding: 10px 0 16px; font-size: 28px; font-weight: 700; }

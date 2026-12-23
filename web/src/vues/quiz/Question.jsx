@@ -1,7 +1,11 @@
-// Une question : les choix, puis la réponse expliquée et sa source. Sans choix, la question est
-// ouverte : l'arbitre répond de tête, lit la réponse et dit s'il l'avait.
+// Une question : les choix, puis la réponse expliquée et sa source. Avec une vidéo, les choix
+// n'apparaissent qu'à la fin de l'action. Sans choix, la question est ouverte : l'arbitre répond
+// de tête, lit la réponse et dit s'il l'avait.
 import { useEffect, useRef, useState } from 'react';
 import Texte from '../fiches/Texte.jsx';
+import Video from './Video.jsx';
+
+const SECONDES_FFF = 5; // temps laissé par la FFF pour décider
 
 function Reponses({ question, choisi, onChoisir }) {
   const classe = (c) => (c === question.bonne ? 'bonne' : c === choisi ? 'fausse' : undefined);
@@ -24,14 +28,25 @@ function Reponses({ question, choisi, onChoisir }) {
 export default function Question({ question, derniere, onRepondu, onSuivante }) {
   const [choisi, setChoisi] = useState(null);
   const [montree, setMontree] = useState(false);
+  const [poseeLe, setPoseeLe] = useState(question.video ? null : Date.now()); // null : l'action se joue encore
+  const [secondes, setSecondes] = useState(null);
+  const [panne, setPanne] = useState(false);
   const titre = useRef(null);
   useEffect(() => { titre.current.focus({ preventScroll: true }); window.scrollTo(0, 0); }, []);
   const ouverte = question.choix.length === 0;
 
   function choisir(c) {
     setChoisi(c);
+    if (question.video && !panne) setSecondes(Math.max(1, Math.round((Date.now() - poseeLe) / 1000)));
     setMontree(true);
     onRepondu(c === question.bonne);
+  }
+  function poser() {
+    setPoseeLe((deja) => deja ?? Date.now());
+  }
+  function signalerPanne() {
+    setPanne(true);
+    poser();
   }
   function corriger(juste) {
     onRepondu(juste);
@@ -41,8 +56,13 @@ export default function Question({ question, derniere, onRepondu, onSuivante }) 
   return (
     <div className="question">
       <h2 ref={titre} tabIndex={-1}>{question.question}</h2>
-      {!ouverte && <Reponses question={question} choisi={choisi} onChoisir={choisir} />}
+      {question.video && !panne && (
+        <Video video={question.video} debut={question.debut} arret={question.arret} expliquer={choisi != null} onArret={poser} onPanne={signalerPanne} />
+      )}
+      {panne && <p className="erreur">La vidéo ne se charge pas. <a href={`https://www.youtube.com/watch?v=${question.video}`} target="_blank" rel="noreferrer">L'ouvrir sur YouTube</a></p>}
+      {!ouverte && poseeLe && <Reponses question={question} choisi={choisi} onChoisir={choisir} />}
       {ouverte && !montree && <button type="button" className="bouton" onClick={() => setMontree(true)}>Voir la réponse</button>}
+      {secondes && <p className="delai">Répondu en {secondes} s. La FFF en laisse {SECONDES_FFF}.</p>}
       {montree && <div role="status"><Texte texte={`${question.explication}\n\nSource : ${question.source}`} /></div>}
       {montree && !ouverte && <button type="button" className="bouton" onClick={onSuivante}>{derniere ? 'Voir le résultat' : 'Question suivante'}</button>}
       {montree && ouverte && (
