@@ -9,7 +9,7 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      # Facultatif, dans un fichier .env : adresse d'Ollama et modèle qui rédige les brouillons
+      # Facultatif, dans un fichier .env : adresse d'Ollama et modèle qui remplace Claude au besoin
       TEMPO_OLLAMA: ${TEMPO_OLLAMA:-}
       TEMPO_MODELE: ${TEMPO_MODELE:-qwen3.5:4b}
       # Facultatif, dans .env : jeton de l'abonnement Claude, créé par « claude setup-token »

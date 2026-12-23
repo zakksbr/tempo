@@ -52,9 +52,8 @@ flowchart LR
 | `GET /api/matchs/{id}` | Dashboard | Fiche du match, timeline et données si la montre les a envoyées |
 | `POST /api/matchs`, `PUT /api/matchs/{id}`, `DELETE /api/matchs/{id}` | Dashboard | Créer, modifier, supprimer un match |
 | `PUT /api/matchs/{id}/bilan` | Dashboard | Notes d'après-match et ressenti |
-| `PUT /api/matchs/{id}/debrief/{theme}` | Dashboard | Débrief d'un thème : constat, à travailler |
+| `POST /api/matchs/{id}/valider` | Dashboard | Débrief validé : les notes proposées deviennent celles de l'arbitre |
 | `PUT /api/matchs/{id}/notes/{critere}` | Dashboard | Note d'un critère de la grille JAD : niveau, raison, auteur |
-| `POST /api/matchs/{id}/notes/confirmer` | Dashboard | Confirmer les notes proposées |
 | `GET /api/debriefs` | Dashboard | Débriefs, notes, niveau actuel de chaque critère et conseils |
 | `POST /api/conseils`, `PUT /api/conseils/{id}`, `DELETE /api/conseils/{id}` | Dashboard | Conseils, exercices et constats hors match d'un thème |
 | `POST /api/matchs/{id}/evenements`, `DELETE /api/matchs/{id}/evenements` | Dashboard | Ajouter un événement oublié, revenir à la timeline d'origine |
@@ -62,17 +61,14 @@ flowchart LR
 | `GET /api/matchs/{id}/physique` | Dashboard | Distance, courses, cardio et positions, calculés depuis le fichier Garmin |
 | `PUT /api/matchs/{id}/trace`, `DELETE /api/matchs/{id}/trace` | Dashboard | Ajouter ou retirer le fichier Garmin (.tcx ou .gpx) |
 | `PUT /api/matchs/{id}/trace/reglages` | Dashboard | Corriger les heures de jeu et la position du terrain |
-| `GET /api/redacteur` | Dashboard | Modèle qui rédige les brouillons, ou rien s'il n'est pas branché |
-| `GET /api/matchs/{id}/redactions`, `POST /api/matchs/{id}/redactions` | Dashboard | Brouillons du match : débrief par thème ou rapport |
-| `POST /api/redactions/{n}/garder` | Dashboard | Ajouter une proposition relue au débrief, et la garder comme exemple |
+| `GET /api/matchs/{id}/rapports`, `POST /api/matchs/{id}/rapports` | Dashboard | Rapports d'après-match, confiés à Claude ou à Qwen |
+| `PUT /api/rapports/{n}`, `POST /api/rapports/{n}/relancer`, `DELETE /api/rapports/{n}` | Dashboard | Rapport retouché, relancé ou effacé |
 | `POST /api/exemples` | Reprise de débriefs | Exemple donné au modèle : mots d'origine et texte validé |
-| `POST /api/matchs/{id}/ajouts` | Connecteur Claude | Ajout aux notes à chaud ou à un thème du débrief |
+| `POST /api/matchs/{id}/ajouts` | Connecteur Claude | Ajout aux notes à chaud |
 | `GET /api/enseignements`, `POST /api/enseignements`, `DELETE /api/enseignements/{id}` | Connecteur Claude, dashboard | Conclusions retenues avec Claude |
-| `GET /api/claude/{sujet}`, `POST /api/claude/{sujet}` | Dashboard | Discussion avec Claude sur `saison`, `match-{id}` ou `theme-{cle}` |
-| `POST /api/claude/echanges/{n}/garder`, `DELETE /api/claude/echanges/{n}` | Dashboard | Ajouter une proposition de Claude, effacer un échange |
+| `GET /api/claude/{sujet}`, `POST /api/claude/{sujet}` | Dashboard | Débrief d'un match (`match-{id}`), confié à Claude ou à Qwen, ou question à Claude sur la `saison` |
+| `PUT /api/claude/echanges/{n}/a-garder/{k}`, `DELETE /api/claude/echanges/{n}` | Dashboard | Garder ou écarter un exercice ou une conclusion, effacer un échange |
 | `GET /api/progres` | Dashboard | Critères à travailler au prochain match, avec la raison et les exercices notés |
-| `GET /api/bilans`, `POST /api/bilans` | Dashboard | Point sur la saison rédigé par le modèle |
-| `PUT /api/redactions/{n}`, `DELETE /api/redactions/{n}`, `POST /api/redactions/{n}/relancer` | Dashboard | Relire, effacer ou relancer un brouillon |
 | `GET /api/matchs/{id}/export` | Dashboard, LLM | Compte rendu en Markdown (`?format=json` pour le JSON brut) |
 | `GET /api/montre` | Dashboard | État de la montre : dernière synchronisation, timelines reçues |
 | `GET /api/montre/matchs` | Montre (via l'iPhone) | Matchs à venir, format compact |
@@ -84,19 +80,17 @@ Le serveur (Node.js 22, base SQLite intégrée à Node, Express) sert l'API et l
 
 Chaque équipe a un nom complet, affiché dans le dashboard et l'export, et une abréviation choisie (6 caractères au plus), la seule envoyée à la montre.
 
-Brouillons : un modèle local (Qwen, servi par Ollama) range les notes d'après-match par thème et met au propre les rapports. Il ne reçoit que les notes et les faits du match, sans aucun nom de joueur, et rien n'est gardé sans relecture. Les nombres absents des notes et les idées oubliées sont signalés, et les textes gardés servent d'exemples pour les suivants. Consignes : `server/src/consignes.js`.
+Débrief : l'arbitre écrit ses notes à chaud, Claude ou Qwen, au choix, en tire l'essentiel du match, remplit la grille et propose une chose à travailler (`server/src/discussions.js`). L'arbitre corrige, puis valide d'un appui ; jusque-là, les notes restent marquées comme proposées. Le serveur appelle Claude Code avec le jeton d'un abonnement (`CLAUDE_CODE_OAUTH_TOKEN`), jamais avec une clé API : rien n'est facturé à l'usage. Claude n'a que des outils de lecture sur Tempo. Les matchs lus pour répondre lui sont transmis, sans aucun nom de joueur.
 
 Grille JAD : chaque match se note sur les 20 critères du rapport d'observation des jeunes arbitres, de MS (manquement significatif) à PF (point fort). Une note proposée ne remplace jamais celle de l'arbitre, et celle de l'observateur ne se modifie pas dans le dashboard (`server/src/regles.js`).
 
-Progrès : le serveur choisit sans modèle les trois critères à travailler au prochain match, d'après les dernières notes de la grille et les fichiers GPS (`server/src/tendances.js`). Le modèle ne rédige que le résumé, à partir de ces mêmes calculs.
+Progrès : le serveur choisit sans modèle les trois critères à travailler au prochain match, d'après les dernières notes de la grille (`server/src/tendances.js`).
 
 Développement : `npm run dev` dans `server/` (API) et dans `web/` (dashboard, appels `/api` renvoyés vers le serveur) ; `npm test` dans `server/` pour les tests de l'API.
 
-Discussions avec Claude : « Demander à Claude », sur un match, un thème ou la saison, fait répondre Claude directement dans Tempo (`server/src/discussions.js`). Le serveur appelle Claude Code avec le jeton d'un abonnement (`CLAUDE_CODE_OAUTH_TOKEN`), jamais avec une clé API : rien n'est facturé à l'usage. Claude n'a que des outils de lecture sur Tempo ; ce qu'il propose d'ajouter attend un appui de l'arbitre. Les matchs lus pour répondre sont transmis à Claude.
+Qwen, modèle local servi par Ollama, apprend du travail de Claude et des corrections de l'arbitre : il retient chaque débrief validé, avec les notes à chaud, la grille, le texte et l'exercice (`server/src/memoire.js`). Il écrit à la place de Claude quand l'arbitre le choisit, ou quand Claude n'est pas disponible (`server/src/relais.js`). Il n'est pas réentraîné : à chaque demande, il relit les débriefs validés les plus proches et les conclusions gardées. Les nombres d'un rapport absents des notes sont signalés.
 
-Connecteur Claude : `mcp/` tourne aussi sur l'ordinateur, dans l'appli Claude, et passe par Tailscale. Claude lit la saison, un match ou un thème, et ajoute aux notes, au débrief, à la grille ou aux exercices ce que l'arbitre a accepté dans la discussion. Il ne supprime rien et ne touche ni aux scores, ni aux timelines, ni aux notes d'un observateur. Les matchs lus pour répondre à une question sont transmis à Claude. `node mcp/assembler.js` crée l'extension à installer.
-
-Qwen profite de ces échanges (`server/src/claude.js`) : les textes gardés lui servent d'exemples, les conclusions retenues et les dernières discussions de matière pour son résumé de la saison.
+Connecteur Claude : `mcp/` tourne aussi sur l'ordinateur, dans l'appli Claude, et passe par Tailscale. Claude lit la saison, un match ou un thème, et ajoute aux notes à chaud, à la grille ou aux exercices ce que l'arbitre a accepté dans la discussion. Il ne supprime rien et ne touche ni aux scores, ni aux timelines, ni aux notes d'un observateur. Les matchs lus pour répondre à une question sont transmis à Claude. `node mcp/assembler.js` crée l'extension à installer.
 
 ## Organisation du dépôt
 
