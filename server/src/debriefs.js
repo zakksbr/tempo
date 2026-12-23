@@ -21,8 +21,8 @@ export function debriefsDuMatch(db, id) {
 
 const LIMITES = { constat: 5000, a_travailler: 2000 };
 
-// Ajoute les routes et renvoie `completer(matchId, theme, debrief)`, pour ce qui vient des
-// brouillons de Qwen et des discussions avec Claude.
+// Ajoute les routes et renvoie de quoi garder ce qui vient des brouillons de Qwen et des
+// discussions avec Claude : `completer` un débrief, `noter` un critère, `ajouterConseil`.
 export function routesDebriefs(app, db) {
   // Un débrief vide est effacé.
   function enregistrer(id, theme, debrief) {
@@ -47,9 +47,32 @@ export function routesDebriefs(app, db) {
     return debrief;
   }
 
+  // Renvoie { note }, null si elle est effacée, ou { erreur } si une note plus sûre est en place.
+  function noter(id, critere, note) {
+    const actuelle = db.prepare('SELECT auteur FROM notes WHERE match_id = ? AND critere = ?').get(id, critere);
+    if (actuelle && AUTEURS.indexOf(note.auteur) < AUTEURS.indexOf(actuelle.auteur)) {
+      return { erreur: `note déjà donnée par l'${actuelle.auteur}` };
+    }
+    if (note.niveau == null) {
+      db.prepare('DELETE FROM notes WHERE match_id = ? AND critere = ?').run(id, critere);
+      return { note: null };
+    }
+    db.prepare(`INSERT INTO notes (match_id, critere, niveau, auteur, raison, modifie_le)
+      VALUES (:id, :critere, :niveau, :auteur, :raison, :modifie_le)
+      ON CONFLICT (match_id, critere) DO UPDATE SET niveau = :niveau, auteur = :auteur, raison = :raison, modifie_le = :modifie_le`)
+      .run({ id, critere, ...note, modifie_le: horodatage() });
+    return { note: { critere, ...note } };
+  }
+
   const matchExiste = db.prepare('SELECT 1 FROM matchs WHERE id = ?');
   const lireConseil = db.prepare('SELECT * FROM conseils WHERE id = ?');
   const versApi = (c) => ({ ...c, fait: c.fait === 1 });
+
+  function ajouterConseil(conseil) {
+    const r = db.prepare('INSERT INTO conseils (theme, type, texte, fait, cree_le) VALUES (:theme, :type, :texte, :fait, :cree_le)')
+      .run({ ...conseil, cree_le: horodatage() });
+    return versApi(lireConseil.get(Number(r.lastInsertRowid)));
+  }
 
   app.get('/api/debriefs', (req, res) => {
     const notes = db.prepare('SELECT match_id, critere, niveau, auteur, raison FROM notes').all();
@@ -76,22 +99,12 @@ export function routesDebriefs(app, db) {
     const { critere } = req.params;
     if (!matchExiste.get(id)) return res.status(404).json({ erreur: 'match introuvable' });
     if (!estUnCritere(critere)) return res.status(404).json({ erreur: 'critère inconnu' });
-    const auteur = req.body?.auteur ?? 'arbitre';
-    const actuelle = db.prepare('SELECT auteur FROM notes WHERE match_id = ? AND critere = ?').get(id, critere);
-    if (actuelle && AUTEURS.indexOf(auteur) < AUTEURS.indexOf(actuelle.auteur)) {
-      return res.status(409).json({ erreur: `note déjà donnée par l'${actuelle.auteur}` });
-    }
-    if (req.body?.niveau == null) {
-      db.prepare('DELETE FROM notes WHERE match_id = ? AND critere = ?').run(id, critere);
-      return res.json(null);
-    }
-    const { note, erreurs } = validerNote(req.body);
+    const effacer = req.body?.niveau == null;
+    const { note, erreurs } = effacer ? { note: { niveau: null, auteur: req.body?.auteur ?? 'arbitre' } } : validerNote(req.body);
     if (erreurs) return res.status(400).json({ erreurs });
-    db.prepare(`INSERT INTO notes (match_id, critere, niveau, auteur, raison, modifie_le)
-      VALUES (:id, :critere, :niveau, :auteur, :raison, :modifie_le)
-      ON CONFLICT (match_id, critere) DO UPDATE SET niveau = :niveau, auteur = :auteur, raison = :raison, modifie_le = :modifie_le`)
-      .run({ id, critere, ...note, modifie_le: horodatage() });
-    res.json({ critere, ...note });
+    const garde = noter(id, critere, note);
+    if (garde.erreur) return res.status(409).json({ erreur: garde.erreur });
+    res.json(garde.note);
   });
 
   app.post('/api/matchs/:id/notes/confirmer', (req, res) => {
@@ -104,9 +117,7 @@ export function routesDebriefs(app, db) {
   app.post('/api/conseils', (req, res) => {
     const { conseil, erreurs } = validerConseil(req.body);
     if (erreurs) return res.status(400).json({ erreurs });
-    const r = db.prepare('INSERT INTO conseils (theme, type, texte, fait, cree_le) VALUES (:theme, :type, :texte, :fait, :cree_le)')
-      .run({ ...conseil, cree_le: horodatage() });
-    res.status(201).json(versApi(lireConseil.get(Number(r.lastInsertRowid))));
+    res.status(201).json(ajouterConseil(conseil));
   });
 
   app.put('/api/conseils/:id', (req, res) => {
@@ -124,5 +135,5 @@ export function routesDebriefs(app, db) {
     res.status(204).end();
   });
 
-  return completer;
+  return { completer, noter, ajouterConseil };
 }

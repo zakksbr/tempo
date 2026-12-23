@@ -112,6 +112,21 @@ CREATE TABLE IF NOT EXISTS enseignements (
   cree_le TEXT    NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS echanges_claude (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  sujet        TEXT NOT NULL,                 -- 'saison', 'match-12' ou 'theme-placement'
+  match_id     INTEGER REFERENCES matchs(id) ON DELETE CASCADE,
+  question     TEXT NOT NULL,
+  demande      TEXT NOT NULL,                 -- texte envoyé : sujet, début de la discussion, question
+  etat         TEXT NOT NULL DEFAULT 'attente', -- 'attente', 'en_cours', 'pret', 'echec'
+  reponse      TEXT NOT NULL DEFAULT '',
+  propositions TEXT NOT NULL DEFAULT '[]',    -- JSON : ce que l'arbitre peut ajouter à Tempo
+  erreur       TEXT,
+  cree_le      TEXT NOT NULL,
+  debut_le     TEXT,
+  fini_le      TEXT
+);
+
 CREATE TABLE IF NOT EXISTS echanges (
   id     INTEGER PRIMARY KEY AUTOINCREMENT,
   date   TEXT NOT NULL,

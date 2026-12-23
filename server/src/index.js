@@ -6,6 +6,7 @@
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { ouvrirBase } from './base.js';
+import { creerClaude } from './agent.js';
 import { creerApp } from './app.js';
 import { creerRedacteur } from './redacteur.js';
 
@@ -18,7 +19,11 @@ const web = process.env.TEMPO_WEB ?? resolve(ici, '../../web/dist');
 const ollama = process.env.TEMPO_OLLAMA;
 const redacteur = ollama ? creerRedacteur({ url: ollama, modele: process.env.TEMPO_MODELE || 'qwen3.5:4b' }) : null;
 
-const app = creerApp(ouvrirBase(base), { dossierWeb: web, redacteur });
+// Sans jeton d'abonnement (claude setup-token), « Demander à Claude » n'apparaît pas.
+const jeton = process.env.CLAUDE_CODE_OAUTH_TOKEN;
+const claude = jeton ? creerClaude({ jeton, adresse: `http://127.0.0.1:${port}`, modele: process.env.TEMPO_CLAUDE_MODELE || 'sonnet' }) : null;
+
+const app = creerApp(ouvrirBase(base), { dossierWeb: web, redacteur, claude });
 app.listen(port, () => {
   console.log(`Tempo : http://localhost:${port} (base ${base})`);
 });

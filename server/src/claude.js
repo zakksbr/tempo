@@ -1,4 +1,4 @@
-// Ce qui vient d'une discussion avec Claude (connecteur mcp/), validé par l'arbitre avant l'envoi.
+// Ce qui vient d'une discussion avec Claude, dans Tempo ou par le connecteur mcp/, une fois validé par l'arbitre.
 // Tout s'ajoute à ce qu'il a écrit, rien n'est remplacé. Qwen s'en nourrit : les textes gardés
 // lui servent d'exemples, les enseignements de matière pour le point sur la saison.
 //
@@ -17,10 +17,31 @@ const PLEIN = 'il n\'y a plus la place dans ce texte';
 
 const texteDe = (valeur) => String(valeur ?? '').trim();
 
-// Ajoute les routes et renvoie `enseignements()`.
-export function routesClaude(app, db, { completerDebrief, exemples }) {
+// Ajoute les routes et renvoie `enseignements()` et `garder(proposition, matchId)`.
+export function routesClaude(app, db, { debriefs, exemples }) {
   const lireMatch = db.prepare('SELECT * FROM matchs WHERE id = ?');
   const enseignements = () => db.prepare('SELECT * FROM enseignements ORDER BY id').all();
+
+  // Qwen garde les mots de l'arbitre et le texte validé, comme exemple.
+  function ajouterAuDebrief(matchId, { theme, constat, a_travailler, mots }) {
+    const debrief = debriefs.completer(matchId, theme, { constat, a_travailler });
+    if (!debrief) return { erreur: PLEIN };
+    exemples.retenir({ note: texteDe(mots), theme, constat, a_travailler, corrige: true });
+    return { debrief: { theme, ...debrief } };
+  }
+
+  const retenir = ({ theme, texte }) => db.prepare('INSERT INTO enseignements (theme, texte, cree_le) VALUES (?, ?, ?) ON CONFLICT (texte) DO UPDATE SET theme = excluded.theme')
+    .run(theme, texte, horodatage());
+
+  // Proposition acceptée dans une discussion de Tempo -> ce qui a changé, ou { erreur }.
+  function garder(p, matchId) {
+    if (p.type === 'debrief') return ajouterAuDebrief(matchId, p);
+    if (p.type === 'critere') return debriefs.noter(matchId, p.critere, { niveau: p.niveau, auteur: 'arbitre', raison: p.raison.slice(0, 500) });
+    if (p.type === 'exercice') return { conseil: debriefs.ajouterConseil({ theme: p.theme, type: 'exercice', texte: p.texte.slice(0, 1000), fait: 0 }) };
+    if (p.texte.length > ENSEIGNEMENT_MAX) return { erreur: 'cette conclusion est trop longue' };
+    retenir(p);
+    return { retenu: p.texte };
+  }
 
   app.post('/api/matchs/:id/ajouts', (req, res) => {
     const m = lireMatch.get(Number(req.params.id));
@@ -35,10 +56,9 @@ export function routesClaude(app, db, { completerDebrief, exemples }) {
     const ajout = validerDebrief(req.body);
     if (!estUnTheme(theme)) return res.status(400).json({ erreur: 'thème inconnu' });
     if (!ajout.constat && !ajout.a_travailler) return res.status(400).json({ erreur: 'texte vide' });
-    const debrief = completerDebrief(m.id, theme, ajout);
-    if (!debrief) return res.status(400).json({ erreur: PLEIN });
-    exemples.retenir({ note: texteDe(mots), theme, ...ajout, corrige: true });
-    res.json({ theme, ...debrief });
+    const { erreur, debrief } = ajouterAuDebrief(m.id, { theme, mots, ...ajout });
+    if (erreur) return res.status(400).json({ erreur });
+    res.json(debrief);
   });
 
   app.get('/api/enseignements', (req, res) => res.json(enseignements()));
@@ -48,8 +68,7 @@ export function routesClaude(app, db, { completerDebrief, exemples }) {
     const theme = req.body?.theme ?? null;
     if (!texte || texte.length > ENSEIGNEMENT_MAX) return res.status(400).json({ erreur: `une conclusion de ${ENSEIGNEMENT_MAX} caractères au plus` });
     if (theme !== null && !estUnTheme(theme)) return res.status(400).json({ erreur: 'thème inconnu' });
-    db.prepare('INSERT INTO enseignements (theme, texte, cree_le) VALUES (?, ?, ?) ON CONFLICT (texte) DO UPDATE SET theme = excluded.theme')
-      .run(theme, texte, horodatage());
+    retenir({ theme, texte });
     res.status(201).json(enseignements());
   });
 
@@ -58,5 +77,5 @@ export function routesClaude(app, db, { completerDebrief, exemples }) {
     res.json(enseignements());
   });
 
-  return enseignements;
+  return { enseignements, garder };
 }

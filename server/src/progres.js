@@ -8,6 +8,8 @@ const A_TRAVAILLER = ['frein', 'recul'];
 const THEMES_DU_BILAN = 4;
 const PISTES_PAR_THEME = 4;
 const ENSEIGNEMENTS_DU_BILAN = 6;
+const ECHANGES_DU_BILAN = 4;
+const REPONSE_MAX = 500;
 const CONSTATS_PAR_THEME = 2;
 
 export function routesProgres(app, db, { compteRenduDe, physiqueDe, enseignements }) {
@@ -46,7 +48,10 @@ export function routesProgres(app, db, { compteRenduDe, physiqueDe, enseignement
       .slice(0, PISTES_PAR_THEME));
     // les conclusions tirées avec Claude : celles des thèmes à travailler et les générales, les dernières d'abord
     const retenus = enseignements().filter((e) => e.theme === null || themes.includes(e.theme)).toReversed().slice(0, ENSEIGNEMENTS_DU_BILAN);
+    // et ses derniers échanges avec Claude, raccourcis
+    const echanges = db.prepare("SELECT question, reponse FROM echanges_claude WHERE etat = 'pret' ORDER BY id DESC LIMIT ?").all(ECHANGES_DU_BILAN)
+      .map((e) => ({ question: e.question.slice(0, REPONSE_MAX), reponse: e.reponse.slice(0, REPONSE_MAX) }));
     const sansId = ({ theme, texte }) => ({ theme, texte });
-    return { observations, constats, pistes: pistes.map(sansId), enseignements: retenus.map(sansId) };
+    return { observations, constats, pistes: pistes.map(sansId), enseignements: retenus.map(sansId), echanges };
   };
 }

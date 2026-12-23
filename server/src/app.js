@@ -14,6 +14,7 @@
 //   Fichier Garmin, heatmap et sprints : voir physique.js
 //   Tendances de la saison : voir progres.js
 //   Ce qui vient d'une discussion avec Claude : voir claude.js
+//   Discussions avec Claude dans Tempo : voir discussions.js
 //   Brouillons rédigés par Qwen : voir redactions.js, exemples.js
 //
 //   Montre (via l'appli Garmin Connect de l'iPhone)
@@ -26,6 +27,7 @@ import { validerBilan, validerMatch, indexCouleur, dureeParDefaut } from './regl
 import { aujourdhui, horodatage, libelles, versLocal } from './dates.js';
 import { routesClaude } from './claude.js';
 import { debriefsDuMatch, notesDuMatch, routesDebriefs } from './debriefs.js';
+import { routesDiscussions } from './discussions.js';
 import { journalDe, routesEvenements } from './evenements.js';
 import { routesExemples } from './exemples.js';
 import { routesPhysique } from './physique.js';
@@ -33,7 +35,7 @@ import { routesProgres } from './progres.js';
 import { routesRedactions } from './redactions.js';
 import { construireTimeline, donnees, enMarkdown, score } from './timeline.js';
 
-export function creerApp(db, { dossierWeb, redacteur = null } = {}) {
+export function creerApp(db, { dossierWeb, redacteur = null, claude = null } = {}) {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
@@ -156,13 +158,14 @@ export function creerApp(db, { dossierWeb, redacteur = null } = {}) {
       .send(enMarkdown(m, cr.contenu, construireTimeline(cr.contenu, scoreDe(m, cr)), scoreDe(m, cr), { debriefs: debriefsDuMatch(db, m.id), notes: notesDuMatch(db, m.id) }));
   });
 
-  const completerDebrief = routesDebriefs(app, db);
+  const debriefs = routesDebriefs(app, db);
   routesEvenements(app, db, { lireMatch: (id) => lireMatch.get(id), compteRenduDe, detailDe });
   const physiqueDe = routesPhysique(app, db, compteRenduDe);
   const exemples = routesExemples(app, db);
-  const enseignements = routesClaude(app, db, { completerDebrief, exemples });
+  const { enseignements, garder } = routesClaude(app, db, { debriefs, exemples });
+  routesDiscussions(app, db, { claude, lireMatch: (id) => lireMatch.get(id), garder });
   const matiereDuBilan = routesProgres(app, db, { compteRenduDe, physiqueDe, enseignements });
-  routesRedactions(app, db, { redacteur, lireMatch: (id) => lireMatch.get(id), detailDe, physiqueDe, matiereDuBilan, exemples, completerDebrief });
+  routesRedactions(app, db, { redacteur, lireMatch: (id) => lireMatch.get(id), detailDe, physiqueDe, matiereDuBilan, exemples, completerDebrief: debriefs.completer });
 
   app.get('/api/montre', (req, res) => {
     const dernier = (type) => db.prepare('SELECT * FROM echanges WHERE type = ? ORDER BY id DESC LIMIT 1').get(type) ?? null;
