@@ -1,7 +1,8 @@
 // Base SQLite du serveur (module node:sqlite intégré à Node.js, sans dépendance).
 // Tables : les matchs saisis dans le dashboard, les comptes rendus envoyés par la
 // montre, les débriefs et les conseils par thème, les notes de la grille, les
-// échanges avec Claude, les rapports et ce que Qwen retient, le journal des échanges avec la montre.
+// échanges avec Claude, les rapports et ce que Qwen retient, les fiches,
+// le quiz, le journal des échanges avec la montre.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -144,6 +145,24 @@ CREATE TABLE IF NOT EXISTS preparation (
   etape    TEXT    NOT NULL,                  -- ligne de la checklist cochée
   PRIMARY KEY (match_id, etape)
 );
+
+CREATE TABLE IF NOT EXISTS questions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  theme       TEXT    NOT NULL,
+  question    TEXT    NOT NULL UNIQUE,
+  choix       TEXT    NOT NULL,               -- JSON : le premier est le bon, [] pour une question ouverte
+  explication TEXT    NOT NULL,
+  source      TEXT    NOT NULL,
+  ordre       INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS reponses_quiz (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+  juste       INTEGER NOT NULL,
+  le          TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS reponses_par_question ON reponses_quiz (question_id);
 
 CREATE TABLE IF NOT EXISTS echanges (
   id     INTEGER PRIMARY KEY AUTOINCREMENT,
