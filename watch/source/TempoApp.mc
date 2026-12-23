@@ -11,10 +11,12 @@ class TempoApp extends Application.AppBase {
     var match;
     var enregistrement;
     var minuteur;
+    var ecranLibre;   // écran principal affiché : ni menu, ni saisie en cours
     var transfert;    // envoi du compte rendu en cours, après le match
 
     function initialize() {
         AppBase.initialize();
+        ecranLibre = false;
     }
 
     function onStart(etat) {
@@ -64,6 +66,10 @@ class TempoApp extends Application.AppBase {
         enregistrement.majGps();
         var maintenant = Time.now().value();
         var change = Echeances.verifier(match, maintenant);
+        // jamais en même temps qu'une autre alerte, ni pendant une saisie
+        if (!change && ecranLibre && lireReglage("rappel", true)) {
+            change = Echeances.rappeler(match, maintenant);
+        }
         if (match.etat == Etat.EN_JEU) {
             var avant = match.sprints.nombre();
             var info = Activity.getActivityInfo();

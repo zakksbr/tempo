@@ -22,8 +22,13 @@ class MainView extends WatchUi.View {
         View.initialize();
     }
 
+    function onShow() {
+        getApp().ecranLibre = true;
+    }
+
     // Écran quitté (menu, saisie, musique) : plus d'action BACK en attente.
     function onHide() {
+        getApp().ecranLibre = false;
         Retour.annuler();
     }
 

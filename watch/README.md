@@ -7,6 +7,7 @@ Application Connect IQ pour Garmin Forerunner 165, écrite en Monkey C.
 - Chrono continu sur tout le match (0 → 45+, puis 45 → 90+), arrêté manuellement depuis le menu
 - Compteur d'arrêts (START, vibration à chaque arrêt et reprise) et temps additionnel proposé, ajustable (UP / DOWN)
 - Vibrations : 10 min avant la fin, fin du temps réglementaire, fin du temps additionnel, 10 min de mi-temps, fin d'exclusion et fin du chrono blessure (trois vibrations longues)
+- Rappel de concentration toutes les 10 min de jeu pour le central (deux impulsions brèves, « Assistants ? Axe ? » pendant 5 s) : attend la fin d'un arrêt, d'une blessure ou d'une saisie, s'arrête avant l'alerte de fin de période, se coupe dans les réglages
 - Chaque chrono se lance à la main : coup d'envoi de la 1re période (START), chrono de la mi-temps (START après la fin de période), fin de la mi-temps (START puis validation), coup d'envoi de la 2e période (START) ; l'écran tactile ne déclenche rien
 - Buts (UP), cartons jaune / rouge / blanc avec numéro et motif IFAB (DOWN), second jaune
 - Remplacements depuis le menu : équipe, numéro sortant, numéro entrant ; pendant la mi-temps avec UP, notés à la minute de reprise (45')
@@ -84,7 +85,7 @@ Tests : `Cmd + Shift + P` → **Monkey C: Run Tests**.
 
 ## Réglages du match
 
-Avant le coup d'envoi, **UP maintenu** ouvre les réglages sur la montre : rôle (central ou assistant), compétition, catégorie, carton blanc autorisé, couleurs des deux équipes.
+Avant le coup d'envoi, **UP maintenu** ouvre les réglages sur la montre : rôle (central ou assistant), compétition, catégorie, carton blanc autorisé, rappel toutes les 10 min, couleurs des deux équipes.
 
 Les noms des équipes, en abréviations de 6 caractères au plus, se saisissent sur la montre, dans ces mêmes réglages (*Équipe domicile*, *Équipe extérieur*, clavier de la montre). Ils restent en mémoire pour les matchs suivants. Autres possibilités :
 - dans l'appli **Garmin Connect** de l'iPhone (*Appareil → Activités et applis → Tempo → Réglages*), mais ces réglages n'apparaissent que pour une appli installée depuis le store Connect IQ (une appli *beta* privée suffit) ;
