@@ -11,7 +11,7 @@
 //     reconstitue,                    (facultatif : match saisi après coup, sans la montre)
 // Match reconstitué : `arrets` vaut null, `finConnue: false` si la fin d'une période n'est pas connue,
 // un numéro ou un motif peut manquer, `sprints` et les buts aussi.
-import { EVALUATIONS, MOTIFS, RESSENTIS, THEMES } from './regles.js';
+import { CRITERES, DOMAINES, MOTIFS, NIVEAUX, RESSENTIS, THEMES } from './regles.js';
 
 const PERIODES = ['1re mi-temps', '2e mi-temps', '1re prolongation', '2e prolongation'];
 
@@ -131,15 +131,33 @@ function debriefEnMarkdown(debriefs) {
   for (const { cle, nom } of THEMES) {
     const d = debriefs.find((x) => x.theme === cle);
     if (!d) continue;
-    out.push(`### ${nom}${d.evaluation ? ` : ${EVALUATIONS[d.evaluation - 1].toLowerCase()}` : ''}`, '');
+    out.push(`### ${nom}`, '');
     if (d.constat) out.push(d.constat, '');
     if (d.a_travailler) out.push(`À travailler : ${d.a_travailler}`, '');
   }
   return out;
 }
 
+const AUTEURS = { observateur: 'observateur', propose: 'à confirmer' };
+
+function grilleEnMarkdown(notes) {
+  if (notes.length === 0) return [];
+  const out = ['## Grille JAD', ''];
+  for (const domaine of DOMAINES) {
+    const siennes = CRITERES.filter((c) => c.domaine === domaine.cle)
+      .map((c) => ({ c, n: notes.find((x) => x.critere === c.cle) })).filter(({ n }) => n);
+    if (siennes.length === 0) continue;
+    out.push(`### ${domaine.nom}`, '');
+    for (const { c, n } of siennes) {
+      out.push(`- ${c.nom} : ${NIVEAUX[n.niveau - 1].code}${AUTEURS[n.auteur] ? ` (${AUTEURS[n.auteur]})` : ''}${n.raison ? `. ${n.raison}` : ''}`);
+    }
+    out.push('');
+  }
+  return out;
+}
+
 // Export Markdown d'un match terminé (aide FMI, lecture par un LLM).
-export function enMarkdown(match, cr, lignes, s, debriefs = []) {
+export function enMarkdown(match, cr, lignes, s, { debriefs = [], notes = [] } = {}) {
   const d = donnees(cr);
   const out = [];
   out.push(`# ${nomComplet(match.nom_dom, match.equipe_dom)} ${s[0]}-${s[1]} ${nomComplet(match.nom_ext, match.equipe_ext)}`);
@@ -164,6 +182,6 @@ export function enMarkdown(match, cr, lignes, s, debriefs = []) {
   }
   out.push('');
   if (match.bilan) out.push("## Notes d'après-match", '', match.bilan, '');
-  out.push(...debriefEnMarkdown(debriefs));
+  out.push(...debriefEnMarkdown(debriefs), ...grilleEnMarkdown(notes));
   return out.join('\n');
 }

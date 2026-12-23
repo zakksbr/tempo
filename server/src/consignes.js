@@ -68,7 +68,7 @@ Consignes :
 6. Désigne les joueurs par leur numéro et leur équipe, les autres personnes par leur rôle, jamais par un nom.
 7. Réponds avec le texte du rapport seul, sans titre ni formule de politesse.`;
 
-const CONSIGNES_BILAN = `Tu fais le point sur la saison d'un arbitre de football, à partir d'observations déjà calculées. Il te lit pour préparer son prochain match.
+const CONSIGNES_BILAN = `Tu fais le point sur la saison d'un arbitre de football, à partir d'observations déjà calculées. Il te lit pour préparer son prochain match. Ses notes suivent la grille d'observation : PF point fort, QA qualité acquise, PA point à améliorer, MS manquement significatif.
 
 Consignes :
 1. "progres" : ce qui va mieux ou qui est acquis, en 1 à 3 phrases.

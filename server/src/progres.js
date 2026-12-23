@@ -5,6 +5,7 @@ import { aujourdhui } from './dates.js';
 import { observer, prioriser } from './tendances.js';
 
 const A_TRAVAILLER = ['frein', 'recul'];
+const THEMES_DU_BILAN = 4;
 const PISTES_PAR_THEME = 4;
 const CONSTATS_PAR_THEME = 2;
 
@@ -14,11 +15,12 @@ export function routesProgres(app, db, { compteRenduDe, physiqueDe }) {
       .map((m) => ({ ...m, compteRendu: compteRenduDe(m.id)?.contenu }))
       .filter((m) => m.compteRendu || m.date.slice(0, 10) < aujourdhui());
     const debriefs = db.prepare('SELECT * FROM debriefs').all();
+    const notes = db.prepare('SELECT * FROM notes').all();
     const conseils = db.prepare('SELECT * FROM conseils ORDER BY fait, id DESC').all();
     const suivis = passes.map((m) => ({ match: m.id, analyse: physiqueDe(m.id) })).filter((s) => s.analyse)
       .map(({ match, analyse: { total, parPeriode } }) => ({ match, total, parPeriode }));
     const journaux = passes.filter((m) => m.compteRendu).map((m) => ({ match: m.id, duree: m.duree, journal: m.compteRendu.journal }));
-    return { matchs: passes, debriefs, conseils, suivis, journaux };
+    return { matchs: passes, debriefs, notes, conseils, suivis, journaux };
   }
 
   app.get('/api/progres', (req, res) => {
@@ -28,9 +30,11 @@ export function routesProgres(app, db, { compteRenduDe, physiqueDe }) {
   // Pour Qwen : les observations, puis, pour chaque thème à travailler, les derniers constats
   // et les conseils que l'arbitre a lui-même notés.
   return function matiereDuBilan() {
-    const { matchs, debriefs, conseils, ...reste } = saison();
-    const observations = observer({ matchs, debriefs, conseils, ...reste });
-    const themes = [...new Set(observations.filter((o) => A_TRAVAILLER.includes(o.sens)).map((o) => o.theme))];
+    const donnees = saison();
+    const { matchs, debriefs, conseils } = donnees;
+    const observations = observer(donnees);
+    const faibles = observations.filter((o) => A_TRAVAILLER.includes(o.sens)).map((o) => o.theme);
+    const themes = [...new Set([...prioriser(donnees).map((p) => p.theme), ...faibles])].slice(0, THEMES_DU_BILAN);
     const constats = themes.flatMap((theme) => matchs.toReversed()
       .map((m) => debriefs.find((d) => d.match_id === m.id && d.theme === theme && d.constat)?.constat)
       .filter(Boolean).slice(0, CONSTATS_PAR_THEME)

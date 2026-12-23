@@ -3,47 +3,55 @@
 //
 // Observation : { cle, sens, titre, texte, matchs: [id], theme? }
 //   sens : 'progres', 'acquis', 'frein', 'recul' ou 'fait'
-import { MOTIFS, THEMES } from './regles.js';
+import { CRITERES, MOTIFS, NIVEAUX } from './regles.js';
 
 const MATCHS_RECENTS = 3;
-const ECART_NET = 0.6;        // sur l'échelle 1 (à corriger) à 3 (point fort)
+const ECART_NET = 0.6;        // sur l'échelle 1 (manquement significatif) à 4 (point fort)
 const BAISSE_NETTE = 0.3;     // part de course à haute intensité perdue en 2e mi-temps
 const MATCHS_AVEC_CARTONS = 5;
 const DERNIERS_MATCHS = 5;
 const PRIORITES = 3;
-const MOYENNE_CORRECTE = 2;     // « mitigé » : en dessous, le thème est à travailler
 
 const moyenne = (liste) => liste.reduce((t, x) => t + x, 0) / liste.length;
 const pourcent = (part) => `${Math.round(part * 100)} %`;
 const decimale = (n) => n.toFixed(1).replace('.', ',').replace(',0', '');
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
-// ---- Thèmes des débriefs ----
+// ---- Grille JAD ----
 
-function observerTheme({ cle, nom }, evaluations) {
-  if (evaluations.length < MATCHS_RECENTS) return null;
-  const recents = evaluations.slice(-MATCHS_RECENTS);
-  const avant = evaluations.slice(-2 * MATCHS_RECENTS, -MATCHS_RECENTS);
-  const ecart = avant.length > 1 ? moyenne(recents.map((e) => e.valeur)) - moyenne(avant.map((e) => e.valeur)) : 0;
-  const aCorriger = recents.filter((e) => e.valeur === 1).length;
-  const observation = (sens, texte, matchs) => ({ cle: `theme-${cle}`, theme: cle, sens, titre: nom, texte, matchs: matchs.map((e) => e.match) });
+const A_AMELIORER = 2;
+const codeDe = (niveau) => NIVEAUX[niveau - 1].code;
 
-  if (ecart >= ECART_NET) return observation('progres', `Mieux évalué sur les ${MATCHS_RECENTS} derniers matchs que sur les ${avant.length} d'avant.`, [...avant, ...recents]);
-  if (ecart <= -ECART_NET) return observation('recul', `Moins bien évalué sur les ${MATCHS_RECENTS} derniers matchs que sur les ${avant.length} d'avant.`, [...avant, ...recents]);
-  if (aCorriger >= 2) {
-    const total = evaluations.filter((e) => e.valeur === 1);
-    return observation('frein', `« À corriger » sur ${aCorriger} des ${MATCHS_RECENTS} derniers matchs évalués, ${total.length} fois sur ${evaluations.length} depuis le début.`, total);
-  }
-  const deuxDerniers = evaluations.slice(-2);
-  if (deuxDerniers.every((e) => e.valeur === 3)) return observation('acquis', 'Point fort sur les 2 derniers matchs évalués.', deuxDerniers);
+// Notes d'un critère, du plus ancien match au plus récent.
+function suivre(critere, matchs, notes) {
+  return matchs.map((m) => ({ match: m.id, date: m.date, ...notes.find((n) => n.match_id === m.id && n.critere === critere) }))
+    .filter((n) => n.niveau != null);
+}
+
+const moyenneRecente = (suivi) => moyenne(suivi.slice(-MATCHS_RECENTS).map((n) => n.niveau));
+
+// Niveau actuel de chaque critère noté, d'après ses derniers matchs -> { cle: niveau }
+export function situer(matchs, notes) {
+  return Object.fromEntries(CRITERES.map((c) => [c.cle, suivre(c.cle, matchs, notes)])
+    .filter(([, suivi]) => suivi.length > 0).map(([cle, suivi]) => [cle, Math.round(moyenneRecente(suivi))]));
+}
+
+function observerCritere({ cle, nom, theme }, suivi) {
+  if (suivi.length < MATCHS_RECENTS) return null;
+  const dernieres = suivi.slice(-MATCHS_RECENTS);
+  const avant = suivi.slice(-2 * MATCHS_RECENTS, -MATCHS_RECENTS);
+  const ecart = avant.length > 1 ? moyenneRecente(suivi) - moyenne(avant.map((n) => n.niveau)) : 0;
+  const faibles = suivi.filter((n) => n.niveau <= A_AMELIORER);
+  const codes = `Du plus ancien au plus récent : ${suivi.map((n) => codeDe(n.niveau)).join(', ')}.`;
+  const observation = (sens, liste) => ({ cle: `critere-${cle}`, theme, sens, titre: nom, texte: codes, matchs: liste.map((n) => n.match) });
+  if (ecart >= ECART_NET) return observation('progres', suivi);
+  if (ecart <= -ECART_NET) return observation('recul', suivi);
+  if (dernieres.filter((n) => n.niveau <= A_AMELIORER).length >= 2) return observation('frein', faibles);
+  if (dernieres.every((n) => n.niveau > A_AMELIORER)) return observation('acquis', dernieres);
   return null;
 }
 
-function observerLesThemes(matchs, debriefs) {
-  return THEMES.map((theme) => observerTheme(theme, matchs
-    .map((m) => ({ match: m.id, valeur: debriefs.find((d) => d.match_id === m.id && d.theme === theme.cle)?.evaluation }))
-    .filter((e) => e.valeur != null)));
-}
+const observerLaGrille = (matchs, notes) => CRITERES.map((c) => observerCritere(c, suivre(c.cle, matchs, notes)));
 
 // ---- Fichiers Garmin ----
 
@@ -146,33 +154,39 @@ function observerLeSuivi(matchs, debriefs, conseils) {
   return observations;
 }
 
-// Les thèmes à travailler d'abord : les moins bien évalués sur les derniers matchs, au plus trois.
-//   { theme, raisons: [phrase], exercices: [{ id, texte }] }, exercices du plus récent au plus ancien
-export function prioriser({ matchs, debriefs, conseils, suivis }) {
-  const baisse = baisseEn2eMiTemps(suivis);
-  return THEMES.map(({ cle }) => {
-    const valeurs = matchs.map((m) => debriefs.find((d) => d.match_id === m.id && d.theme === cle)?.evaluation).filter((v) => v != null);
-    const aCorriger = valeurs.filter((v) => v === 1).length;
-    return { cle, valeurs, aCorriger, recente: valeurs.length ? moyenne(valeurs.slice(-MATCHS_RECENTS)) : 3 };
-  })
-    .filter((t) => t.valeurs.length >= MATCHS_RECENTS && t.aCorriger > 0 && t.recente < MOYENNE_CORRECTE)
-    .sort((a, b) => a.recente - b.recente || b.aCorriger / b.valeurs.length - a.aCorriger / a.valeurs.length)
-    .slice(0, PRIORITES)
-    .map(({ cle, valeurs, aCorriger }) => ({
-      theme: cle,
-      raisons: [
-        `À corriger dans ${aCorriger} débriefs sur ${valeurs.length}.`,
-        cle === 'physique' && baisse ? `Après la pause, vous courez ${pourcent(baisse)} de moins à vive allure.` : null,
-      ].filter(Boolean),
-      exercices: conseils.filter((c) => c.theme === cle && c.type === 'exercice' && !c.fait)
+const jourMois = (date) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+
+// Une seule raison : la dernière note faible qui en donne une, sinon le compte.
+function raisonDe(suivi) {
+  const faibles = suivi.filter((n) => n.niveau <= A_AMELIORER);
+  const derniere = faibles.findLast((n) => n.raison);
+  if (derniere) return `Le ${jourMois(derniere.date)} : ${derniere.raison}`;
+  return `À améliorer sur ${faibles.length} des ${suivi.length} matchs notés.`;
+}
+
+// Les critères de la grille à travailler d'abord : les plus faibles sur les derniers matchs,
+// trois au plus et un seul par thème, pour ne pas proposer deux fois les mêmes exercices.
+//   { critere, theme, raison, exercices: [{ id, texte }] }, exercices du plus récent au plus ancien
+export function prioriser({ matchs, notes, conseils }) {
+  const faibles = CRITERES.map((c) => ({ ...c, suivi: suivre(c.cle, matchs, notes) }))
+    .filter((c) => c.suivi.length >= MATCHS_RECENTS)
+    .map((c) => ({ ...c, recente: moyenneRecente(c.suivi), ensemble: moyenne(c.suivi.map((n) => n.niveau)) }))
+    .filter((c) => Math.round(c.recente) <= A_AMELIORER)
+    .sort((a, b) => a.recente - b.recente || a.ensemble - b.ensemble || b.suivi.length - a.suivi.length);
+  return faibles.filter((c, i) => faibles.findIndex((x) => x.theme === c.theme) === i).slice(0, PRIORITES)
+    .map(({ cle, theme, suivi }) => ({
+      critere: cle,
+      theme,
+      raison: raisonDe(suivi),
+      exercices: conseils.filter((c) => c.theme === theme && c.type === 'exercice' && !c.fait)
         .sort((a, b) => b.id - a.id).map(({ id, texte }) => ({ id, texte })),
     }));
 }
 
 // `matchs` : matchs passés, du plus ancien au plus récent.
-export function observer({ matchs, debriefs, conseils, suivis, journaux }) {
+export function observer({ matchs, debriefs, notes, conseils, suivis, journaux }) {
   return [
-    ...observerLesThemes(matchs, debriefs),
+    ...observerLaGrille(matchs, notes),
     ...observerLePhysique(suivis),
     ...observerLesCartons(journaux),
     ...observerLeSuivi(matchs, debriefs, conseils),

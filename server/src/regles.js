@@ -55,7 +55,6 @@ export const THEMES = [
   { cle: 'assistants', nom: 'Assistants' },
   { cle: 'organisation', nom: 'Organisation' },
 ];
-export const EVALUATIONS = ['À corriger', 'Mitigé', 'Point fort'];
 
 // Grille d'observation des jeunes arbitres (JAD) : critères du rapport de la CDA, dans l'ordre
 // de ses quatre domaines. `theme` : thème du débrief où le critère se note.
@@ -176,16 +175,12 @@ export function validerBilan(corps) {
   return erreurs.length > 0 ? { erreurs } : { bilan };
 }
 
-// Débrief d'un thème -> { evaluation, constat, a_travailler }, evaluation null si pas notée.
+// Débrief d'un thème -> { constat, a_travailler }.
 export function validerDebrief(corps) {
-  const erreurs = [];
-  const c = corps ?? {};
-  const debrief = {
-    evaluation: c.evaluation == null ? null : entier(c.evaluation, 1, EVALUATIONS.length, 'évaluation', erreurs),
-    constat: String(c.constat ?? '').trim().slice(0, 5000),
-    a_travailler: String(c.a_travailler ?? '').trim().slice(0, 2000),
+  return {
+    constat: String(corps?.constat ?? '').trim().slice(0, 5000),
+    a_travailler: String(corps?.a_travailler ?? '').trim().slice(0, 2000),
   };
-  return erreurs.length > 0 ? { erreurs } : { debrief };
 }
 
 // Note d'un critère de la grille -> { niveau, auteur, raison }, ou { erreurs }.

@@ -1,29 +1,34 @@
-// Débriefs : pour chaque match, un constat et un point à travailler par thème ;
-// et pour chaque thème, ce qui vaut pour tous les matchs (conseils, exercices, constats hors match).
+// Débriefs : pour chaque match, un constat et un point à travailler par thème, et une note par
+// critère de la grille JAD. Pour chaque thème, ce qui vaut pour tous les matchs (conseils, exercices, constats hors match).
 //
-//   GET    /api/debriefs                    tous les débriefs et tous les conseils
+//   GET    /api/debriefs                    débriefs, notes, niveau actuel de chaque critère et conseils
 //   PUT    /api/matchs/:id/debrief/:theme   débrief d'un thème sur un match (vide : effacé)
+//   PUT    /api/matchs/:id/notes/:critere   note de la grille JAD ({ niveau: null } : effacée)
+//   POST   /api/matchs/:id/notes/confirmer  les notes proposées deviennent celles de l'arbitre
 //   POST   /api/conseils                    ajout
 //   PUT    /api/conseils/:id                texte modifié, exercice coché
 //   DELETE /api/conseils/:id                suppression
-import { estUnTheme, validerConseil, validerDebrief } from './regles.js';
+import { AUTEURS, estUnCritere, estUnTheme, validerConseil, validerDebrief, validerNote } from './regles.js';
 import { horodatage } from './dates.js';
+import { situer } from './tendances.js';
+
+export const notesDuMatch = (db, id) => db.prepare('SELECT critere, niveau, auteur, raison FROM notes WHERE match_id = ?').all(id);
 
 export function debriefsDuMatch(db, id) {
-  return db.prepare('SELECT theme, evaluation, constat, a_travailler FROM debriefs WHERE match_id = ?').all(id);
+  return db.prepare('SELECT theme, constat, a_travailler FROM debriefs WHERE match_id = ?').all(id);
 }
 
 // Ajoute les routes et renvoie `enregistrer(matchId, theme, debrief)`, utile à la relecture des brouillons.
 export function routesDebriefs(app, db) {
   // Un débrief vide est effacé.
   function enregistrer(id, theme, debrief) {
-    if (debrief.evaluation == null && !debrief.constat && !debrief.a_travailler) {
+    if (!debrief.constat && !debrief.a_travailler) {
       db.prepare('DELETE FROM debriefs WHERE match_id = ? AND theme = ?').run(id, theme);
       return;
     }
-    db.prepare(`INSERT INTO debriefs (match_id, theme, evaluation, constat, a_travailler, modifie_le)
-      VALUES (:id, :theme, :evaluation, :constat, :a_travailler, :modifie_le)
-      ON CONFLICT (match_id, theme) DO UPDATE SET evaluation = :evaluation, constat = :constat,
+    db.prepare(`INSERT INTO debriefs (match_id, theme, constat, a_travailler, modifie_le)
+      VALUES (:id, :theme, :constat, :a_travailler, :modifie_le)
+      ON CONFLICT (match_id, theme) DO UPDATE SET constat = :constat,
         a_travailler = :a_travailler, modifie_le = :modifie_le`)
       .run({ id, theme, ...debrief, modifie_le: horodatage() });
   }
@@ -33,8 +38,11 @@ export function routesDebriefs(app, db) {
   const versApi = (c) => ({ ...c, fait: c.fait === 1 });
 
   app.get('/api/debriefs', (req, res) => {
+    const notes = db.prepare('SELECT match_id, critere, niveau, auteur, raison FROM notes').all();
     res.json({
-      debriefs: db.prepare('SELECT match_id, theme, evaluation, constat, a_travailler FROM debriefs').all(),
+      debriefs: db.prepare('SELECT match_id, theme, constat, a_travailler FROM debriefs').all(),
+      notes,
+      niveaux: situer(db.prepare('SELECT id, date FROM matchs ORDER BY date').all(), notes),
       conseils: db.prepare('SELECT * FROM conseils ORDER BY id').all().map(versApi),
     });
   });
@@ -44,10 +52,39 @@ export function routesDebriefs(app, db) {
     const { theme } = req.params;
     if (!matchExiste.get(id)) return res.status(404).json({ erreur: 'match introuvable' });
     if (!estUnTheme(theme)) return res.status(404).json({ erreur: 'thème inconnu' });
-    const { debrief, erreurs } = validerDebrief(req.body);
-    if (erreurs) return res.status(400).json({ erreurs });
+    const debrief = validerDebrief(req.body);
     enregistrer(id, theme, debrief);
     res.json({ theme, ...debrief });
+  });
+
+  app.put('/api/matchs/:id/notes/:critere', (req, res) => {
+    const id = Number(req.params.id);
+    const { critere } = req.params;
+    if (!matchExiste.get(id)) return res.status(404).json({ erreur: 'match introuvable' });
+    if (!estUnCritere(critere)) return res.status(404).json({ erreur: 'critère inconnu' });
+    const auteur = req.body?.auteur ?? 'arbitre';
+    const actuelle = db.prepare('SELECT auteur FROM notes WHERE match_id = ? AND critere = ?').get(id, critere);
+    if (actuelle && AUTEURS.indexOf(auteur) < AUTEURS.indexOf(actuelle.auteur)) {
+      return res.status(409).json({ erreur: `note déjà donnée par l'${actuelle.auteur}` });
+    }
+    if (req.body?.niveau == null) {
+      db.prepare('DELETE FROM notes WHERE match_id = ? AND critere = ?').run(id, critere);
+      return res.json(null);
+    }
+    const { note, erreurs } = validerNote(req.body);
+    if (erreurs) return res.status(400).json({ erreurs });
+    db.prepare(`INSERT INTO notes (match_id, critere, niveau, auteur, raison, modifie_le)
+      VALUES (:id, :critere, :niveau, :auteur, :raison, :modifie_le)
+      ON CONFLICT (match_id, critere) DO UPDATE SET niveau = :niveau, auteur = :auteur, raison = :raison, modifie_le = :modifie_le`)
+      .run({ id, critere, ...note, modifie_le: horodatage() });
+    res.json({ critere, ...note });
+  });
+
+  app.post('/api/matchs/:id/notes/confirmer', (req, res) => {
+    const id = Number(req.params.id);
+    if (!matchExiste.get(id)) return res.status(404).json({ erreur: 'match introuvable' });
+    db.prepare("UPDATE notes SET auteur = 'arbitre', modifie_le = ? WHERE match_id = ? AND auteur = 'propose'").run(horodatage(), id);
+    res.json(notesDuMatch(db, id));
   });
 
   app.post('/api/conseils', (req, res) => {

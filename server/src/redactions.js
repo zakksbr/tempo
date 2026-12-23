@@ -9,7 +9,7 @@
 //                                         { retirer: n } : proposition ignorée
 //                                         { modifier: { n, version, ...saisie } } : saisie gardée, pas encore ajoutée
 //                                         { couper: { n, ...saisie } } : proposition coupée en deux thèmes
-//   POST   /api/redactions/:id/garder     { n, theme, evaluation?, constat, a_travailler } : proposition relue,
+//   POST   /api/redactions/:id/garder     { n, theme, constat, a_travailler } : proposition relue,
 //                                         ajoutée au débrief et retenue comme exemple
 //   POST   /api/redactions/:id/relancer   nouvel essai, avec la même demande
 //   DELETE /api/redactions/:id            brouillon effacé, rédaction en cours arrêtée
@@ -29,8 +29,7 @@ const joindre = (...textes) => textes.map((t) => t?.trim()).filter(Boolean).join
 
 // Ce que l'arbitre a changé dans une proposition, avant de l'ajouter au débrief.
 function lireSaisie(corps) {
-  const { debrief } = validerDebrief(corps);
-  return debrief && { ...debrief, theme: estUnTheme(corps.theme) ? corps.theme : null };
+  return { ...validerDebrief(corps), theme: estUnTheme(corps?.theme) ? corps.theme : null };
 }
 
 // Brouillons d'avant la numérotation des propositions : repérés par leur thème.
@@ -181,13 +180,11 @@ export function routesRedactions(app, db, services) {
     if (!proposition) return res.status(404).json({ erreur: 'proposition introuvable, rechargez la page' });
     const { theme } = req.body;
     const garde = lireSaisie(req.body);
-    if (!garde) return res.status(400).json({ erreur: 'évaluation inconnue' });
     if (!estUnTheme(theme)) return res.status(400).json({ erreur: 'choisissez le thème' });
     if (!garde.constat && !garde.a_travailler) return res.status(400).json({ erreur: 'texte vide' });
 
     const actuel = detailDe(lireMatch(ligne.match_id)).debriefs.find((d) => d.theme === theme);
-    const { debrief } = validerDebrief({
-      evaluation: garde.evaluation ?? actuel?.evaluation,
+    const debrief = validerDebrief({
       constat: joindre(actuel?.constat, garde.constat),
       a_travailler: joindre(actuel?.a_travailler, garde.a_travailler),
     });
@@ -206,7 +203,7 @@ export function routesRedactions(app, db, services) {
     const saisie = lireSaisie(demande);
     // une saisie partie avant que la proposition soit coupée ou ajoutée arrive trop tard : ignorée
     const perimee = modifier && propositions[rang]?.version !== modifier.version;
-    if (rang < 0 || !saisie || perimee) return versApi(ligne);
+    if (rang < 0 || perimee) return versApi(ligne);
     const p = propositions[rang];
     if (modifier) return enregistrerPropositions(ligne, propositions.with(rang, { ...p, saisie }));
 
@@ -215,7 +212,7 @@ export function routesRedactions(app, db, services) {
     const n = Math.max(...propositions.map((x) => Number(x.n) || 0)) + 1;
     return enregistrerPropositions(ligne, propositions.toSpliced(rang, 1,
       { ...p, version, saisie: { ...saisie, constat: debut } },
-      { ...p, n, version, saisie: { theme: null, evaluation: null, constat: suite, a_travailler: '' } }));
+      { ...p, n, version, saisie: { theme: null, constat: suite, a_travailler: '' } }));
   }
 
   function enregistrerPropositions(ligne, propositions) {

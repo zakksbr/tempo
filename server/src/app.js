@@ -23,7 +23,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { validerBilan, validerMatch, indexCouleur, dureeParDefaut } from './regles.js';
 import { aujourdhui, horodatage, libelles, versLocal } from './dates.js';
-import { debriefsDuMatch, routesDebriefs } from './debriefs.js';
+import { debriefsDuMatch, notesDuMatch, routesDebriefs } from './debriefs.js';
 import { journalDe, routesEvenements } from './evenements.js';
 import { routesExemples } from './exemples.js';
 import { routesPhysique } from './physique.js';
@@ -62,6 +62,7 @@ export function creerApp(db, { dossierWeb, redacteur = null } = {}) {
     return {
       match: versApi(m),
       debriefs: debriefsDuMatch(db, m.id),
+      notes: notesDuMatch(db, m.id),
       score: scoreDe(m, cr),
       compteRendu: cr && {
         recuLe: cr.ligne.recu_le,
@@ -150,7 +151,7 @@ export function creerApp(db, { dossierWeb, redacteur = null } = {}) {
     const nom = `${m.date.slice(0, 10)}-${m.equipe_dom}-${m.equipe_ext}.md`.toLowerCase();
     res.type('text/markdown; charset=utf-8')
       .set('Content-Disposition', `attachment; filename="${nom}"`)
-      .send(enMarkdown(m, cr.contenu, construireTimeline(cr.contenu, scoreDe(m, cr)), scoreDe(m, cr), debriefsDuMatch(db, m.id)));
+      .send(enMarkdown(m, cr.contenu, construireTimeline(cr.contenu, scoreDe(m, cr)), scoreDe(m, cr), { debriefs: debriefsDuMatch(db, m.id), notes: notesDuMatch(db, m.id) }));
   });
 
   const enregistrerDebrief = routesDebriefs(app, db);
