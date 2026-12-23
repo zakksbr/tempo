@@ -15,15 +15,13 @@ const port = Number(process.env.TEMPO_PORT ?? 3000);
 const base = process.env.TEMPO_BASE ?? resolve(ici, '../../donnees/tempo.db');
 const web = process.env.TEMPO_WEB ?? resolve(ici, '../../web/dist');
 
-// Sans adresse d'Ollama, les boutons « Qwen » n'apparaissent pas dans le dashboard.
-const ollama = process.env.TEMPO_OLLAMA;
-const redacteur = ollama ? creerRedacteur({ url: ollama, modele: process.env.TEMPO_MODELE || 'qwen3.5:4b' }) : null;
-
-// Sans jeton d'abonnement (claude setup-token), « Demander à Claude » n'apparaît pas.
-const jeton = process.env.CLAUDE_CODE_OAUTH_TOKEN;
+// Claude fait le travail, avec le jeton de l'abonnement (claude setup-token) ; Qwen le remplace
+// quand il n'est pas disponible. Sans l'un ni l'autre, Tempo marche, la grille se remplit à la main.
+const { CLAUDE_CODE_OAUTH_TOKEN: jeton, TEMPO_OLLAMA: ollama } = process.env;
 const claude = jeton ? creerClaude({ jeton, adresse: `http://127.0.0.1:${port}`, modele: process.env.TEMPO_CLAUDE_MODELE || 'sonnet' }) : null;
+const qwen = ollama ? creerRedacteur({ url: ollama, modele: process.env.TEMPO_MODELE || 'qwen3.5:4b' }) : null;
 
-const app = creerApp(ouvrirBase(base), { dossierWeb: web, redacteur, claude });
+const app = creerApp(ouvrirBase(base), { dossierWeb: web, claude, qwen });
 app.listen(port, () => {
   console.log(`Tempo : http://localhost:${port} (base ${base})`);
 });

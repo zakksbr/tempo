@@ -1,7 +1,7 @@
 // Base SQLite du serveur (module node:sqlite intégré à Node.js, sans dépendance).
 // Tables : les matchs saisis dans le dashboard, les comptes rendus envoyés par la
-// montre, les débriefs et les conseils par thème, les notes de la grille, les brouillons de Qwen et ce que
-// l'arbitre en a gardé, le journal des échanges avec la montre.
+// montre, les débriefs et les conseils par thème, les notes de la grille, les
+// échanges avec Claude, les rapports et ce que Qwen retient, le journal des échanges avec la montre.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -114,13 +114,13 @@ CREATE TABLE IF NOT EXISTS enseignements (
 
 CREATE TABLE IF NOT EXISTS echanges_claude (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  sujet        TEXT NOT NULL,                 -- 'saison', 'match-12' ou 'theme-placement'
+  sujet        TEXT NOT NULL,                 -- 'saison' ou 'match-12'
   match_id     INTEGER REFERENCES matchs(id) ON DELETE CASCADE,
   question     TEXT NOT NULL,
-  demande      TEXT NOT NULL,                 -- texte envoyé : sujet, début de la discussion, question
+  demande      TEXT NOT NULL,                 -- JSON : ce qui part chez Claude, et chez Qwen en secours
   etat         TEXT NOT NULL DEFAULT 'attente', -- 'attente', 'en_cours', 'pret', 'echec'
   reponse      TEXT NOT NULL DEFAULT '',
-  propositions TEXT NOT NULL DEFAULT '[]',    -- JSON : ce que l'arbitre peut ajouter à Tempo
+  propositions TEXT NOT NULL DEFAULT '[]',    -- JSON : exercice et conclusion à garder ou non
   erreur       TEXT,
   cree_le      TEXT NOT NULL,
   debut_le     TEXT,
@@ -149,6 +149,9 @@ const COLONNES_AJOUTEES = {
     indemnite: 'REAL',
   },
   comptes_rendus: { journal_corrige: 'TEXT' },
+  // 'claude' ou 'qwen' : à qui la demande est confiée, et qui a répondu
+  redactions: { choix: 'TEXT', par: 'TEXT' },
+  echanges_claude: { choix: 'TEXT', par: 'TEXT' },
 };
 
 function ajouterColonnes(db) {
@@ -181,7 +184,7 @@ export function ouvrirBase(chemin) {
   const db = new DatabaseSync(chemin);
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
-  ajouterColonnes(db);
   rendreLeMatchFacultatif(db);
+  ajouterColonnes(db);
   return db;
 }

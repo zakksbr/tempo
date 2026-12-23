@@ -12,10 +12,9 @@
 //   Débriefs et conseils par thème : voir debriefs.js
 //   Correction de la timeline : voir evenements.js
 //   Fichier Garmin, heatmap et sprints : voir physique.js
-//   Tendances de la saison : voir progres.js
-//   Ce qui vient d'une discussion avec Claude : voir claude.js
-//   Discussions avec Claude dans Tempo : voir discussions.js
-//   Brouillons rédigés par Qwen : voir redactions.js, exemples.js
+//   Critères à travailler : voir progres.js
+//   Débrief et questions, par Claude ou Qwen : voir discussions.js ; rapports : voir rapports.js
+//   Ce que Qwen retient : voir memoire.js
 //
 //   Montre (via l'appli Garmin Connect de l'iPhone)
 //   GET    /api/montre/matchs             matchs à venir, format compact
@@ -25,17 +24,23 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { validerBilan, validerMatch, indexCouleur, dureeParDefaut } from './regles.js';
 import { aujourdhui, horodatage, libelles, versLocal } from './dates.js';
-import { routesClaude } from './claude.js';
 import { debriefsDuMatch, notesDuMatch, routesDebriefs } from './debriefs.js';
 import { routesDiscussions } from './discussions.js';
 import { journalDe, routesEvenements } from './evenements.js';
-import { routesExemples } from './exemples.js';
+import { routesMemoire } from './memoire.js';
 import { routesPhysique } from './physique.js';
 import { routesProgres } from './progres.js';
-import { routesRedactions } from './redactions.js';
+import { routesRapports } from './rapports.js';
+import { creerRelais } from './relais.js';
 import { construireTimeline, donnees, enMarkdown, score } from './timeline.js';
 
-export function creerApp(db, { dossierWeb, redacteur = null, claude = null } = {}) {
+// 'a_faire', 'a_valider' (rien que des notes proposées) ou 'fait'
+function etatDuDebrief(auteurs) {
+  if (auteurs.some((n) => n.auteur !== 'propose')) return 'fait';
+  return auteurs.length > 0 ? 'a_valider' : 'a_faire';
+}
+
+export function creerApp(db, { dossierWeb, claude = null, qwen = null } = {}) {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
@@ -80,16 +85,17 @@ export function creerApp(db, { dossierWeb, redacteur = null, claude = null } = {
   // ---- Dashboard ----
 
   app.get('/api/matchs', (req, res) => {
-    const matchs = db.prepare(`SELECT m.*, EXISTS (SELECT 1 FROM debriefs d WHERE d.match_id = m.id) AS debriefe
-      FROM matchs m ORDER BY m.date ASC`).all();
+    const matchs = db.prepare('SELECT * FROM matchs ORDER BY date ASC').all();
+    const auteurs = Map.groupBy(db.prepare('SELECT DISTINCT match_id, auteur FROM notes').all(), (n) => n.match_id);
     const auj = aujourdhui();
     res.json(matchs.map((m) => {
       const cr = compteRenduDe(m.id);
+      const aVenir = cr == null && m.date.slice(0, 10) >= auj;
       return {
         ...versApi(m),
-        debriefe: m.debriefe === 1,
+        debrief: aVenir || m.role === 1 ? null : etatDuDebrief(auteurs.get(m.id) ?? []),
         termine: cr != null,
-        aVenir: cr == null && m.date.slice(0, 10) >= auj,
+        aVenir,
         score: scoreDe(m, cr),
       };
     }));
@@ -161,11 +167,11 @@ export function creerApp(db, { dossierWeb, redacteur = null, claude = null } = {
   const debriefs = routesDebriefs(app, db);
   routesEvenements(app, db, { lireMatch: (id) => lireMatch.get(id), compteRenduDe, detailDe });
   const physiqueDe = routesPhysique(app, db, compteRenduDe);
-  const exemples = routesExemples(app, db);
-  const { enseignements, garder } = routesClaude(app, db, { debriefs, exemples });
-  routesDiscussions(app, db, { claude, lireMatch: (id) => lireMatch.get(id), garder });
-  const matiereDuBilan = routesProgres(app, db, { compteRenduDe, physiqueDe, enseignements });
-  routesRedactions(app, db, { redacteur, lireMatch: (id) => lireMatch.get(id), detailDe, physiqueDe, matiereDuBilan, exemples, completerDebrief: debriefs.completer });
+  const services = { relais: creerRelais({ claude, qwen }), lireMatch: (id) => lireMatch.get(id), detailDe, physiqueDe };
+  const memoire = routesMemoire(app, db);
+  routesDiscussions(app, db, { ...services, debriefs, memoire });
+  routesRapports(app, db, services);
+  routesProgres(app, db, memoire);
 
   app.get('/api/montre', (req, res) => {
     const dernier = (type) => db.prepare('SELECT * FROM echanges WHERE type = ? ORDER BY id DESC LIMIT 1').get(type) ?? null;
