@@ -184,15 +184,18 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .redaction .proposition textarea { width: 100%; margin: 0 0 8px; background: var(--fond-3); overflow: hidden; resize: none; }
 .proposition .motif { padding: 0 0 10px; }
 .proposition .etat, .proposition .erreur { min-height: 0; padding: 2px 0; }
-.proposition .boutons { display: flex; justify-content: flex-end; gap: 22px; }
+.proposition .boutons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 22px; }
 .proposition .danger { margin-right: auto; }
+.proposition .segments { margin: 0 0 8px; background: var(--fond); }
 .a-verifier { padding: 2px 0; font-size: 15px; color: var(--jaune); }
 .attente { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px var(--marge); }
 .attente p { flex: 1; min-width: 200px; padding: 0; font-size: 15px; color: var(--gris); }
 .attente .erreur { flex-basis: 100%; color: var(--rouge); }
 .proposition .attente { padding: 0; }
 
-.choix-theme { max-width: 100%; margin: 0 0 6px -4px; padding: 6px 0; border: 0; background: none; font-size: 17px; font-weight: 600; }
+.tete-proposition { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tete-proposition .action { flex-shrink: 0; padding: 6px 0; font-size: 15px; }
+.choix-theme { min-width: 0; margin: 0 0 0 -4px; padding: 6px 0; border: 0; background: none; font-size: 17px; font-weight: 600; }
 .choix-theme option { color: #000; }
 .proposition > .precision { padding: 0 0 8px; }
 .apprentissage { padding: 0 var(--marge) 6px; font-size: 15px; color: var(--gris); }
