@@ -12,6 +12,9 @@ services:
       # Facultatif, dans un fichier .env : adresse d'Ollama et modèle qui rédige les brouillons
       TEMPO_OLLAMA: ${TEMPO_OLLAMA:-}
       TEMPO_MODELE: ${TEMPO_MODELE:-qwen3.5:4b}
+      # Facultatif, dans .env : jeton de l'abonnement Claude, créé par « claude setup-token »
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      TEMPO_CLAUDE_MODELE: ${TEMPO_CLAUDE_MODELE:-sonnet}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
