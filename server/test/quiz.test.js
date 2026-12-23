@@ -34,6 +34,15 @@ test('question ouverte : sans choix', async () => {
   assert.deepEqual([status, corps.choix], [201, []]);
 });
 
+test('question en vidéo : numéro YouTube, début et arrêt de l\'action', async () => {
+  const action = { ...touche, question: 'Saison 1, épisode 1', video: 'b7X1FnANldo', debut: 7, arret: 20 };
+  const { status, corps } = await appel('POST', '', action);
+  assert.deepEqual([status, corps.video, corps.debut, corps.arret], [201, 'b7X1FnANldo', 7, 20]);
+  for (const defaut of [{ video: 'https://youtu.be/b7X1FnANldo' }, { arret: 7 }, { choix: undefined }]) {
+    assert.equal((await appel('POST', '', { ...action, ...defaut })).status, 400);
+  }
+});
+
 test('refus : un seul choix, choix en double, texte manquant, question ou réponse inconnue', async () => {
   for (const defaut of [{ choix: ['Oui'] }, { choix: ['Oui', 'Oui'] }, { choix: ['Oui', ' '] }, { source: '' }]) {
     assert.equal((await appel('POST', '', { ...touche, ...defaut })).status, 400);

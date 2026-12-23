@@ -186,6 +186,8 @@ const COLONNES_AJOUTEES = {
     indemnite: 'REAL',
   },
   comptes_rendus: { journal_corrige: 'TEXT' },
+  // action filmée : numéro YouTube, début de l'action et seconde où la question se pose
+  questions: { video: "TEXT NOT NULL DEFAULT ''", debut: 'REAL NOT NULL DEFAULT 0', arret: 'REAL NOT NULL DEFAULT 0' },
   // 'claude' ou 'qwen' : à qui la demande est confiée, et qui a répondu
   redactions: { choix: 'TEXT', par: 'TEXT' },
   echanges_claude: {

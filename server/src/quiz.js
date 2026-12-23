@@ -2,12 +2,13 @@
 // la base, pas dans le dépôt.
 //
 //   GET  /api/quiz                   toutes les questions, avec la dernière réponse donnée
-//   POST /api/quiz                   { theme, question, choix, explication, source, ordre } : reprise
+//   POST /api/quiz                   { theme, question, choix, explication, source, ordre, video?, debut?, arret? } : reprise
 //   POST /api/quiz/:id/reponses      { juste }
 import { horodatage } from './dates.js';
 
 const CHOIX_MAX = 5;
 const TEXTE_MAX = 3000;
+const NUMERO_YOUTUBE = /^[\w-]{11}$/;
 
 const texteDe = (valeur) => (typeof valeur === 'string' ? valeur.trim() : '');
 
@@ -21,17 +22,21 @@ export function routesQuiz(app, db) {
   app.get('/api/quiz', (req, res) => res.json(db.prepare(`${LIRE} ORDER BY q.ordre, q.id`).all().map(versApi)));
 
   // Le premier choix est le bon, l'écran les mélange. Sans choix, la question est ouverte.
+  // Avec une vidéo, l'action va de `debut` à `arret`, la suite l'explique.
   // Relançable : la question garde ses réponses.
   app.post('/api/quiz', (req, res) => {
     const [theme, question, explication, source] = ['theme', 'question', 'explication', 'source'].map((cle) => texteDe(req.body?.[cle]));
     const choix = Array.isArray(req.body?.choix) ? req.body.choix.map(texteDe) : [];
+    const [video, debut, arret] = [texteDe(req.body?.video), Number(req.body?.debut) || 0, Number(req.body?.arret) || 0];
+    if (video && !(NUMERO_YOUTUBE.test(video) && debut >= 0 && arret > debut && choix.length > 1)) return res.status(400).json({ erreur: 'vidéo illisible' });
     const complete = theme && question && explication && source && choix.every(Boolean) && choix.length !== 1;
     if (!complete || choix.length > CHOIX_MAX || new Set(choix).size !== choix.length || [question, explication, ...choix].some((t) => t.length > TEXTE_MAX)) {
       return res.status(400).json({ erreur: 'question incomplète' });
     }
-    const { id } = db.prepare(`INSERT INTO questions (theme, question, choix, explication, source, ordre) VALUES (?, ?, ?, ?, ?, ?)
+    const { id } = db.prepare(`INSERT INTO questions (theme, question, choix, explication, source, ordre, video, debut, arret) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (question) DO UPDATE SET theme = excluded.theme, choix = excluded.choix, explication = excluded.explication,
-        source = excluded.source, ordre = excluded.ordre RETURNING id`).get(theme, question, JSON.stringify(choix), explication, source, Number(req.body.ordre) || 0);
+        source = excluded.source, ordre = excluded.ordre, video = excluded.video, debut = excluded.debut, arret = excluded.arret
+      RETURNING id`).get(theme, question, JSON.stringify(choix), explication, source, Number(req.body.ordre) || 0, video, debut, arret);
     res.status(201).json(versApi(lire.get(id)));
   });
 
