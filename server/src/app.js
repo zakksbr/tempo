@@ -15,6 +15,7 @@
 //   Critères à travailler : voir progres.js
 //   Débrief et questions, par Claude ou Qwen : voir discussions.js ; rapports : voir rapports.js
 //   Ce que Qwen retient : voir memoire.js
+//   Avant-match, placements, phrases et lois du jeu : voir fiches.js
 //
 //   Montre (via l'appli Garmin Connect de l'iPhone)
 //   GET    /api/montre/matchs             matchs à venir, format compact
@@ -27,6 +28,7 @@ import { aujourdhui, horodatage, libelles, versLocal } from './dates.js';
 import { debriefsDuMatch, notesDuMatch, routesDebriefs } from './debriefs.js';
 import { routesDiscussions } from './discussions.js';
 import { journalDe, routesEvenements } from './evenements.js';
+import { routesFiches } from './fiches.js';
 import { routesMemoire } from './memoire.js';
 import { routesPhysique } from './physique.js';
 import { routesProgres } from './progres.js';
@@ -173,6 +175,7 @@ export function creerApp(db, { dossierWeb, claude = null, qwen = null } = {}) {
   const prioritesDuMoment = routesProgres(app, db, memoire);
   routesDiscussions(app, db, { ...services, debriefs, memoire, prioritesDuMoment });
   routesRapports(app, db, services);
+  routesFiches(app, db, services);
 
   app.get('/api/montre', (req, res) => {
     const dernier = (type) => db.prepare('SELECT * FROM echanges WHERE type = ? ORDER BY id DESC LIMIT 1').get(type) ?? null;

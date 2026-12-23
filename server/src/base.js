@@ -127,6 +127,24 @@ CREATE TABLE IF NOT EXISTS echanges_claude (
   fini_le      TEXT
 );
 
+CREATE TABLE IF NOT EXISTS fiches (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  rubrique   TEXT    NOT NULL,                -- 'avant', 'placement', 'phrase' ou 'loi'
+  groupe     TEXT    NOT NULL,
+  titre      TEXT    NOT NULL,
+  texte      TEXT    NOT NULL,                -- Markdown
+  schema     TEXT    NOT NULL DEFAULT '',     -- SVG
+  ordre      INTEGER NOT NULL DEFAULT 0,
+  corrige_le TEXT,                            -- NULL : texte de la reprise, pas retouché
+  UNIQUE (rubrique, groupe, titre)
+);
+
+CREATE TABLE IF NOT EXISTS preparation (
+  match_id INTEGER NOT NULL REFERENCES matchs(id) ON DELETE CASCADE,
+  etape    TEXT    NOT NULL,                  -- ligne de la checklist cochée
+  PRIMARY KEY (match_id, etape)
+);
+
 CREATE TABLE IF NOT EXISTS echanges (
   id     INTEGER PRIMARY KEY AUTOINCREMENT,
   date   TEXT NOT NULL,
