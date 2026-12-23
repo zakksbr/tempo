@@ -1,12 +1,13 @@
-// Onglet Progrès : quoi travailler au prochain match, les thèmes match après match,
-// puis le résumé de Qwen.
+// Onglet Progrès : quoi travailler au prochain match, où il en est sur
+// chaque critère de la grille JAD, puis le résumé de Qwen.
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api.js';
+import { CRITERES } from '../../regles.js';
 import Entete from '../Entete.jsx';
 import { Chargement } from '../Logo.jsx';
+import GrilleSaison from '../grille/GrilleSaison.jsx';
 import PointDeQwen from './PointDeQwen.jsx';
 import Priorites from './Priorites.jsx';
-import Themes from './Themes.jsx';
 
 export default function Progres({ matchs, suivi, grand, onModifie }) {
   const [progres, setProgres] = useState(null);
@@ -26,7 +27,11 @@ export default function Progres({ matchs, suivi, grand, onModifie }) {
         <div className={grand ? 'deux-colonnes-egales' : undefined}>
           <Priorites priorites={progres.priorites} onIntegre={() => { relire(); onModifie(); }} />
           <div>
-            <Themes matchs={matchs} debriefs={suivi.debriefs} />
+            <section>
+              <h2>Où vous en êtes</h2>
+              <p className="explication">Grille JAD, d'après vos trois derniers matchs notés. Touchez un critère pour savoir pourquoi.</p>
+              <GrilleSaison criteres={CRITERES} matchs={matchs} suivi={suivi} />
+            </section>
             <PointDeQwen />
           </div>
         </div>

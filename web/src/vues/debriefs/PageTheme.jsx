@@ -1,10 +1,9 @@
-// Un thème sur toute la saison : évolution, exercices, conseils, puis les constats match par match.
-import { THEMES, jourCourt, nomDom, nomExt } from '../../regles.js';
+// Un thème sur toute la saison : ses critères de la grille, exercices, conseils, puis les constats match par match.
+import { CRITERES, THEMES, jourCourt, nomDom, nomExt } from '../../regles.js';
 import Entete from '../Entete.jsx';
 import Paragraphes from '../Paragraphes.jsx';
+import GrilleSaison from '../grille/GrilleSaison.jsx';
 import Conseils from './Conseils.jsx';
-import { Evaluation } from './Evaluation.jsx';
-import Evolution from './Evolution.jsx';
 
 export default function PageTheme({ cle, matchs, suivi, grand, onModifie }) {
   const theme = THEMES.find((t) => t.cle === cle);
@@ -12,7 +11,7 @@ export default function PageTheme({ cle, matchs, suivi, grand, onModifie }) {
   const debriefs = suivi.debriefs.filter((d) => d.theme === cle);
   const constats = matchs
     .map((m) => ({ m, d: debriefs.find((d) => d.match_id === m.id) }))
-    .filter(({ d }) => d)
+    .filter(({ d }) => d?.constat || d?.a_travailler)
     .reverse();
   const communs = { theme: cle, conseils: suivi.conseils, onModifie };
 
@@ -21,7 +20,7 @@ export default function PageTheme({ cle, matchs, suivi, grand, onModifie }) {
       {grand
         ? <h1>{theme.nom}</h1>
         : <Entete gauche={<a className="action" href="#/debriefs/themes">Thèmes</a>} titre={theme.nom} />}
-      <div className="evolution-large"><Evolution matchs={matchs} debriefs={debriefs} /></div>
+      <GrilleSaison criteres={CRITERES.filter((c) => c.theme === cle)} matchs={matchs} suivi={suivi} />
       <div className={grand ? 'deux-colonnes-egales' : undefined}>
         <div>
           <Conseils titre="À travailler" type="exercice" placeholder="Un réflexe ou un exercice à intégrer" {...communs} />
@@ -33,7 +32,7 @@ export default function PageTheme({ cle, matchs, suivi, grand, onModifie }) {
             {constats.length === 0 && <p className="vide">Aucun constat sur ce thème.</p>}
             {constats.map(({ m, d }) => (
               <a key={m.id} className="constat-match" href={`#/debriefs/${m.id}`}>
-                <span className="tete"><strong>{nomDom(m)} - {nomExt(m)}</strong><Evaluation valeur={d.evaluation} /></span>
+                <span className="tete"><strong>{nomDom(m)} - {nomExt(m)}</strong></span>
                 <span className="quand">{jourCourt(m.date)}</span>
                 <Paragraphes texte={d.constat} />
                 {d.a_travailler && <span className="a-travailler">À travailler : {d.a_travailler}</span>}

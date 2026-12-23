@@ -6,15 +6,14 @@ import { useState } from 'react';
 import { api } from '../../api.js';
 import { enCours, useRedactions } from '../../redactions.js';
 import { useEnregistrement } from '../../enregistrement.js';
-import { EVALUATIONS, THEMES } from '../../regles.js';
+import { THEMES } from '../../regles.js';
 import EtatEnregistrement from '../EtatEnregistrement.jsx';
-import Segments from '../Segments.jsx';
 import ZoneTexte from '../ZoneTexte.jsx';
 import Attente from './Attente.jsx';
 import AVerifier from './AVerifier.jsx';
 
 function Proposition({ redactionId, propose: p, debriefs, onGarder, onCouper, onIgnorer }) {
-  const [saisie, setSaisie] = useState(p.saisie ?? { theme: p.theme, evaluation: null, constat: p.constat, a_travailler: p.a_travailler });
+  const [saisie, setSaisie] = useState(p.saisie ?? { theme: p.theme, constat: p.constat, a_travailler: p.a_travailler });
   const { noter, etat, reessayer } = useEnregistrement((valeur) => api.relireRedaction(redactionId, { modifier: { ...valeur, n: p.n, version: p.version } }));
   const changer = (changement) => {
     const suivante = { ...saisie, ...changement };
@@ -24,7 +23,6 @@ function Proposition({ redactionId, propose: p, debriefs, onGarder, onCouper, on
 
   const { theme, constat, a_travailler: aTravailler } = saisie;
   const actuel = debriefs.find((d) => d.theme === theme);
-  const evaluation = saisie.evaluation ?? actuel?.evaluation ?? null;
   const vide = !constat.trim() && !aTravailler.trim();
   return (
     <section className="proposition">
@@ -40,8 +38,6 @@ function Proposition({ redactionId, propose: p, debriefs, onGarder, onCouper, on
         : p.notes.length > 0 && <p className="precision">Vos mots : {p.notes.join(' / ')}</p>}
       <ZoneTexte rows={2} maxLength={5000} valeur={constat} onChange={(t) => changer({ constat: t })} aria-label="Constat" />
       <ZoneTexte rows={1} maxLength={2000} valeur={aTravailler} onChange={(t) => changer({ a_travailler: t })} aria-label="À travailler" placeholder="À travailler" />
-      <Segments nom="Évaluation" options={EVALUATIONS} valeur={evaluation == null ? null : evaluation - 1} onChoisir={(i) => changer({ evaluation: i + 1 })} />
-      {evaluation == null && <p className="precision">Sans évaluation, ce match ne compte pas dans Progrès pour ce thème.</p>}
       <AVerifier nombres={p.aVerifier} />
       {(actuel?.constat || actuel?.a_travailler) && <p className="precision">S'ajoute à ce que vous avez déjà écrit.</p>}
       {etat.echec
@@ -49,7 +45,7 @@ function Proposition({ redactionId, propose: p, debriefs, onGarder, onCouper, on
         : etat.texte && <p className="precision" role="status">Modifications gardées, pas encore ajoutées au débrief.</p>}
       <div className="boutons">
         <button type="button" className="action" onClick={onIgnorer}>Ignorer</button>
-        <button type="button" className="action fort" disabled={!theme || vide} onClick={() => onGarder({ ...saisie, evaluation, n: p.n })}>Ajouter au débrief</button>
+        <button type="button" className="action fort" disabled={!theme || vide} onClick={() => onGarder({ ...saisie, n: p.n })}>Ajouter au débrief</button>
       </div>
     </section>
   );

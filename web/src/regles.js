@@ -18,7 +18,6 @@ export const THEMES = [
   { cle: 'assistants', nom: 'Assistants' },
   { cle: 'organisation', nom: 'Organisation' },
 ];
-export const EVALUATIONS = ['À corriger', 'Mitigé', 'Point fort'];
 
 // Grille d'observation des jeunes arbitres (JAD) : critères du rapport de la CDA, dans l'ordre
 // de ses quatre domaines. `theme` : thème du débrief où le critère se note.
