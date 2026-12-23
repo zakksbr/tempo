@@ -1,8 +1,9 @@
 // Débrief d'un match : ressenti, notes libres (que Qwen peut ranger), puis un constat par thème.
 import { api } from '../../api.js';
 import { useEnregistrement } from '../../enregistrement.js';
-import { RESSENTIS, THEMES } from '../../regles.js';
+import { RESSENTIS, THEMES, nomDom, nomExt } from '../../regles.js';
 import EtatEnregistrement from '../EtatEnregistrement.jsx';
+import LienClaude from '../LienClaude.jsx';
 import Segments from '../Segments.jsx';
 import PropositionDebrief from '../redaction/PropositionDebrief.jsx';
 import ZoneTexte from '../ZoneTexte.jsx';
@@ -17,9 +18,14 @@ export default function Debrief({ m, debriefs, onBilan, onDebrief, onEnregistre 
     noter(bilan);
   }
 
+  const question = `Avec Tempo, analyse mon match du ${m.date.slice(0, 10)}, ${nomDom(m)} - ${nomExt(m)} : ce qui a marché, ce qui a coincé, et ce que je travaille au prochain.`;
+
   return (
     <div className="debrief">
-      <h2>Ressenti</h2>
+      <div className="titre-section">
+        <h2>Ressenti</h2>
+        <LienClaude question={question} />
+      </div>
       <Segments nom="Ressenti" options={RESSENTIS} valeur={m.ressenti == null ? null : m.ressenti - 1}
         onChoisir={(i) => changer({ ressenti: m.ressenti === i + 1 ? null : i + 1 })} />
       <h2><label htmlFor="bilan">Notes à chaud</label></h2>

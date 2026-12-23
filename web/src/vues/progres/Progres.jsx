@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { CRITERES } from '../../regles.js';
+import { useRetour } from '../../retour.js';
 import Entete from '../Entete.jsx';
+import LienClaude from '../LienClaude.jsx';
 import { Chargement } from '../Logo.jsx';
 import GrilleSaison from '../grille/GrilleSaison.jsx';
+import Enseignements from './Enseignements.jsx';
 import PointDeQwen from './PointDeQwen.jsx';
 import Priorites from './Priorites.jsx';
 
@@ -17,10 +20,11 @@ export default function Progres({ matchs, suivi, grand, onModifie }) {
     api.progres().then(setProgres).catch((e) => setErreur(e.message));
   }, []);
   useEffect(relire, [relire]);
+  useRetour(relire);
 
   return (
     <div className="progres">
-      {grand ? <h1>Progrès</h1> : <Entete titre="Progrès" />}
+      {grand ? <div className="titre-page"><h1>Progrès</h1><LienClaude question="Avec Tempo, fais le point sur ma saison et aide-moi à préparer mon prochain match." /></div> : <Entete titre="Progrès" />}
       {erreur && <p className="erreur">Serveur injoignable : {erreur}</p>}
       {!progres && !erreur && <Chargement />}
       {progres && (
@@ -33,6 +37,7 @@ export default function Progres({ matchs, suivi, grand, onModifie }) {
               <GrilleSaison criteres={CRITERES} matchs={matchs} suivi={suivi} />
             </section>
             <PointDeQwen />
+            <Enseignements />
           </div>
         </div>
       )}

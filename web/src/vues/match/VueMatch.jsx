@@ -1,8 +1,9 @@
 // Page d'un match. Terminé : résumé, timeline, physique, débrief et grille en onglets
 // (sur ordinateur, le physique reste affiché à droite). À venir : sa fiche.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
 import { joursAvant } from '../../regles.js';
+import { useRetour } from '../../retour.js';
 import Entete from '../Entete.jsx';
 import { Chargement } from '../Logo.jsx';
 import GrilleMatch from '../grille/GrilleMatch.jsx';
@@ -11,6 +12,8 @@ import Debrief from './Debrief.jsx';
 import Physique from './Physique.jsx';
 import Resume from './Resume.jsx';
 import Timeline from './Timeline.jsx';
+
+const SAISIE_EN_COURS_MS = 3000;
 
 const estPasse = (m, cr) => cr != null || joursAvant(m.date) < 0;
 
@@ -39,6 +42,16 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
     api.match(id).then(setDetail).catch((e) => setErreur(e.message));
   }, [id]);
 
+  // De retour sur la page, le match est relu, sauf si une saisie est en cours : elle serait perdue.
+  const derniereSaisie = useRef(0);
+  const saisir = () => { derniereSaisie.current = Date.now(); };
+  useRetour(async () => {
+    const depart = Date.now();
+    if (depart - derniereSaisie.current < SAISIE_EN_COURS_MS) return;
+    const relu = await api.match(id).catch(() => null);
+    if (relu && derniereSaisie.current < depart) setDetail(relu);
+  });
+
   const modifier = <a className="action" href={`#/match/${id}/modifier`}>Modifier</a>;
   const entete = !grand && (
     <Entete gauche={<a className="action" href={debriefDabord ? '#/debriefs' : '#/'}>{debriefDabord ? 'Débriefs' : 'Matchs'}</a>} titre="Match" droite={detail && modifier} />
@@ -51,12 +64,11 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
   const onglets = ongletsDe(m, cr, grand);
   const onglet = onglets.includes(choix) ? choix : 'Résumé';
   const noterDetail = (nouveau) => { setDetail(nouveau); onModifie(); };
-  const noterBilan = (bilan) => setDetail((d) => ({ ...d, match: { ...d.match, ...bilan } }));
-  const noterDebrief = (debrief) => setDetail((d) => ({
-    ...d, debriefs: [...d.debriefs.filter((x) => x.theme !== debrief.theme), debrief],
-  }));
+  const changer = (changement) => { saisir(); setDetail((d) => ({ ...d, ...changement(d) })); };
+  const noterBilan = (bilan) => changer((d) => ({ match: { ...d.match, ...bilan } }));
+  const noterDebrief = (debrief) => changer((d) => ({ debriefs: [...d.debriefs.filter((x) => x.theme !== debrief.theme), debrief] }));
 
-  const changerNotes = (changement) => setDetail((d) => ({ ...d, notes: changement(d.notes) }));
+  const changerNotes = (changement) => changer((d) => ({ notes: changement(d.notes) }));
 
   return (
     <div className="vue-match">

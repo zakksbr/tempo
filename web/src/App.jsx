@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import { THEMES } from './regles.js';
+import { useRetour } from './retour.js';
 import ListeMatchs from './vues/ListeMatchs.jsx';
 import VueMatch from './vues/match/VueMatch.jsx';
 import Formulaire from './vues/Formulaire.jsx';
@@ -106,6 +107,7 @@ export default function App() {
       .catch((e) => setErreur(e.message));
   }, []);
   useEffect(recharger, [recharger]);
+  useRetour(recharger);
 
   if (!ouvert || (!matchs && !erreur)) return <Chargement pleinePage />;
 

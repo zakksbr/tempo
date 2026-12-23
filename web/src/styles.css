@@ -201,6 +201,9 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .apprentissage { padding: 0 var(--marge) 6px; font-size: 15px; color: var(--gris); }
 
 /* Progrès */
+.enseignements { margin: 0; padding: 0 var(--marge); list-style: none; }
+.enseignements li { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; padding: 4px 0; border-bottom: 1px solid var(--trait); color: var(--texte-2); }
+.enseignements .action { flex-shrink: 0; font-size: 15px; }
 .explication { padding: 0 var(--marge) 8px; font-size: 15px; color: var(--gris); }
 .priorite { margin: 0 var(--marge); padding: 14px 0 6px; border-bottom: 1px solid var(--trait); }
 .priorite h3 { margin: 0; font-size: 19px; line-height: 1.3; }
@@ -348,7 +351,8 @@ h3.PF, strong.PF { color: var(--vert); }
 .panneau .entete { position: static; }
 .vue-match { position: relative; }
 .modifier { position: absolute; top: 14px; right: 36px; }
+.titre-page { display: flex; justify-content: space-between; align-items: baseline; padding-right: var(--marge); }
 .deux-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
 .deux-colonnes-egales { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
-.page-theme > h1 { padding: 14px var(--marge) 0; font-size: 28px; line-height: 1.2; }
+.page-theme h1 { padding: 14px var(--marge) 0; font-size: 28px; line-height: 1.2; }
 .colonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
