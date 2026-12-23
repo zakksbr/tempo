@@ -32,6 +32,8 @@ export const api = {
   },
   reglerTrace: (id, reglages) => appel(`/api/matchs/${id}/trace/reglages`, { method: 'PUT', body: reglages }),
   noterDebrief: (id, theme, debrief) => appel(`/api/matchs/${id}/debrief/${theme}`, { method: 'PUT', body: debrief }),
+  noterCritere: (id, critere, note) => appel(`/api/matchs/${id}/notes/${critere}`, { method: 'PUT', body: note }),
+  confirmerNotes: (id) => appel(`/api/matchs/${id}/notes/confirmer`, { method: 'POST' }),
   debriefs: () => appel('/api/debriefs'),
   ajouterConseil: (conseil) => appel('/api/conseils', { method: 'POST', body: conseil }),
   modifierConseil: (id, changement) => appel(`/api/conseils/${id}`, { method: 'PUT', body: changement }),

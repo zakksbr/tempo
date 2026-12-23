@@ -207,14 +207,6 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .priorite .raisons { color: var(--gris); }
 .exercice { padding-top: 8px; }
 .exercice > div { display: flex; flex-wrap: wrap; gap: 0 24px; }
-.theme-saison { display: grid; grid-template-columns: 148px 1fr; align-items: center; gap: 12px; min-height: 44px; margin: 0 var(--marge); border-bottom: 1px solid var(--trait); }
-.theme-saison .evolution { margin: 0; }
-.evolution-legende { padding-top: 0; }
-.evolution-legende .case { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; background: var(--fond-3); }
-.evolution-legende .a-corriger { background: #D9544B; }
-.evolution-legende .mitige { background: #D9AE33; }
-.evolution-legende .point-fort { background: #37A565; }
-.theme-saison .evolution > *:not([class]), .theme-saison .evolution > [class=""] { background: var(--fond-3); }
 .priorites { margin: 0; padding: 0; list-style: none; }
 .proposition h3:not(:first-child) { margin-top: 16px; }
 .priorites a { display: block; padding: 8px 0; color: var(--texte-2); }
@@ -262,10 +254,6 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .champ .saisie-score input { flex: none; width: 84px; }
 
 /* Débriefs */
-.evaluation { flex-shrink: 0; font-weight: 600; color: var(--gris); }
-.evaluation.a-corriger { color: var(--rouge); }
-.evaluation.mitige { color: var(--jaune); }
-.evaluation.point-fort { color: var(--vert); }
 .a-faire { color: var(--jaune); }
 .paragraphes { display: grid; gap: 8px; color: var(--texte-2); }
 .a-travailler { margin-top: 8px; white-space: pre-line; color: var(--gris); }
@@ -277,14 +265,6 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .theme label { display: block; padding: 12px 0 6px; font-size: 15px; color: var(--gris); }
 .debrief .theme textarea { width: 100%; margin: 0; }
 .theme .etat, .theme .erreur { padding: 6px 0 0; }
-
-.evolution { display: flex; gap: 3px; margin-top: 8px; }
-.evolution > * { flex: 1; max-width: 40px; height: 14px; background: var(--trait); }
-.evolution .a-corriger { background: #D9544B; }
-.evolution .mitige { background: #D9AE33; }
-.evolution .point-fort { background: #37A565; }
-.evolution-large { padding: 8px var(--marge) 0; }
-.evolution-large .evolution > * { max-width: 72px; height: 22px; }
 
 .titre-section { display: flex; justify-content: space-between; align-items: flex-end; padding-right: var(--marge); }
 .titre-section .action { padding: 0 0 8px; }
@@ -301,6 +281,28 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .constat-match .tete { display: flex; justify-content: space-between; gap: 16px; }
 .constat-match .tete strong { font-weight: 600; }
 .constat-match .quand { margin-bottom: 4px; font-size: 15px; color: var(--gris); }
+
+/* Grille JAD */
+.niveau h3 { margin: 0; padding: 18px var(--marge) 2px; font-size: 17px; }
+h3.MS, strong.MS { color: var(--rouge); }
+h3.PA, strong.PA { color: var(--jaune); }
+h3.PF, strong.PF { color: var(--vert); }
+.niveau ul { margin: 0; padding: 0 var(--marge); list-style: none; }
+.niveau li { border-bottom: 1px solid var(--trait); }
+.niveau li > button { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; min-height: 46px; padding: 8px 0; border: 0; background: none; line-height: 1.3; text-align: left; cursor: pointer; }
+.niveau [aria-expanded="true"] { font-weight: 600; }
+.historique { padding: 0 0 12px; color: var(--texte-2); }
+.historique a { display: grid; padding: 6px 0; }
+.historique strong { font-weight: 600; }
+.historique .action { padding: 6px 0 0; }
+.grille > .action { margin: 8px var(--marge); }
+.grille > .explication { padding-top: 14px; }
+.a-confirmer { margin: 12px 16px 0; padding: 12px 14px 4px; border-radius: 10px; background: var(--fond-2); }
+.a-confirmer .erreur { padding: 0 0 8px; }
+.saisie-note .segments { margin: 0; }
+.saisie-note label { display: block; padding: 10px 0 6px; font-size: 15px; color: var(--gris); }
+.saisie-note textarea { overflow: hidden; resize: none; }
+.saisie-note .etat, .saisie-note .erreur { padding: 6px 0; }
 
 /* Formulaire */
 .saisie-equipe { min-width: 0; margin: 0; padding: 0; border: 0; }

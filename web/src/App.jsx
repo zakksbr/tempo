@@ -2,7 +2,8 @@
 // Téléphone : un écran à la fois, menu Matchs / Débriefs / Progrès / Montre en bas.
 // Ordinateur (900 px et plus) : barre en haut, liste à gauche, match ou thème choisi à droite.
 // Adresses : #/  #/match/12  #/match/12/modifier  #/nouveau  #/montre
-//            #/progres  #/debriefs  #/debriefs/12  #/debriefs/themes  #/debriefs/themes/placement
+//            #/progres  #/debriefs  #/debriefs/12  #/debriefs/12/grille
+//            #/debriefs/themes  #/debriefs/themes/placement
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import { THEMES } from './regles.js';
@@ -28,7 +29,7 @@ function lireAdresse() {
   }
   if (morceaux[0] === 'debriefs') {
     const parTheme = morceaux[1] === 'themes';
-    return { page: 'debriefs', parTheme, theme: parTheme ? morceaux[2] : undefined, id: parTheme ? undefined : Number(morceaux[1]) || undefined };
+    return { page: 'debriefs', parTheme, theme: parTheme ? morceaux[2] : undefined, onglet: morceaux[2] === 'grille' ? 'Grille' : 'Débrief', id: parTheme ? undefined : Number(morceaux[1]) || undefined };
   }
   if (morceaux[0] === 'nouveau') return { page: 'nouveau' };
   if (PAGES_SEULES.includes(morceaux[0])) return { page: morceaux[0] };
@@ -83,7 +84,7 @@ function useGrandEcran() {
 export default function App() {
   const [adresse, setAdresse] = useState(lireAdresse);
   const [matchs, setMatchs] = useState(null);
-  const [suivi, setSuivi] = useState({ debriefs: [], conseils: [] });
+  const [suivi, setSuivi] = useState({ debriefs: [], notes: [], niveaux: {}, conseils: [] });
   const [erreur, setErreur] = useState(null);
   const [ouvert, setOuvert] = useState(OUVERTURE_MS === 0);
   const grand = useGrandEcran();
@@ -108,7 +109,7 @@ export default function App() {
 
   if (!ouvert || (!matchs && !erreur)) return <Chargement pleinePage />;
 
-  const { page, id, parTheme, theme } = adressePrecise(adresse, matchs, grand);
+  const { page, id, parTheme, theme, onglet } = adressePrecise(adresse, matchs, grand);
   const matchFiche = matchs?.find((m) => m.id === id);
 
   async function enregistrer(fiche) {
@@ -129,7 +130,7 @@ export default function App() {
   } else if (page === 'debriefs' && theme) {
     contenu = <PageTheme key={theme} cle={theme} matchs={matchs ?? []} suivi={suivi} grand={grand} onModifie={recharger} />;
   } else if (page === 'debriefs' && id) {
-    contenu = <VueMatch key={`debrief-${id}`} id={id} grand={grand} debriefDabord onSupprimer={supprimer} onModifie={recharger} />;
+    contenu = <VueMatch key={`debrief-${id}-${onglet}`} id={id} grand={grand} debriefDabord={onglet} onSupprimer={supprimer} onModifie={recharger} />;
   } else if (page === 'modifier' || page === 'nouveau') {
     contenu = (
       <Formulaire
@@ -148,7 +149,7 @@ export default function App() {
   }
 
   const liste = page === 'debriefs'
-    ? <ListeDebriefs matchs={matchs ?? []} suivi={suivi} erreur={erreur} parTheme={parTheme} selection={theme ?? id} grand={grand} />
+    ? <ListeDebriefs matchs={matchs ?? []} erreur={erreur} parTheme={parTheme} selection={theme ?? id} grand={grand} />
     : <ListeMatchs matchs={matchs} erreur={erreur} selection={id} grand={grand} />;
   const rubrique = ['debriefs', ...PAGES_SEULES].includes(page) ? page : 'matchs';
   const menu = RUBRIQUES.map(({ cle, nom, adresse: href }) => (

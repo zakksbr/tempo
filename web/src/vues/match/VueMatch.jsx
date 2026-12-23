@@ -1,10 +1,11 @@
-// Page d'un match. Terminé : résumé, timeline, physique et débrief en onglets
+// Page d'un match. Terminé : résumé, timeline, physique, débrief et grille en onglets
 // (sur ordinateur, le physique reste affiché à droite). À venir : sa fiche.
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { joursAvant } from '../../regles.js';
 import Entete from '../Entete.jsx';
 import { Chargement } from '../Logo.jsx';
+import GrilleMatch from '../grille/GrilleMatch.jsx';
 import Affiche from './Affiche.jsx';
 import Debrief from './Debrief.jsx';
 import Physique from './Physique.jsx';
@@ -15,7 +16,7 @@ const estPasse = (m, cr) => cr != null || joursAvant(m.date) < 0;
 
 function ongletsDe(m, cr, grand) {
   if (!estPasse(m, cr)) return [];
-  return ['Résumé', cr && 'Timeline', !grand && 'Physique', 'Débrief'].filter(Boolean);
+  return ['Résumé', cr && 'Timeline', !grand && 'Physique', 'Débrief', 'Grille'].filter(Boolean);
 }
 
 function Onglets({ noms, actif, onChoisir }) {
@@ -28,11 +29,11 @@ function Onglets({ noms, actif, onChoisir }) {
   );
 }
 
-// `debriefDabord` : ouvert depuis l'onglet Débriefs. `onModifie` : score ou débrief changé, listes à relire.
+// `debriefDabord` : onglet à ouvrir quand on vient des débriefs. `onModifie` : score ou débrief changé, listes à relire.
 export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModifie }) {
   const [detail, setDetail] = useState(null);
   const [erreur, setErreur] = useState(null);
-  const [choix, setChoix] = useState(debriefDabord ? 'Débrief' : 'Timeline');
+  const [choix, setChoix] = useState(debriefDabord ?? 'Timeline');
 
   useEffect(() => {
     api.match(id).then(setDetail).catch((e) => setErreur(e.message));
@@ -45,7 +46,7 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
   if (erreur) return <>{entete}<p className="erreur">{erreur}</p></>;
   if (!detail) return <>{entete}<Chargement /></>;
 
-  const { match: m, compteRendu: cr, debriefs, score } = detail;
+  const { match: m, compteRendu: cr, debriefs, notes, score } = detail;
   const avecPhysique = grand && estPasse(m, cr);
   const onglets = ongletsDe(m, cr, grand);
   const onglet = onglets.includes(choix) ? choix : 'Résumé';
@@ -54,6 +55,8 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
   const noterDebrief = (debrief) => setDetail((d) => ({
     ...d, debriefs: [...d.debriefs.filter((x) => x.theme !== debrief.theme), debrief],
   }));
+
+  const changerNotes = (changement) => setDetail((d) => ({ ...d, notes: changement(d.notes) }));
 
   return (
     <div className="vue-match">
@@ -69,6 +72,7 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
           {onglet === 'Débrief' && (
             <Debrief m={m} debriefs={debriefs} onBilan={noterBilan} onDebrief={noterDebrief} onEnregistre={onModifie} />
           )}
+          {onglet === 'Grille' && <GrilleMatch matchId={m.id} notes={notes} onNotes={changerNotes} onEnregistre={onModifie} />}
         </div>
         {avecPhysique && <aside><h2>Physique</h2><Physique m={m} donnees={cr?.donnees} /></aside>}
       </div>

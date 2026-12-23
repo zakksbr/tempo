@@ -20,6 +20,44 @@ export const THEMES = [
 ];
 export const EVALUATIONS = ['À corriger', 'Mitigé', 'Point fort'];
 
+// Grille d'observation des jeunes arbitres (JAD) : critères du rapport de la CDA, dans l'ordre
+// de ses quatre domaines. `theme` : thème du débrief où le critère se note.
+export const DOMAINES = [
+  { cle: 'physique', nom: 'Potentiel physique au service du jeu' },
+  { cle: 'technique', nom: 'Compétences techniques' },
+  { cle: 'discipline', nom: 'Compétences disciplinaires, gestion du match' },
+  { cle: 'personnalite', nom: 'Personnalité dans et autour du match' },
+];
+export const CRITERES = [
+  { cle: 'endurance', domaine: 'physique', theme: 'physique', nom: 'Activité, condition physique, endurance' },
+  { cle: 'rythme', domaine: 'physique', theme: 'physique', nom: 'Changements de rythme selon le jeu' },
+  { cle: 'remises', domaine: 'physique', theme: 'placement', nom: 'Placements sur remises en jeu' },
+  { cle: 'diagonale', domaine: 'physique', theme: 'placement', nom: 'Diagonale et anticipation' },
+  { cle: 'courses', domaine: 'physique', theme: 'physique', nom: 'Styles de courses (à reculons, aisance)' },
+  { cle: 'lois', domaine: 'technique', theme: 'lecture', nom: 'Lois du jeu et exécution des remises en jeu' },
+  { cle: 'fautes', domaine: 'technique', theme: 'lecture', nom: 'Détection des fautes' },
+  { cle: 'avantage', domaine: 'technique', theme: 'lecture', nom: 'Application de l\'avantage' },
+  { cle: 'lisibilite', domaine: 'technique', theme: 'sifflet', nom: 'Lisibilité des décisions' },
+  { cle: 'protection', domaine: 'technique', theme: 'lecture', nom: 'Protection des joueurs' },
+  { cle: 'sifflet', domaine: 'technique', theme: 'sifflet', nom: 'Coup de sifflet net' },
+  { cle: 'procedures', domaine: 'technique', theme: 'organisation', nom: 'Procédures des remplacements et des blessés' },
+  { cle: 'prevention', domaine: 'discipline', theme: 'discipline', nom: 'Prévention, mise en garde' },
+  { cle: 'delivrance', domaine: 'discipline', theme: 'discipline', nom: 'Procédure de délivrance des sanctions' },
+  { cle: 'coherence', domaine: 'discipline', theme: 'discipline', nom: 'Sanctions cohérentes et pertinentes' },
+  { cle: 'autorite', domaine: 'personnalite', theme: 'discipline', nom: 'Autorité naturelle' },
+  { cle: 'collaboration', domaine: 'personnalite', theme: 'assistants', nom: 'Collaboration avec les assistants' },
+  { cle: 'courage', domaine: 'personnalite', theme: 'discipline', nom: 'Courage et prises de responsabilités' },
+  { cle: 'relationnel', domaine: 'personnalite', theme: 'parole', nom: 'Relationnel (délégué, dirigeants, capitaines, joueurs)' },
+  { cle: 'administratif', domaine: 'personnalite', theme: 'organisation', nom: 'Devoirs administratifs' },
+];
+// Niveaux 1 à 4, comme sur le rapport.
+export const NIVEAUX = [
+  { code: 'MS', nom: 'Manquement significatif', pluriel: 'Manquements significatifs', court: 'Manquement' },
+  { code: 'PA', nom: 'Point à améliorer', pluriel: 'Points à améliorer', court: 'À améliorer' },
+  { code: 'QA', nom: 'Qualité acquise', pluriel: 'Qualités acquises', court: 'Acquis' },
+  { code: 'PF', nom: 'Point fort', pluriel: 'Points forts', court: 'Point fort' },
+];
+
 // Motifs IFAB (Loi 12), libellés du cahier des charges.
 export const MOTIFS = {
   A1: 'Retarder la reprise du jeu',
