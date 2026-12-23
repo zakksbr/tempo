@@ -71,6 +71,8 @@ flowchart LR
 | `PUT /api/claude/echanges/{n}/a-garder/{k}`, `DELETE /api/claude/echanges/{n}` | Dashboard | Garder ou écarter un exercice ou une conclusion, effacer un échange |
 | `GET /api/fiches`, `GET /api/fiches/{id}/schema`, `PUT /api/fiches/{id}` | Dashboard | Avant-match, placements, phrases et lois du jeu, avec leur schéma |
 | `POST /api/fiches` | Reprise de fiches | Fiche ajoutée ou mise à jour, sauf si l'arbitre l'a corrigée |
+| `GET /api/quiz`, `POST /api/quiz/{id}/reponses` | Dashboard | Questions de révision, dernière réponse donnée |
+| `POST /api/quiz` | Reprise de questions | Question ajoutée ou mise à jour, ses réponses sont gardées |
 | `GET /api/matchs/{id}/preparation`, `PUT /api/matchs/{id}/preparation` | Dashboard | Checklist d'avant-match, propre à chaque match |
 | `GET /api/progres` | Dashboard | Critères à travailler au prochain match, avec la raison et les exercices notés |
 | `GET /api/matchs/{id}/export` | Dashboard, LLM | Compte rendu en Markdown (`?format=json` pour le JSON brut) |
@@ -88,7 +90,7 @@ Débrief : l'arbitre écrit ses notes à chaud, Claude ou Qwen, au choix, en tir
 
 Grille JAD : chaque match se note sur les 20 critères du rapport d'observation des jeunes arbitres, de MS (manquement significatif) à PF (point fort). Une note proposée ne remplace jamais celle de l'arbitre, et celle de l'observateur ne se modifie pas dans le dashboard (`server/src/regles.js`).
 
-Préparer et Réviser : l'avant-match (points à travailler, checklist, déroulé à l'heure du coup d'envoi) d'un côté, les lois du jeu avec leur recherche, les placements et les phrases prêtes de l'autre (`server/src/fiches.js`, `web/src/fiches.js`). Ces textes sont dans la base, pas dans le dépôt.
+Préparer et Réviser : l'avant-match (points à travailler, checklist, déroulé à l'heure du coup d'envoi) d'un côté, les lois du jeu avec leur recherche, le quiz, les placements et les phrases prêtes de l'autre (`server/src/fiches.js`, `web/src/fiches.js`). Ces textes sont dans la base, pas dans le dépôt.
 
 Progrès : le serveur choisit sans modèle les trois critères à travailler au prochain match, d'après les dernières notes de la grille (`server/src/tendances.js`).
 
