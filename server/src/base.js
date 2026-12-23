@@ -1,6 +1,6 @@
 // Base SQLite du serveur (module node:sqlite intégré à Node.js, sans dépendance).
 // Tables : les matchs saisis dans le dashboard, les comptes rendus envoyés par la
-// montre, les débriefs et les conseils par thème, les brouillons de Qwen et ce que
+// montre, les débriefs et les conseils par thème, les notes de la grille, les brouillons de Qwen et ce que
 // l'arbitre en a gardé, le journal des échanges avec la montre.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
@@ -55,11 +55,21 @@ CREATE TABLE IF NOT EXISTS traces (
 CREATE TABLE IF NOT EXISTS debriefs (
   match_id     INTEGER NOT NULL REFERENCES matchs(id) ON DELETE CASCADE,
   theme        TEXT    NOT NULL,              -- clé de THEMES (regles.js)
-  evaluation   INTEGER,                       -- 1 à corriger, 2 mitigé, 3 point fort, NULL si pas noté
+  evaluation   INTEGER,                       -- ancienne échelle à trois niveaux, remplacée par la table notes
   constat      TEXT    NOT NULL DEFAULT '',
   a_travailler TEXT    NOT NULL DEFAULT '',
   modifie_le   TEXT    NOT NULL,
   PRIMARY KEY (match_id, theme)
+);
+
+CREATE TABLE IF NOT EXISTS notes (
+  match_id   INTEGER NOT NULL REFERENCES matchs(id) ON DELETE CASCADE,
+  critere    TEXT    NOT NULL,                -- clé de CRITERES (regles.js), grille JAD
+  niveau     INTEGER NOT NULL,                -- 1 MS, 2 PA, 3 QA, 4 PF
+  auteur     TEXT    NOT NULL,                -- 'arbitre', 'observateur' ou 'propose'
+  raison     TEXT    NOT NULL DEFAULT '',     -- ce qui justifie la note
+  modifie_le TEXT    NOT NULL,
+  PRIMARY KEY (match_id, critere)
 );
 
 CREATE TABLE IF NOT EXISTS conseils (

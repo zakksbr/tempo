@@ -56,9 +56,48 @@ export const THEMES = [
   { cle: 'organisation', nom: 'Organisation' },
 ];
 export const EVALUATIONS = ['À corriger', 'Mitigé', 'Point fort'];
+
+// Grille d'observation des jeunes arbitres (JAD) : critères du rapport de la CDA, dans l'ordre
+// de ses quatre domaines. `theme` : thème du débrief où le critère se note.
+export const DOMAINES = [
+  { cle: 'physique', nom: 'Potentiel physique au service du jeu' },
+  { cle: 'technique', nom: 'Compétences techniques' },
+  { cle: 'discipline', nom: 'Compétences disciplinaires, gestion du match' },
+  { cle: 'personnalite', nom: 'Personnalité dans et autour du match' },
+];
+export const CRITERES = [
+  { cle: 'endurance', domaine: 'physique', theme: 'physique', nom: 'Activité, condition physique, endurance' },
+  { cle: 'rythme', domaine: 'physique', theme: 'physique', nom: 'Changements de rythme selon le jeu' },
+  { cle: 'remises', domaine: 'physique', theme: 'placement', nom: 'Placements sur remises en jeu' },
+  { cle: 'diagonale', domaine: 'physique', theme: 'placement', nom: 'Diagonale et anticipation' },
+  { cle: 'courses', domaine: 'physique', theme: 'physique', nom: 'Styles de courses (à reculons, aisance)' },
+  { cle: 'lois', domaine: 'technique', theme: 'lecture', nom: 'Lois du jeu et exécution des remises en jeu' },
+  { cle: 'fautes', domaine: 'technique', theme: 'lecture', nom: 'Détection des fautes' },
+  { cle: 'avantage', domaine: 'technique', theme: 'lecture', nom: 'Application de l\'avantage' },
+  { cle: 'lisibilite', domaine: 'technique', theme: 'sifflet', nom: 'Lisibilité des décisions' },
+  { cle: 'protection', domaine: 'technique', theme: 'lecture', nom: 'Protection des joueurs' },
+  { cle: 'sifflet', domaine: 'technique', theme: 'sifflet', nom: 'Coup de sifflet net' },
+  { cle: 'procedures', domaine: 'technique', theme: 'organisation', nom: 'Procédures des remplacements et des blessés' },
+  { cle: 'prevention', domaine: 'discipline', theme: 'discipline', nom: 'Prévention, mise en garde' },
+  { cle: 'delivrance', domaine: 'discipline', theme: 'discipline', nom: 'Procédure de délivrance des sanctions' },
+  { cle: 'coherence', domaine: 'discipline', theme: 'discipline', nom: 'Sanctions cohérentes et pertinentes' },
+  { cle: 'autorite', domaine: 'personnalite', theme: 'discipline', nom: 'Autorité naturelle' },
+  { cle: 'collaboration', domaine: 'personnalite', theme: 'assistants', nom: 'Collaboration avec les assistants' },
+  { cle: 'courage', domaine: 'personnalite', theme: 'discipline', nom: 'Courage et prises de responsabilités' },
+  { cle: 'relationnel', domaine: 'personnalite', theme: 'parole', nom: 'Relationnel (délégué, dirigeants, capitaines, joueurs)' },
+  { cle: 'administratif', domaine: 'personnalite', theme: 'organisation', nom: 'Devoirs administratifs' },
+];
+// Niveaux 1 à 4, comme sur le rapport.
+export const NIVEAUX = [
+  { code: 'MS', nom: 'Manquement significatif' },
+  { code: 'PA', nom: 'Point à améliorer' },
+  { code: 'QA', nom: 'Qualité acquise' },
+  { code: 'PF', nom: 'Point fort' },
+];
 const TYPES_CONSEIL = ['conseil', 'exercice', 'constat'];
 
 export const estUnTheme = (cle) => THEMES.some((t) => t.cle === cle);
+export const estUnCritere = (cle) => CRITERES.some((c) => c.cle === cle);
 
 function entier(valeur, min, max, nom, erreurs) {
   const n = Number(valeur);
@@ -147,6 +186,21 @@ export function validerDebrief(corps) {
     a_travailler: String(c.a_travailler ?? '').trim().slice(0, 2000),
   };
   return erreurs.length > 0 ? { erreurs } : { debrief };
+}
+
+// Note d'un critère de la grille -> { niveau, auteur, raison }, ou { erreurs }.
+//   auteur : 'propose' (à confirmer), 'arbitre' (sa propre note) ou 'observateur' (rapport de la CDA),
+//   du moins au plus sûr : une note ne remplace jamais une note plus sûre
+export const AUTEURS = ['propose', 'arbitre', 'observateur'];
+export function validerNote(corps) {
+  const erreurs = [];
+  const note = {
+    niveau: entier(corps?.niveau, 1, NIVEAUX.length, 'niveau', erreurs),
+    auteur: corps?.auteur ?? 'arbitre',
+    raison: String(corps?.raison ?? '').trim().slice(0, 500),
+  };
+  if (!AUTEURS.includes(note.auteur)) erreurs.push('auteur inconnu');
+  return erreurs.length > 0 ? { erreurs } : { note };
 }
 
 // Conseil, exercice ou constat hors match, rattaché à un thème.
