@@ -13,7 +13,8 @@ module Serialisation {
                 "debut" => p.debut, "fin" => p.fin,
                 "cumul" => p.arrets.cumul, "arret" => p.arrets.debut,
                 "tap" => p.taPropose, "ta" => p.taAnnonce,
-                "a10" => p.alerte10, "areg" => p.alerteReg, "ata" => p.alerteTA
+                "a10" => p.alerte10, "areg" => p.alerteReg, "ata" => p.alerteTA,
+                "rap" => p.rappels
             });
         }
         return {
@@ -76,6 +77,7 @@ module Serialisation {
             p.alerte10 = x["a10"];
             p.alerteReg = x["areg"];
             p.alerteTA = x["ata"];
+            p.rappels = (x["rap"] == null) ? 0 : x["rap"];
             m.periodes.add(p);
         }
         return m;

@@ -15,6 +15,7 @@ class Periode {
     var alerte10;      // alertes déjà déclenchées pour cette période
     var alerteReg;
     var alerteTA;
+    var rappels;       // nombre de tranches de 10 min déjà rappelées (Echeances.rappeler)
 
     function initialize(typePeriode, depart, dureeMinutes) {
         type = typePeriode;
@@ -28,6 +29,7 @@ class Periode {
         alerte10 = false;
         alerteReg = false;
         alerteTA = false;
+        rappels = 0;
     }
 
     function demarrer(maintenant) {

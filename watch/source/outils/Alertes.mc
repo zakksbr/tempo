@@ -15,6 +15,15 @@ module Alertes {
         vibrer([new Attention.VibeProfile(100, 200)]);
     }
 
+    // Rappel de concentration : deux impulsions brèves, plus légères que les alertes.
+    function rappel() {
+        vibrer([
+            new Attention.VibeProfile(100, 120),
+            new Attention.VibeProfile(0, 120),
+            new Attention.VibeProfile(100, 120)
+        ]);
+    }
+
     // 10 min avant la fin d'une période, 10 min de pause.
     function longue() {
         vibrer([new Attention.VibeProfile(100, 1000)]);
