@@ -1,4 +1,4 @@
-// Client d'Ollama (modèle Qwen du serveur maison), pour mettre des notes au propre.
+// Client d'Ollama (modèle Qwen du serveur maison), qui remplace Claude quand il n'est pas disponible.
 // Réponse lue au fil de l'eau : sans carte graphique, un texte prend plusieurs minutes.
 const ATTENTE_MAX_MS = 15 * 60 * 1000;
 // Même taille de contexte que le réglage par défaut d'Ollama : le modèle n'est pas rechargé
