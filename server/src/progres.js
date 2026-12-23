@@ -7,9 +7,10 @@ import { observer, prioriser } from './tendances.js';
 const A_TRAVAILLER = ['frein', 'recul'];
 const THEMES_DU_BILAN = 4;
 const PISTES_PAR_THEME = 4;
+const ENSEIGNEMENTS_DU_BILAN = 6;
 const CONSTATS_PAR_THEME = 2;
 
-export function routesProgres(app, db, { compteRenduDe, physiqueDe }) {
+export function routesProgres(app, db, { compteRenduDe, physiqueDe, enseignements }) {
   function saison() {
     const passes = db.prepare('SELECT * FROM matchs ORDER BY date').all()
       .map((m) => ({ ...m, compteRendu: compteRenduDe(m.id)?.contenu }))
@@ -27,8 +28,8 @@ export function routesProgres(app, db, { compteRenduDe, physiqueDe }) {
     res.json({ priorites: prioriser(saison()) });
   });
 
-  // Pour Qwen : les observations, puis, pour chaque thème à travailler, les derniers constats
-  // et les conseils que l'arbitre a lui-même notés.
+  // Pour Qwen : les observations, puis, pour chaque thème à travailler, les derniers constats,
+  // les conseils que l'arbitre a lui-même notés et ce qu'il a retenu avec Claude.
   return function matiereDuBilan() {
     const donnees = saison();
     const { matchs, debriefs, conseils } = donnees;
@@ -43,6 +44,9 @@ export function routesProgres(app, db, { compteRenduDe, physiqueDe }) {
       .filter((c) => c.theme === theme && c.type !== 'constat' && !c.fait)
       .sort((a, b) => (a.type === 'exercice' ? 0 : 1) - (b.type === 'exercice' ? 0 : 1))
       .slice(0, PISTES_PAR_THEME));
-    return { observations, constats, pistes: pistes.map(({ theme, texte }) => ({ theme, texte })) };
+    // les conclusions tirées avec Claude : celles des thèmes à travailler et les générales, les dernières d'abord
+    const retenus = enseignements().filter((e) => e.theme === null || themes.includes(e.theme)).toReversed().slice(0, ENSEIGNEMENTS_DU_BILAN);
+    const sansId = ({ theme, texte }) => ({ theme, texte });
+    return { observations, constats, pistes: pistes.map(sansId), enseignements: retenus.map(sansId) };
   };
 }

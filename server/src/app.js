@@ -13,6 +13,7 @@
 //   Correction de la timeline : voir evenements.js
 //   Fichier Garmin, heatmap et sprints : voir physique.js
 //   Tendances de la saison : voir progres.js
+//   Ce qui vient d'une discussion avec Claude : voir claude.js
 //   Brouillons rédigés par Qwen : voir redactions.js, exemples.js
 //
 //   Montre (via l'appli Garmin Connect de l'iPhone)
@@ -23,6 +24,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { validerBilan, validerMatch, indexCouleur, dureeParDefaut } from './regles.js';
 import { aujourdhui, horodatage, libelles, versLocal } from './dates.js';
+import { routesClaude } from './claude.js';
 import { debriefsDuMatch, notesDuMatch, routesDebriefs } from './debriefs.js';
 import { journalDe, routesEvenements } from './evenements.js';
 import { routesExemples } from './exemples.js';
@@ -154,12 +156,13 @@ export function creerApp(db, { dossierWeb, redacteur = null } = {}) {
       .send(enMarkdown(m, cr.contenu, construireTimeline(cr.contenu, scoreDe(m, cr)), scoreDe(m, cr), { debriefs: debriefsDuMatch(db, m.id), notes: notesDuMatch(db, m.id) }));
   });
 
-  const enregistrerDebrief = routesDebriefs(app, db);
+  const completerDebrief = routesDebriefs(app, db);
   routesEvenements(app, db, { lireMatch: (id) => lireMatch.get(id), compteRenduDe, detailDe });
   const physiqueDe = routesPhysique(app, db, compteRenduDe);
-  const matiereDuBilan = routesProgres(app, db, { compteRenduDe, physiqueDe });
   const exemples = routesExemples(app, db);
-  routesRedactions(app, db, { redacteur, lireMatch: (id) => lireMatch.get(id), detailDe, physiqueDe, matiereDuBilan, exemples, enregistrerDebrief });
+  const enseignements = routesClaude(app, db, { completerDebrief, exemples });
+  const matiereDuBilan = routesProgres(app, db, { compteRenduDe, physiqueDe, enseignements });
+  routesRedactions(app, db, { redacteur, lireMatch: (id) => lireMatch.get(id), detailDe, physiqueDe, matiereDuBilan, exemples, completerDebrief });
 
   app.get('/api/montre', (req, res) => {
     const dernier = (type) => db.prepare('SELECT * FROM echanges WHERE type = ? ORDER BY id DESC LIMIT 1').get(type) ?? null;

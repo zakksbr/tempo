@@ -25,8 +25,6 @@ const FAITS_MAX = 5000;
 const MODELE_MAX = 1800;
 const A_COMPLETER = '[à préciser';
 
-const joindre = (...textes) => textes.map((t) => t?.trim()).filter(Boolean).join('\n');
-
 // Ce que l'arbitre a changé dans une proposition, avant de l'ajouter au débrief.
 function lireSaisie(corps) {
   return { ...validerDebrief(corps), theme: estUnTheme(corps?.theme) ? corps.theme : null };
@@ -39,7 +37,7 @@ function lireResultat({ type, resultat }) {
 }
 
 export function routesRedactions(app, db, services) {
-  const { redacteur, lireMatch, detailDe, physiqueDe, matiereDuBilan, exemples, enregistrerDebrief } = services;
+  const { redacteur, lireMatch, detailDe, physiqueDe, matiereDuBilan, exemples, completerDebrief } = services;
   const lire = db.prepare('SELECT * FROM redactions WHERE id = ?');
   const noter = db.prepare('UPDATE redactions SET etat = :etat, resultat = :resultat, erreur = :erreur, fini_le = :fini_le WHERE id = :id');
   const versApi = ({ demande, ...r }) => ({ ...r, titre: JSON.parse(demande).titre, resultat: lireResultat(r) });
@@ -183,12 +181,8 @@ export function routesRedactions(app, db, services) {
     if (!estUnTheme(theme)) return res.status(400).json({ erreur: 'choisissez le thème' });
     if (!garde.constat && !garde.a_travailler) return res.status(400).json({ erreur: 'texte vide' });
 
-    const actuel = detailDe(lireMatch(ligne.match_id)).debriefs.find((d) => d.theme === theme);
-    const debrief = validerDebrief({
-      constat: joindre(actuel?.constat, garde.constat),
-      a_travailler: joindre(actuel?.a_travailler, garde.a_travailler),
-    });
-    enregistrerDebrief(ligne.match_id, theme, debrief);
+    const debrief = completerDebrief(ligne.match_id, theme, garde);
+    if (!debrief) return res.status(400).json({ erreur: 'ce thème est déjà plein, raccourcissez-le d\'abord' });
     exemples.retenir({
       note: proposition.notes.join('\n'), theme, constat: garde.constat, a_travailler: garde.a_travailler,
       corrige: theme !== proposition.theme || garde.constat !== proposition.constat || garde.a_travailler !== proposition.a_travailler,

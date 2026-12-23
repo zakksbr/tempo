@@ -10,6 +10,7 @@
 //   DELETE /api/conseils/:id                suppression
 import { AUTEURS, estUnCritere, estUnTheme, validerConseil, validerDebrief, validerNote } from './regles.js';
 import { horodatage } from './dates.js';
+import { ajouterTexte } from './notes.js';
 import { situer } from './tendances.js';
 
 export const notesDuMatch = (db, id) => db.prepare('SELECT critere, niveau, auteur, raison FROM notes WHERE match_id = ?').all(id);
@@ -18,7 +19,10 @@ export function debriefsDuMatch(db, id) {
   return db.prepare('SELECT theme, constat, a_travailler FROM debriefs WHERE match_id = ?').all(id);
 }
 
-// Ajoute les routes et renvoie `enregistrer(matchId, theme, debrief)`, utile à la relecture des brouillons.
+const LIMITES = { constat: 5000, a_travailler: 2000 };
+
+// Ajoute les routes et renvoie `completer(matchId, theme, debrief)`, pour ce qui vient des
+// brouillons de Qwen et des discussions avec Claude.
 export function routesDebriefs(app, db) {
   // Un débrief vide est effacé.
   function enregistrer(id, theme, debrief) {
@@ -31,6 +35,16 @@ export function routesDebriefs(app, db) {
       ON CONFLICT (match_id, theme) DO UPDATE SET constat = :constat,
         a_travailler = :a_travailler, modifie_le = :modifie_le`)
       .run({ id, theme, ...debrief, modifie_le: horodatage() });
+  }
+
+  // Ajoute à la suite de ce qui est écrit, sans rien remplacer ni répéter.
+  // Renvoie le débrief complet, ou null s'il n'y a plus la place.
+  function completer(id, theme, ajout) {
+    const actuel = debriefsDuMatch(db, id).find((d) => d.theme === theme);
+    const debrief = Object.fromEntries(Object.keys(LIMITES).map((cle) => [cle, ajouterTexte(actuel?.[cle], ajout[cle])]));
+    if (Object.entries(LIMITES).some(([cle, limite]) => debrief[cle].length > limite)) return null;
+    enregistrer(id, theme, debrief);
+    return debrief;
   }
 
   const matchExiste = db.prepare('SELECT 1 FROM matchs WHERE id = ?');
@@ -110,5 +124,5 @@ export function routesDebriefs(app, db) {
     res.status(204).end();
   });
 
-  return enregistrer;
+  return completer;
 }

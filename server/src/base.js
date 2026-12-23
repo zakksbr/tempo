@@ -105,6 +105,13 @@ CREATE TABLE IF NOT EXISTS exemples (
   UNIQUE (note, theme)
 );
 
+CREATE TABLE IF NOT EXISTS enseignements (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  theme   TEXT,                               -- thème concerné, NULL si général
+  texte   TEXT    NOT NULL UNIQUE,            -- conclusion d'une discussion avec Claude, validée par l'arbitre
+  cree_le TEXT    NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS echanges (
   id     INTEGER PRIMARY KEY AUTOINCREMENT,
   date   TEXT NOT NULL,

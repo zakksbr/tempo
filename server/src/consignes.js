@@ -74,8 +74,9 @@ Consignes :
 1. "progres" : ce qui va mieux ou qui est acquis, en 1 à 3 phrases.
 2. "freins" : ce qui revient et le gêne, en 2 à 4 phrases. Appuie-toi sur les chiffres et sur ses constats. Si deux observations semblent liées, dis-le comme une hypothèse ("peut-être").
 3. "priorites" : 2 ou 3 pistes à travailler d'abord, choisies dans la liste numérotée. "piste" est son numéro, "pourquoi" dit en une phrase courte à quoi elle répond.
-4. N'utilise que ce qui est fourni. N'ajoute aucun chiffre, aucun conseil, aucune règle du jeu.
-5. Vouvoie-le, avec des mots de tous les jours. Pas de compliment ni de morale.`;
+4. Tiens compte de ce qu'il a déjà compris, sans le recopier. Si une observation récente le contredit, dis-le.
+5. N'utilise que ce qui est fourni. N'ajoute aucun chiffre, aucun conseil, aucune règle du jeu.
+6. Vouvoie-le, avec des mots de tous les jours. Pas de compliment ni de morale.`;
 
 const FORMAT_BILAN = {
   type: 'object',
@@ -189,18 +190,19 @@ export function lireDebrief(reponse, { source, idees }) {
   return [...ranges, ...oubliees].map((p, n) => ({ n, ...p }));
 }
 
-export function demandeBilan({ observations, constats, pistes }) {
+export function demandeBilan({ observations, constats, pistes, enseignements = [] }) {
   const nomDuTheme = (cle) => THEMES.find((t) => t.cle === cle).nom;
   const blocs = [
     ['Observations', enListe(observations.map((o) => `${o.titre} (${SENS[o.sens]}) : ${o.texte}`))],
     ['Ses derniers constats', enListe(constats.map((c) => `${nomDuTheme(c.theme)} : ${c.constat.replace(/\n/g, ' ; ').slice(0, CONSTAT_MAX)}`))],
+    ['Ce qu\'il a déjà compris de son arbitrage', enListe(enseignements.map((e) => (e.theme ? `${nomDuTheme(e.theme)} : ${e.texte}` : e.texte)))],
     ['Pistes', numeroter(pistes.map((p) => `${nomDuTheme(p.theme)} : ${p.texte}`))],
   ].filter(([, contenu]) => contenu);
   return {
     consignes: CONSIGNES_BILAN,
     format: FORMAT_BILAN,
     pistes,
-    source: [...observations.map((o) => `${o.titre} ${o.texte}`), ...constats.map((c) => c.constat), ...pistes.map((p) => p.texte)].join('\n'),
+    source: [...observations.map((o) => `${o.titre} ${o.texte}`), ...constats.map((c) => c.constat), ...pistes.map((p) => p.texte), ...enseignements.map((e) => e.texte)].join('\n'),
     texte: `${blocs.map(([titre, contenu]) => `${titre} :\n${contenu}`).join('\n\n')}\n\nRéponds en JSON.`,
   };
 }

@@ -31,3 +31,10 @@ export function couperEnDeux(texte) {
   const coupe = texte.match(/^(.+?[.!?])\s+(\S.*)$/s) ?? texte.match(/^(.+?)\n+(\S.*)$/s) ?? texte.match(/^(.+?),?\s+(?:et|mais)\s+(\S.*)$/s);
   return coupe ? [enPhrase(coupe[1]), enPhrase(coupe[2])] : [texte, texte];
 }
+
+// Texte complété d'une ligne, sauf si elle y est déjà.
+export function ajouterTexte(actuel = '', ajout = '') {
+  const [debut, suite] = [actuel.trim(), ajout.trim()];
+  if (!suite || debut.includes(suite)) return debut;
+  return debut ? `${debut}\n${suite}` : suite;
+}
