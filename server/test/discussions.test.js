@@ -12,7 +12,7 @@ let serveur;
 let url;
 let base;
 const demandes = [];
-let repondre = async () => ({ reponse: 'Bien.', propositions: [] });
+let repondre = async () => ({ reponse: 'Bien.' });
 const claude = { modele: 'sonnet', demander: (d) => { demandes.push(d); return repondre(d); } };
 
 async function api(method, chemin, corps) {
@@ -38,78 +38,95 @@ before(async () => {
 });
 after(() => serveur.close());
 
-test('question posée, réponse gardée, suite de la discussion', async () => {
+test('débrief : tout le match envoyé, grille remplie, puis validée d\'un coup', async () => {
   const id = await nouveauMatch();
-  assert.equal((await api('POST', `/claude/match-${id}`, { question: ' Analyse. ' })).status, 202);
+  await api('PUT', `/matchs/${id}/bilan`, { bilan: 'tjrs ds l\'axe', ressenti: 3 });
+  await api('PUT', `/matchs/${id}/notes/courage`, { niveau: 1, auteur: 'observateur' });
+  repondre = async () => ({
+    reponse: 'Bon match.',
+    criteres: [
+      { critere: 'diagonale', niveau: 'PA', raison: 'Trop axial.' }, { critere: 'courage', niveau: 'PF', raison: 'x' },
+      { critere: 'meteo', niveau: 'PA', raison: 'x' }, { critere: 'fautes', niveau: 'ZZ', raison: 'x' }, null,
+    ],
+    exercice: { theme: 'placement', texte: 'Angle opposé à l\'assistant.' },
+    retenir: 'Trop axial dans les matchs calmes.',
+  });
+  assert.equal((await api('POST', `/claude/match-${id}`, { question: ' Débriefe. ' })).status, 202);
   const [e] = await attendre(`match-${id}`);
-  assert.deepEqual([e.question, e.reponse, e.etat, e.demande], ['Analyse.', 'Bien.', 'pret', undefined]);
-  await api('POST', `/claude/match-${id}`, { question: 'Et le placement ?' });
+  assert.deepEqual([e.question, e.reponse, e.par, e.demande], ['Débriefe.', 'Bon match.', 'claude', undefined]);
+  assert.deepEqual(e.aGarder.map((p) => [p.type, p.etat]), [['exercice', 'propose'], ['retenir', 'propose']]);
+  assert.match(demandes.at(-1).texte, /CUB - MED[\s\S]*Ses notes à chaud :\ntjrs ds l'axe[\s\S]*courage \(.*\) : MS[\s\S]*Arbitre : Débriefe\.$/);
+
+  const notes = async () => Object.fromEntries((await api('GET', `/matchs/${id}`)).corps.notes.map((n) => [n.critere, [n.niveau, n.auteur]]));
+  assert.deepEqual(await notes(), { courage: [1, 'observateur'], diagonale: [2, 'propose'] });
+
+  // la conclusion est retirée, le reste validé
+  assert.equal((await api('PUT', `/claude/echanges/${e.id}/a-garder/1`, { garder: false })).corps.aGarder[1].etat, 'ecarte');
+  await api('POST', `/matchs/${id}/valider`);
+  await api('POST', `/matchs/${id}/valider`); // un deuxième appui n'ajoute rien
+  assert.deepEqual(await notes(), { courage: [1, 'observateur'], diagonale: [2, 'arbitre'] });
+  assert.deepEqual((await api('GET', '/debriefs')).corps.conseils.map((c) => c.texte), ['Angle opposé à l\'assistant.']);
+  assert.deepEqual((await api('GET', '/enseignements')).corps, []);
+});
+
+test('réponse à Claude : la suite est envoyée, l\'exercice corrigé remplace le premier', async () => {
+  const id = await nouveauMatch();
+  const avant = (await api('GET', '/debriefs')).corps.conseils.length;
+  const exercice = (texte) => async () => ({ reponse: 'Noté.', criteres: [], exercice: { theme: 'parole', texte }, retenir: '' });
+  repondre = exercice('Un');
+  await api('POST', `/claude/match-${id}`, { question: 'Débriefe.' });
   await attendre(`match-${id}`);
-  assert.match(demandes.at(-1).texte, new RegExp(`identifiant ${id}\\.[\\s\\S]*Arbitre : Analyse\\.\\nToi : Bien\\.\\n\\nArbitre : Et le placement \\?$`));
+  repondre = exercice('Deux');
+  await api('POST', `/claude/match-${id}`, { question: 'Non, autre chose.' });
+  await attendre(`match-${id}`);
+  assert.match(demandes.at(-1).texte, /Arbitre : Débriefe\.\nToi : Noté\.\n\nArbitre : Non, autre chose\.$/);
+  await api('POST', `/matchs/${id}/valider`);
+  assert.deepEqual((await api('GET', '/debriefs')).corps.conseils.slice(avant).map((c) => c.texte), ['Deux']);
+});
+
+test('saison : la conclusion se garde une seule fois', async () => {
+  repondre = async () => ({ reponse: 'Vu.', retenir: 'Décroche quand le match est calme.' });
+  await api('POST', '/claude/saison', { question: 'Fais le point.' });
+  const [e] = await attendre('saison');
+  const garder = () => api('PUT', `/claude/echanges/${e.id}/a-garder/0`, { garder: true });
+  assert.equal((await garder()).corps.aGarder[0].etat, 'garde');
+  assert.equal((await garder()).status, 404);
+  assert.equal((await api('GET', '/enseignements')).corps.at(-1).texte, 'Décroche quand le match est calme.');
 });
 
 test('refus : sujet inconnu, question vide, réponse déjà en cours', async () => {
   assert.equal((await api('POST', '/claude/match-9999', { question: 'x' })).status, 404);
-  assert.equal((await api('POST', '/claude/theme-meteo', { question: 'x' })).status, 404);
+  assert.equal((await api('POST', '/claude/meteo', { question: 'x' })).status, 404);
   assert.equal((await api('POST', '/claude/saison', { question: ' ' })).status, 400);
   let finir;
   repondre = () => new Promise((ok) => { finir = ok; });
   await api('POST', '/claude/saison', { question: 'Un' });
   assert.equal((await api('POST', '/claude/saison', { question: 'Deux' })).status, 409);
-  finir({ reponse: 'Fini.', propositions: [] });
-  assert.equal((await attendre('saison')).length, 1);
-});
-
-test('propositions : les inutilisables écartées, les autres ajoutées une seule fois', async () => {
-  const id = await nouveauMatch();
-  await api('PUT', `/matchs/${id}/notes/courage`, { niveau: 1, auteur: 'observateur' });
-  repondre = async () => ({ reponse: 'Voici.', propositions: [
-    { type: 'debrief', theme: 'placement', constat: 'J\'étais trop dans l\'axe.', mots: 'tjrs ds l\'axe' },
-    { type: 'critere', critere: 'diagonale', niveau: 'PA', raison: 'Trop axial.' },
-    { type: 'critere', critere: 'courage', niveau: 'PF', raison: 'x' },
-    { type: 'retenir', texte: 'Trop axial dans les matchs calmes.' },
-    { type: 'debrief', theme: 'meteo', constat: 'x' }, { type: 'exercice', theme: 'placement' }, null,
-  ] });
-  await api('POST', `/claude/match-${id}`, { question: 'jsuis tjrs ds l\'axe' });
-  const [e] = await attendre(`match-${id}`);
-  assert.deepEqual(e.propositions.map((p) => p.type), ['debrief', 'critere', 'critere', 'retenir']);
-  const garder = (n) => api('POST', `/claude/echanges/${e.id}/garder`, { n });
-  assert.equal((await garder(0)).corps.debrief.constat, 'J\'étais trop dans l\'axe.');
-  assert.equal((await garder(0)).status, 409);
-  assert.equal((await garder(1)).corps.note.niveau, 2);
-  assert.match((await garder(2)).corps.erreur, /observateur/);
-  await garder(3);
-  assert.equal((await garder(9)).status, 404);
-  assert.equal((await api('GET', '/enseignements')).corps.at(-1).texte, 'Trop axial dans les matchs calmes.');
-  assert.equal(base.prepare('SELECT note FROM exemples').get().note, 'tjrs ds l\'axe');
-});
-
-test('un débrief n\'est proposé que sur un match, avec les seuls mots de l\'arbitre', async () => {
-  const debrief = { type: 'debrief', theme: 'parole', constat: 'Voix posée.', mots: 'inventé' };
-  repondre = async () => ({ reponse: 'Ok.', propositions: [debrief, { type: 'exercice', theme: 'parole', texte: 'Phrases prêtes' }] });
-  await api('POST', '/claude/theme-parole', { question: 'Alors ?' });
-  assert.deepEqual((await attendre('theme-parole'))[0].propositions, [{ type: 'exercice', theme: 'parole', texte: 'Phrases prêtes' }]);
-  const id = await nouveauMatch();
-  await api('POST', `/claude/match-${id}`, { question: 'Alors ?' });
-  assert.equal((await attendre(`match-${id}`))[0].propositions[0].mots, '');
+  await new Promise((ok) => { setTimeout(ok, 10); });
+  finir({ reponse: 'Fini.' });
+  assert.equal((await attendre('saison')).at(-1).reponse, 'Fini.');
 });
 
 test('échec affiché puis remplacé par l\'essai suivant, réponse arrêtée', async () => {
+  const id = await nouveauMatch();
   repondre = async () => { throw new Error('limite atteinte'); };
-  await api('POST', '/claude/theme-sifflet', { question: 'Un' });
-  assert.equal((await attendre('theme-sifflet'))[0].erreur, 'limite atteinte');
+  await api('POST', `/claude/match-${id}`, { question: 'Un' });
+  assert.equal((await attendre(`match-${id}`))[0].erreur, 'limite atteinte');
   repondre = ({ signal }) => new Promise((_, non) => { signal.addEventListener('abort', () => non(new Error('arrêté'))); });
-  const { corps } = await api('POST', '/claude/theme-sifflet', { question: 'Deux' });
-  assert.equal((await api('GET', '/claude/theme-sifflet')).corps.length, 1);
+  const { corps } = await api('POST', `/claude/match-${id}`, { question: 'Deux' });
+  assert.equal((await api('GET', `/claude/match-${id}`)).corps.length, 1);
   assert.equal((await api('DELETE', `/claude/echanges/${corps.id}`)).status, 204);
-  assert.deepEqual((await api('GET', '/claude/theme-sifflet')).corps, []);
+  assert.deepEqual((await api('GET', `/claude/match-${id}`)).corps, []);
+  repondre = async () => ({ reponse: 'Libre.' }); // la file n'est pas bloquée
+  await api('POST', `/claude/match-${id}`, { question: 'Trois' });
+  assert.equal((await attendre(`match-${id}`))[0].reponse, 'Libre.');
 });
 
-test('sans jeton, Claude n\'est pas proposé', async () => {
+test('ni Claude ni Qwen : rien n\'est proposé', async () => {
   const sans = creerApp(ouvrirBase(':memory:')).listen(0);
   await new Promise((ok) => { sans.once('listening', ok); });
   const adresse = `http://localhost:${sans.address().port}/api/claude`;
-  assert.equal(await (await fetch(adresse)).json(), null);
+  assert.deepEqual(await (await fetch(adresse)).json(), { claude: false, qwen: false });
   assert.equal((await fetch(`${adresse}/saison`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"question":"x"}' })).status, 503);
   sans.close();
 });

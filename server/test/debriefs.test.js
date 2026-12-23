@@ -1,4 +1,4 @@
-// Tests des débriefs et des conseils par thème.
+// Grille, conseils, anciens constats, et ce qui est gardé en mémoire.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { ouvrirBase } from '../src/base.js';
@@ -28,23 +28,30 @@ async function nouveauMatch() {
   return r.corps.id;
 }
 
-test('débrief : enregistré par thème, visible dans le match, la liste et l\'ensemble', async () => {
+const debriefDe = async (id) => (await api('GET', '/api/matchs')).corps.find((m) => m.id === id).debrief;
+
+test('ancien constat : enregistré par thème, visible dans le match et l\'ensemble, effacé s\'il est vide', async () => {
   const id = await nouveauMatch();
   const r = await api('PUT', `/api/matchs/${id}/debrief/placement`, { constat: ' Trop dans l\'axe. ', a_travailler: 'Coin de surface' });
   assert.equal(r.status, 200);
   await api('PUT', `/api/matchs/${id}/debrief/placement`, { constat: 'Mieux en 2e.' });
-
-  const match = await api('GET', `/api/matchs/${id}`);
-  assert.deepEqual(match.corps.debriefs, [{ theme: 'placement', constat: 'Mieux en 2e.', a_travailler: '' }]);
-  assert.equal((await api('GET', '/api/matchs')).corps.find((m) => m.id === id).debriefe, true);
+  assert.deepEqual((await api('GET', `/api/matchs/${id}`)).corps.debriefs, [{ theme: 'placement', constat: 'Mieux en 2e.', a_travailler: '' }]);
   assert.ok((await api('GET', '/api/debriefs')).corps.debriefs.some((d) => d.match_id === id));
+  await api('PUT', `/api/matchs/${id}/debrief/placement`, { constat: '  ' });
+  assert.deepEqual((await api('GET', `/api/matchs/${id}`)).corps.debriefs, []);
 });
 
-test('débrief vidé : effacé, le match redevient à débriefer', async () => {
+test('état du débrief : à faire, à valider, fait, et rien pour un match à venir ou à la touche', async () => {
   const id = await nouveauMatch();
-  await api('PUT', `/api/matchs/${id}/debrief/physique`, { constat: 'En forme.' });
-  await api('PUT', `/api/matchs/${id}/debrief/physique`, { constat: '  ' });
-  assert.equal((await api('GET', '/api/matchs')).corps.find((m) => m.id === id).debriefe, false);
+  assert.equal(await debriefDe(id), 'a_faire');
+  await api('PUT', `/api/matchs/${id}/notes/fautes`, { niveau: 2, auteur: 'propose' });
+  assert.equal(await debriefDe(id), 'a_valider');
+  await api('POST', `/api/matchs/${id}/valider`);
+  assert.equal(await debriefDe(id), 'fait');
+  const aVenir = await api('POST', '/api/matchs', { date: '2099-01-01T15:00', equipe_dom: 'A', equipe_ext: 'B' });
+  assert.equal(await debriefDe(aVenir.corps.id), null);
+  const touche = await api('POST', '/api/matchs', { date: '2026-01-01T15:00', equipe_dom: 'A', equipe_ext: 'B', role: 1 });
+  assert.equal(await debriefDe(touche.corps.id), null);
 });
 
 test('débrief refusé : thème ou match inconnus', async () => {
@@ -106,24 +113,30 @@ test('grille : une note proposée se confirme et ne remplace jamais une note plu
   const noter = (critere, note) => api('PUT', `/api/matchs/${id}/notes/${critere}`, note);
   await noter('fautes', { niveau: 2, auteur: 'propose' });
   await noter('courage', { niveau: 1, auteur: 'observateur' });
-  const { corps } = await api('POST', `/api/matchs/${id}/notes/confirmer`);
-  assert.deepEqual(corps.map((n) => [n.critere, n.auteur]).sort(), [['courage', 'observateur'], ['fautes', 'arbitre']]);
+  const { corps } = await api('POST', `/api/matchs/${id}/valider`);
+  assert.deepEqual(corps.notes.map((n) => [n.critere, n.auteur]).sort(), [['courage', 'observateur'], ['fautes', 'arbitre']]);
   assert.equal((await noter('fautes', { niveau: 4, auteur: 'propose' })).status, 409);
   assert.equal((await noter('courage', { niveau: 4 })).status, 409);
   assert.equal((await noter('courage', { niveau: null })).status, 409);
 });
 
-test('ajouts venus de Claude : à la suite, sans dépasser la place, avec les mots gardés pour Qwen', async () => {
+test('notes à chaud ajoutées par le connecteur : à la suite, sans dépasser la place', async () => {
   const id = await nouveauMatch();
-  const ajouter = (corps) => api('POST', `/api/matchs/${id}/ajouts`, corps);
-  await api('PUT', `/api/matchs/${id}/debrief/parole`, { constat: 'Début.', a_travailler: 'Phrases prêtes.' });
-  const r = await ajouter({ theme: 'parole', constat: 'Suite.', mots: 'la suite koi' });
-  assert.deepEqual(r.corps, { theme: 'parole', constat: 'Début.\nSuite.', a_travailler: 'Phrases prêtes.' });
-  assert.equal((await ajouter({ theme: 'parole', constat: 'x'.repeat(4995) })).status, 400);
-  assert.equal((await api('GET', `/api/matchs/${id}`)).corps.debriefs[0].constat, 'Début.\nSuite.');
-  assert.equal((await ajouter({ theme: 'meteo', constat: 'x' })).status, 400);
-  assert.equal((await ajouter({ theme: 'parole' })).status, 400);
+  const ajouter = (bilan) => api('POST', `/api/matchs/${id}/ajouts`, { bilan });
+  await ajouter('Match calme.');
+  assert.deepEqual((await ajouter(' Froid. ')).corps, { bilan: 'Match calme.\nFroid.' });
+  assert.deepEqual((await ajouter('Froid.')).corps, { bilan: 'Match calme.\nFroid.' }); // renvoyé : pas de doublon
+  assert.equal((await ajouter('x'.repeat(4995))).status, 400);
+  assert.equal((await ajouter('')).status, 400);
   assert.equal((await api('POST', '/api/matchs/9999/ajouts', { bilan: 'x' })).status, 404);
+});
+
+test('conclusions et exemples : gardés, relus, oubliés', async () => {
   const [e] = (await api('POST', '/api/enseignements', { texte: 'Perd ses moyens face aux dirigeants', theme: 'parole' })).corps;
+  assert.equal(e.theme, 'parole');
+  assert.equal((await api('POST', '/api/enseignements', { texte: 'x'.repeat(401) })).status, 400);
+  assert.equal((await api('POST', '/api/enseignements', { texte: 'x', theme: 'meteo' })).status, 400);
   assert.deepEqual((await api('DELETE', `/api/enseignements/${e.id}`)).corps, []);
+  assert.equal((await api('POST', '/api/exemples', { note: 'tjrs ds l\'axe', theme: 'placement', constat: 'Trop axial.' })).status, 201);
+  assert.equal((await api('POST', '/api/exemples', { note: 'x', theme: 'placement' })).status, 400);
 });
