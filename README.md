@@ -68,6 +68,8 @@ flowchart LR
 | `POST /api/exemples` | Reprise de débriefs | Exemple donné au modèle : mots d'origine et texte validé |
 | `POST /api/matchs/{id}/ajouts` | Connecteur Claude | Ajout aux notes à chaud ou à un thème du débrief |
 | `GET /api/enseignements`, `POST /api/enseignements`, `DELETE /api/enseignements/{id}` | Connecteur Claude, dashboard | Conclusions retenues avec Claude |
+| `GET /api/claude/{sujet}`, `POST /api/claude/{sujet}` | Dashboard | Discussion avec Claude sur `saison`, `match-{id}` ou `theme-{cle}` |
+| `POST /api/claude/echanges/{n}/garder`, `DELETE /api/claude/echanges/{n}` | Dashboard | Ajouter une proposition de Claude, effacer un échange |
 | `GET /api/progres` | Dashboard | Critères à travailler au prochain match, avec la raison et les exercices notés |
 | `GET /api/bilans`, `POST /api/bilans` | Dashboard | Point sur la saison rédigé par le modèle |
 | `PUT /api/redactions/{n}`, `DELETE /api/redactions/{n}`, `POST /api/redactions/{n}/relancer` | Dashboard | Relire, effacer ou relancer un brouillon |
@@ -90,9 +92,11 @@ Progrès : le serveur choisit sans modèle les trois critères à travailler au 
 
 Développement : `npm run dev` dans `server/` (API) et dans `web/` (dashboard, appels `/api` renvoyés vers le serveur) ; `npm test` dans `server/` pour les tests de l'API.
 
-Connecteur Claude : `mcp/` tourne sur l'ordinateur, dans l'appli Claude, et passe par Tailscale. Claude lit la saison, un match ou un thème, et ajoute aux notes, au débrief, à la grille ou aux exercices ce que l'arbitre a accepté dans la discussion. Il ne supprime rien et ne touche ni aux scores, ni aux timelines, ni aux notes d'un observateur. Les matchs lus pour répondre à une question sont transmis à Claude. `node mcp/assembler.js` crée l'extension à installer.
+Discussions avec Claude : « Demander à Claude », sur un match, un thème ou la saison, fait répondre Claude directement dans Tempo (`server/src/discussions.js`). Le serveur appelle Claude Code avec le jeton d'un abonnement (`CLAUDE_CODE_OAUTH_TOKEN`), jamais avec une clé API : rien n'est facturé à l'usage. Claude n'a que des outils de lecture sur Tempo ; ce qu'il propose d'ajouter attend un appui de l'arbitre. Les matchs lus pour répondre sont transmis à Claude.
 
-Qwen profite de ces échanges (`server/src/claude.js`) : les textes gardés lui servent d'exemples, et les conclusions retenues de matière pour son résumé de la saison.
+Connecteur Claude : `mcp/` tourne aussi sur l'ordinateur, dans l'appli Claude, et passe par Tailscale. Claude lit la saison, un match ou un thème, et ajoute aux notes, au débrief, à la grille ou aux exercices ce que l'arbitre a accepté dans la discussion. Il ne supprime rien et ne touche ni aux scores, ni aux timelines, ni aux notes d'un observateur. Les matchs lus pour répondre à une question sont transmis à Claude. `node mcp/assembler.js` crée l'extension à installer.
+
+Qwen profite de ces échanges (`server/src/claude.js`) : les textes gardés lui servent d'exemples, les conclusions retenues et les dernières discussions de matière pour son résumé de la saison.
 
 ## Organisation du dépôt
 
