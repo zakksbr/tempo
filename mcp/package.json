@@ -1,0 +1,14 @@
+{
+  "name": "tempo-connecteur",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Connecteur Claude de Tempo : serveur MCP local, en lecture seule",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "assembler": "node assembler.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
