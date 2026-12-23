@@ -288,8 +288,9 @@ textarea::placeholder, input::placeholder { color: #8E8E94; }
 .a-garder p { padding: 0; }
 .a-garder strong { font-weight: 600; }
 .a-garder .action { padding: 0; }
-.discussion form { display: flex; align-items: flex-end; gap: 14px; padding: 8px 0; border-top: 1px solid var(--trait); }
-.discussion textarea { flex: 1; margin: 0; overflow: hidden; resize: none; }
+.revenir { padding-top: 10px; }
+.revenir .choix { padding-top: 10px; }
+.discussion textarea, .debrief .discussion textarea { width: 100%; margin: 0; overflow: hidden; resize: none; }
 
 /* Grille JAD */
 .niveau h3 { margin: 0; padding: 18px var(--marge) 2px; font-size: 17px; }

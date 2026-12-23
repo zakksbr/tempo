@@ -1,6 +1,5 @@
 // Débrief d'un match : les notes à chaud, ce que Claude ou Qwen en tire, la grille JAD remplie d'après
-// elles, et un seul bouton pour valider. Une fois validé, Qwen le retient.
-import { useState } from 'react';
+// elles, et un seul bouton pour valider. Une fois validé, Qwen le retient ; on peut y revenir.
 import { api } from '../../api.js';
 import { useEnregistrement } from '../../enregistrement.js';
 import { RESSENTIS, THEMES } from '../../regles.js';
@@ -36,8 +35,7 @@ export default function Debrief({ m, debriefs, notes, onBilan, onNotes, relireNo
   const { noter, etat, reessayer } = useEnregistrement((bilan) => api.noterBilan(m.id, bilan));
   const sujet = `match-${m.id}`;
   const discussion = useReponses(api.discussion, sujet, relireNotes);
-  const { branche, liste, attendue, erreur, faire } = discussion;
-  const [valide, setValide] = useState(false);
+  const { liste, attendue, erreur, faire } = discussion;
 
   function changer(changement) {
     const bilan = { bilan: m.bilan, ressenti: m.ressenti, ...changement };
@@ -50,10 +48,11 @@ export default function Debrief({ m, debriefs, notes, onBilan, onNotes, relireNo
       const { notes: validees } = await api.validerDebrief(m.id);
       onNotes(() => validees);
     });
-    if (fait) { setValide(true); onEnregistre(); }
+    if (fait) onEnregistre();
   };
 
-  const aValider = !attendue && (notes.some((n) => n.auteur === 'propose') || resteAGarder(liste));
+  const aValider = !attendue && (notes.some((n) => n.auteur === 'propose') || resteAGarder(liste) || liste.some((e) => e.debrief && !e.valide));
+  const valide = !attendue && !aValider && notes.length > 0;
   return (
     <div className="debrief">
       <h2><label htmlFor="bilan">Vos notes à chaud</label></h2>
@@ -63,8 +62,9 @@ export default function Debrief({ m, debriefs, notes, onBilan, onNotes, relireNo
         onChoisir={(i) => changer({ ressenti: m.ressenti === i + 1 ? null : i + 1 })} />
       <EtatEnregistrement etat={etat} reessayer={reessayer} />
 
-      <Discussion discussion={discussion} sujet={sujet} titre="Le débrief" question="Débriefe ce match." principal={!aValider}
-        branche={branche} invite="Débriefer avec"
+      <Discussion discussion={discussion} sujet={sujet} titre="Le débrief" principal={!aValider}
+        premiere={{ question: 'Débriefe ce match.', invite: 'Débriefer avec' }}
+        refaire={{ question: 'Refais ce débrief.', invite: 'Refaire avec' }}
         avant={() => api.noterBilan(m.id, { bilan: m.bilan, ressenti: m.ressenti })}>
         <AGarder discussion={discussion} action={{ nom: 'Retirer', garder: false }} />
       </Discussion>
@@ -76,7 +76,7 @@ export default function Debrief({ m, debriefs, notes, onBilan, onNotes, relireNo
           {erreur && <p className="erreur">{erreur}</p>}
         </div>
       )}
-      {valide && !aValider && <p className="precision valide" role="status">Débrief validé.{(m.bilan || debriefs.length > 0) && ' Qwen le retient.'}</p>}
+      {valide && <p className="precision valide" role="status">Débrief validé.{(m.bilan || debriefs.length > 0) && ' Qwen le retient.'}</p>}
       <AnciensConstats debriefs={debriefs} />
     </div>
   );

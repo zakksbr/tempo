@@ -36,8 +36,9 @@ export default function Progres({ matchs, suivi, grand, onModifie }) {
         <div className={grand ? 'deux-colonnes-egales' : undefined}>
           <div>
             <Priorites priorites={progres.priorites} onIntegre={toutRelire} />
-            <Discussion discussion={discussion} sujet="saison" titre="Le point sur la saison" branche={{ claude: discussion.branche.claude }} invite="Faire le point avec"
-              question="Fais le point sur ma saison et aide-moi à préparer mon prochain match.">
+            <Discussion discussion={discussion} sujet="saison" titre="Le point sur la saison"
+              premiere={{ question: 'Fais le point sur ma saison et aide-moi à préparer mon prochain match.', invite: 'Faire le point avec' }}
+              refaire={{ question: 'Refais le point sur ma saison.', invite: 'Refaire le point avec' }}>
               <AGarder discussion={discussion} action={{ nom: 'Garder', garder: true }} onFait={toutRelire} />
             </Discussion>
           </div>
