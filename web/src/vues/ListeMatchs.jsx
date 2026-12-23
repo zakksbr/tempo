@@ -5,6 +5,7 @@ import Entete from './Entete.jsx';
 import { Logo } from './Logo.jsx';
 import Segments from './Segments.jsx';
 
+const DEBRIEFS = { a_faire: 'débrief à faire', a_valider: 'débrief à valider' };
 const FILTRES = ['Tous', 'À venir', 'Terminés'];
 
 function Equipe({ nom, couleur, buts }) {
@@ -21,11 +22,11 @@ function Match({ m, choisi }) {
   const details = [CATEGORIES[m.categorie], m.role === 1 && 'assistant', !m.aVenir && !m.termine && 'sans timeline'];
   const h = heure(m.date);
   return (
-    <a className={`match${choisi ? ' choisi' : ''}`} href={`#/match/${m.id}`} aria-current={choisi ? 'page' : undefined}>
+    <a className={`match${choisi ? ' choisi' : ''}`} href={`#/match/${m.id}${DEBRIEFS[m.debrief] ? '/debrief' : ''}`} aria-current={choisi ? 'page' : undefined}>
       <Equipe nom={nomDom(m)} couleur={m.couleur_dom} buts={m.score?.[0]} />
       <Equipe nom={nomExt(m)} couleur={m.couleur_ext} buts={m.score?.[1]} />
       <span className="quand">
-        {jourCourt(m.date)}{h && ` à ${h}`}, {details.filter(Boolean).join(', ')}
+        {jourCourt(m.date)}{h && ` à ${h}`}, {details.filter(Boolean).join(', ')}{DEBRIEFS[m.debrief] && <>, <span className="a-faire">{DEBRIEFS[m.debrief]}</span></>}
       </span>
     </a>
   );
