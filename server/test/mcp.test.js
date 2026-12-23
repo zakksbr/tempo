@@ -55,12 +55,12 @@ test('protocole : ouverture, liste des outils, méthode inconnue', async () => {
   assert.equal(result.protocolVersion, '2025-03-26');
   processus.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
   const { result: { tools } } = await demander('tools/list');
-  assert.deepEqual(tools.map((t) => t.name), ['saison', 'match', 'theme']);
-  assert.ok(tools.every((t) => t.annotations.readOnlyHint));
+  assert.deepEqual(tools.map((t) => t.name), ['saison', 'match', 'theme', 'ajouter_notes', 'ajouter_debrief', 'noter_critere', 'exercice', 'retenir']);
+  assert.deepEqual(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name), ['saison', 'match', 'theme']);
   assert.equal((await demander('resources/list')).error.code, -32601);
 });
 
-test('outils : saison, match avec ou sans timeline, thème, sans rien écrire dans Tempo', async () => {
+test('lecture : saison, match avec ou sans timeline, thème, sans rien écrire dans Tempo', async () => {
   const { outil } = lancer(url);
   const saison = (await outil('saison')).content[0].text;
   assert.match(saison, /- 2026-01-10 : Cubnezais 1-0 MED, central/);
@@ -71,8 +71,35 @@ test('outils : saison, match avec ou sans timeline, thème, sans rien écrire da
   assert.match((await outil('match', { match: '2' })).content[0].text, /Pas de timeline[\s\S]*Coup de sifflet net : PF/);
   assert.match((await outil('match', { match: '2025-01-01' })).content[0].text, /Aucun match .*2026-01-17 PAU - TAI/);
   const theme = (await outil('theme', { theme: 'placement' })).content[0].text;
-  assert.match(theme, /Trop dans l'axe\.[\s\S]*## Exercices\n\n- Tenir la diagonale/);
+  assert.match(theme, /Trop dans l'axe\.[\s\S]*## Exercices\n\n- n° 1 : Tenir la diagonale/);
   assert.ok(requetes.length > 0 && requetes.every((m) => m === 'GET'));
+});
+
+test('écriture : ajouts à la suite, note remplacée, observateur protégé, conclusion retenue', async () => {
+  const { outil } = lancer(url);
+  const dire = async (nom, p) => { const r = await outil(nom, p); return [r.isError === true, r.content[0].text]; };
+  const lireMatch = async () => (await fetch(`${url}/api/matchs/1`)).json();
+
+  await dire('ajouter_notes', { match: '2026-01-10', texte: 'Match calme.' });
+  await dire('ajouter_notes', { match: '2026-01-10', texte: 'Froid.' });
+  assert.equal((await lireMatch()).match.bilan, 'Match calme.\nFroid.');
+
+  const ajout = { match: '2026-01-10', theme: 'placement', constat: 'Mieux en 2e mi-temps.', mots: 'c t mieux en 2e' };
+  await dire('ajouter_debrief', ajout);
+  await dire('ajouter_debrief', ajout); // renvoyé : pas de doublon
+  assert.equal((await lireMatch()).debriefs[0].constat, 'Trop dans l\'axe.\nMieux en 2e mi-temps.');
+
+  const [, note] = await dire('noter_critere', { match: '1', critere: 'diagonale', niveau: 'QA', raison: 'Angle tenu.' });
+  assert.match(note, /QA\. Angle tenu\.\nNote remplacée : PA \(à confirmer\)\. Trop axial\./);
+  await fetch(`${url}/api/matchs/1/notes/courage`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{"niveau":1,"auteur":"observateur"}' });
+  assert.deepEqual(await dire('noter_critere', { match: '1', critere: 'courage', niveau: 'PF', raison: 'x' }), [true, 'Rien n\'a été enregistré : note déjà donnée par l\'observateur.']);
+
+  assert.match((await dire('exercice', { acquis: 1 }))[1], /acquis : Tenir la diagonale/);
+  assert.match((await dire('exercice', { theme: 'sifflet', texte: 'Varier le sifflet' }))[1], /n° 2 ajouté dans Sifflet/);
+  assert.equal((await dire('retenir', { texte: 'x'.repeat(401) }))[0], true);
+  await dire('retenir', { texte: 'Décroche quand le match est calme (10/01).', theme: 'lecture' });
+  assert.match((await outil('saison')).content[0].text, /## Conclusions déjà retenues\n\n- Lecture du jeu : Décroche quand le match est calme/);
+  assert.equal((await dire('ajouter_notes', { match: '2030-01-01', texte: 'x' }))[0], true);
 });
 
 test('serveur injoignable ou adresse absente : message clair', async () => {
