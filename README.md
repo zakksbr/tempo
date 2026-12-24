@@ -80,6 +80,7 @@ flowchart LR
 | `GET /api/matchs/{id}/preparation`, `PUT /api/matchs/{id}/preparation` | Dashboard | Checklist d'avant-match, propre à chaque match |
 | `GET /api/progres` | Dashboard | Critères à travailler au prochain match, avec la raison et les exercices notés |
 | `GET /api/matchs/{id}/export` | Dashboard, LLM | Compte rendu en Markdown (`?format=json` pour le JSON brut) |
+| `GET /api/sauvegardes`, `GET /api/sauvegardes/derniere` | Dashboard | Copies de la base : date, nombre, téléchargement de la dernière |
 | `GET /api/montre` | Dashboard | État de la montre : dernière synchronisation, timelines reçues |
 | `GET /api/montre/matchs` | Montre (via l'iPhone) | Matchs à venir, format compact |
 | `POST /api/montre/comptes-rendus` | Montre (via l'iPhone) | Compte rendu d'un match terminé (timeline, arrêts, sprints) |
@@ -93,6 +94,8 @@ Chaque équipe a un nom complet, affiché dans le dashboard et l'export, et une 
 Accueil : une fiche d'arbitre différente chaque jour, puis le prochain match et les échéances de la saison dans une même liste, avec les jours restants (`server/src/accueil.js`).
 
 Accès : un seul compte, protégé par un mot de passe dont seule l'empreinte (scrypt) est gardée. Cinq essais ratés bloquent la connexion une minute, puis deux fois plus à chaque nouvelle série, jusqu'à une heure. La connexion passe par un cookie dans le navigateur, par un jeton dans l'appli iPhone et le connecteur Claude (`server/src/acces.js`). La montre n'a pas d'écran de connexion : ses deux adresses restent ouvertes, derrière Tailscale. Mot de passe oublié : `node src/oublier.js` dans le serveur efface le compte, pas les matchs.
+
+Sauvegarde : le serveur copie toute la base une fois par jour et garde les quatorze dernières copies, à côté de la base (`server/src/sauvegarde.js`). La dernière se télécharge dans les réglages, pour en garder une ailleurs que sur le serveur.
 
 Mode démo : l'écran de connexion ouvre aussi une saison inventée, sans mot de passe. Elle vit en mémoire, séparée de la base de l'arbitre, et ne fait appel ni à Claude ni à Qwen (`server/src/demo.js`).
 
