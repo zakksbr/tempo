@@ -2,6 +2,50 @@ import SwiftUI
 import TempoKit
 import WebKit
 
+/// Une fiche : son schéma, son texte, et de quoi le corriger.
+struct PageFiche: View {
+    @Environment(Tempo.self) private var tempo
+    let id: Int
+    @State private var correction: Fiche?
+
+    private var fiche: Fiche? { tempo.fiches.valeur?.first { $0.id == id } }
+
+    var body: some View {
+        ScrollView {
+            if let fiche {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(fiche.titre).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    if fiche.avecSchema { VueSchema(fiche: fiche) }
+                    TexteDeFiche(texte: fiche.texte, phrases: fiche.rubrique == .phrase)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text("Cette fiche n'existe plus.").foregroundStyle(Color.gris).padding(16)
+            }
+        }
+        .background(Color.fond)
+        .titre(fiche?.groupe ?? "Fiche")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { Button("Modifier") { correction = fiche }.disabled(fiche == nil) }
+        }
+        .sheet(item: $correction) { FeuilleFiche(fiche: $0) }
+    }
+}
+
+/// Correction du texte d'une fiche, en Markdown.
+struct FeuilleFiche: View {
+    @Environment(Tempo.self) private var tempo
+    let fiche: Fiche
+
+    var body: some View {
+        FeuilleTexte(titre: fiche.titre, texte: fiche.texte, maximum: 20000, enregistrer: { texte in
+            try await tempo.api.corriger(fiche: fiche.id, texte)
+            await tempo.fiches.relire(tempo.api)
+        })
+    }
+}
+
 /// Schéma d'une fiche. Le toucher l'ouvre en grand, où il s'agrandit avec deux doigts.
 private struct VueSchema: View {
     @Environment(Tempo.self) private var tempo
