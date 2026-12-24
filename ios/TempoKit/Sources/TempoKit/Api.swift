@@ -8,7 +8,7 @@ public struct Ressource<T: Decodable & Sendable>: Hashable, Sendable {
 
 extension Ressource where T == [MatchDeListe] { public static var matchs: Self { .init("/api/matchs") } }
 extension Ressource where T == DetailMatch { public static func match(_ id: Int) -> Self { .init("/api/matchs/\(id)") } }
-extension Ressource where T == Physique? { public static func physique(_ id: Int) -> Self { .init("/api/matchs/\(id)/physique") } }
+extension Ressource where T == AnalysePhysique { public static func physique(_ id: Int) -> Self { .init("/api/matchs/\(id)/physique") } }
 extension Ressource where T == [String] { public static func preparation(_ id: Int) -> Self { .init("/api/matchs/\(id)/preparation") } }
 extension Ressource where T == [Rapport] { public static func rapports(_ id: Int) -> Self { .init("/api/matchs/\(id)/rapports") } }
 extension Ressource where T == Suivi { public static var suivi: Self { .init("/api/debriefs") } }
@@ -136,18 +136,18 @@ public struct Api: Sendable {
 
     // MARK: Physique
 
-    public func envoyerTrace(_ contenu: Data, nom: String, match id: Int) async throws -> Physique? {
+    public func envoyerTrace(_ contenu: Data, nom: String, match id: Int) async throws -> AnalysePhysique {
         var d = Demande(.put, "/api/matchs/\(id)/trace")
         d.parametres = ["nom": nom]
         d.corps = .fichier(contenu)
         d.attente = 120
         return try await remplacer(.physique(id), par: d)
     }
-    public func regler(_ reglages: ReglagesPhysique, match id: Int) async throws -> Physique? {
+    public func regler(_ reglages: ReglagesPhysique, match id: Int) async throws -> AnalysePhysique {
         try await remplacer(.physique(id), par: Demande(.put, "/api/matchs/\(id)/trace/reglages", reglages.corps))
     }
     /// Terrain et heures calculés de nouveau, sans les corrections.
-    public func recalculer(_ id: Int) async throws -> Physique? {
+    public func recalculer(_ id: Int) async throws -> AnalysePhysique {
         try await remplacer(.physique(id), par: Demande(.put, "/api/matchs/\(id)/trace/reglages", .objet(["terrain": .nul, "periodes": .nul])))
     }
 

@@ -168,6 +168,25 @@ public struct Physique: Codable, Hashable, Sendable {
 
 }
 
+/// Réponse du serveur : une analyse, rien (`null`), ou un fichier sans aucun point pendant le match.
+public struct AnalysePhysique: Decodable, Hashable, Sendable {
+    public let physique: Physique?
+    /// Nom du fichier reçu, même s'il n'a rien donné.
+    public let fichier: String?
+
+    private enum CodingKeys: String, CodingKey { case fichier, terrain }
+
+    public init(from decoder: Decoder) throws {
+        if try decoder.singleValueContainer().decodeNil() {
+            (physique, fichier) = (nil, nil)
+            return
+        }
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        fichier = try c.decode(String.self, forKey: .fichier)
+        physique = c.contains(.terrain) ? try Physique(from: decoder) : nil
+    }
+}
+
 /// Corrections à la main : position du terrain et vraies heures de jeu.
 public struct ReglagesPhysique: Hashable, Sendable {
     public var angle: Double

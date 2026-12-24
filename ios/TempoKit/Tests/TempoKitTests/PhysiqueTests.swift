@@ -56,8 +56,15 @@ final class PhysiqueTests: XCTestCase {
     }
 
     func testSansFichierLeServeurRepondNull() throws {
-        let rien: Physique? = try Client.lire(Data("null".utf8))
-        XCTAssertNil(rien)
+        let rien: AnalysePhysique = try Client.lire(Data("null".utf8))
+        XCTAssertNil(rien.physique)
+        XCTAssertNil(rien.fichier)
+    }
+
+    func testFichierHorsDuMatch() throws {
+        let a: AnalysePhysique = try Client.lire(Data(#"{"fichier":"x.gpx","periodes":[],"enregistrement":{"debut":"14:50:00","fin":"15:00:10"},"evenements":[]}"#.utf8))
+        XCTAssertEqual(a.fichier, "x.gpx")
+        XCTAssertNil(a.physique)
     }
 
     func testReglages() throws {

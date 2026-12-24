@@ -38,7 +38,7 @@ final class ServeurTests: XCTestCase {
             let detail = try await api.lire(.match(m.id))
             XCTAssertEqual(detail.match.id, m.id)
             XCTAssertFalse(detail.resume().isEmpty)
-            if let p = try await api.lire(.physique(m.id)) {
+            if let p = try await api.lire(.physique(m.id)).physique {
                 XCTAssertGreaterThan(p.total.distance, 1000)
                 XCTAssertEqual(CarteDeChaleur(positions: p.positions, terrain: p.terrain).pixels.count % 4, 0)
             }
@@ -127,16 +127,16 @@ final class ServeurTests: XCTestCase {
         }
         let gpx = "<gpx><trk><trkseg>\(points.joined())</trkseg></trk></gpx>"
         let recu = try await api.envoyerTrace(Data(gpx.utf8), nom: "essai été.gpx", match: id)
-        let p = try XCTUnwrap(recu)
+        let p = try XCTUnwrap(recu.physique)
         XCTAssertEqual(p.fichier, "essai été.gpx")
         var r = ReglagesPhysique(p)
         r.angle = 90
         r.periodes = [Physique.Heures(debut: "15h01", fin: "15:08:00")]
         let regle = try await api.regler(r, match: id)
-        XCTAssertEqual(regle?.terrain.angle, 90)
-        XCTAssertEqual(regle?.periodes, [Physique.Heures(debut: "15:01:00", fin: "15:08:00")])
+        XCTAssertEqual(regle.physique?.terrain.angle, 90)
+        XCTAssertEqual(regle.physique?.periodes, [Physique.Heures(debut: "15:01:00", fin: "15:08:00")])
         let recalcule = try await api.recalculer(id)
-        XCTAssertEqual(recalcule?.terrain, p.terrain)
+        XCTAssertEqual(recalcule.physique?.terrain, p.terrain)
         let vide = await refus { _ = try await api.envoyerTrace(Data("rien".utf8), nom: "vide.tcx", match: id) }
         XCTAssertTrue(vide?.errorDescription?.hasPrefix("aucun point GPS") == true)
     }
