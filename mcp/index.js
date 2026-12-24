@@ -1,6 +1,7 @@
 // Connecteur Claude de Tempo : serveur MCP local (stdio), sans dépendance. Claude y lit la
 // saison, un match ou un thème, et y ajoute ce que l'arbitre a accepté. Rien ne s'y supprime.
 //   TEMPO_ADRESSE        adresse de Tempo sur le réseau Tailscale
+//   TEMPO_JETON          accès à Tempo ; sinon, celui du fichier ~/.tempo/jeton
 //   TEMPO_LECTURE_SEULE  1 : seulement les outils de lecture (discussions dans Tempo)
 import { createInterface } from 'node:readline';
 import { OUTILS, appeler } from './outils.js';
@@ -22,7 +23,7 @@ const METHODES = {
   initialize: ({ protocolVersion } = {}) => ({
     protocolVersion: VERSIONS.includes(protocolVersion) ? protocolVersion : VERSIONS[0],
     capabilities: { tools: {} },
-    serverInfo: { name: 'tempo', version: '1.2.0' },
+    serverInfo: { name: 'tempo', version: '1.3.0' },
     instructions: CONSIGNES,
   }),
   ping: () => ({}),

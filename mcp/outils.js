@@ -1,5 +1,8 @@
 // Les outils donnés à Claude. Lecture : un texte Markdown composé à partir de l'API.
 // Écriture : des ajouts, que l'arbitre a relus et acceptés dans la discussion.
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { CRITERES, NIVEAUX, RESSENTIS, THEMES } from '../server/src/regles.js';
 
 const DELAI_MS = 20000;
@@ -68,14 +71,29 @@ export const OUTILS = [
   },
 ];
 
+// Relu à chaque appel : une nouvelle connexion est prise en compte sans relancer Claude.
+function jeton() {
+  if (process.env.TEMPO_JETON) return process.env.TEMPO_JETON;
+  try {
+    return readFileSync(join(homedir(), '.tempo/jeton'), 'utf8').trim();
+  } catch {
+    return '';
+  }
+}
+
 async function joindre(chemin, options) {
   const adresse = (process.env.TEMPO_ADRESSE ?? '').trim().replace(/\/+$/, '');
   if (!/^https?:\/\//.test(adresse)) throw new Error('L\'adresse de Tempo n\'est pas réglée dans l\'extension.');
+  const acces = jeton();
+  const headers = { ...options?.headers, ...(acces && { Authorization: `Bearer ${acces}` }) };
+  let r;
   try {
-    return await fetch(adresse + chemin, { ...options, signal: AbortSignal.timeout(DELAI_MS) });
+    r = await fetch(adresse + chemin, { ...options, headers, signal: AbortSignal.timeout(DELAI_MS) });
   } catch {
     throw new Error('Tempo ne répond pas. Tailscale est-il actif sur le Mac ?');
   }
+  if (r.status === 401) throw new Error('Tempo demande une connexion : il faut relancer le script de connexion sur ce Mac.');
+  return r;
 }
 
 async function lire(chemin) {
