@@ -12,6 +12,7 @@ import { proteger } from './acces.js';
 import { creerApp } from './app.js';
 import { creerDemo } from './demo.js';
 import { creerRedacteur } from './redacteur.js';
+import { creerSauvegardes } from './sauvegarde.js';
 
 const ici = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.TEMPO_PORT ?? 3000);
@@ -26,7 +27,9 @@ const claude = jeton ? creerClaude({ jeton, adresse: `http://127.0.0.1:${port}`,
 const qwen = ollama ? creerRedacteur({ url: ollama, modele: process.env.TEMPO_MODELE || 'qwen3.5:4b' }) : null;
 
 const db = ouvrirBase(base);
-const app = proteger(creerApp(db, { dossierWeb: web, claude, qwen }), db, { creerDemo, jetonInterne });
+const sauvegardes = creerSauvegardes(base);
+const app = proteger(creerApp(db, { dossierWeb: web, claude, qwen, sauvegardes }), db, { creerDemo, jetonInterne });
 app.listen(port, () => {
+  sauvegardes.programmer();
   console.log(`Tempo : http://localhost:${port} (base ${base})`);
 });

@@ -38,6 +38,7 @@ import { routesPhysique } from './physique.js';
 import { routesProgres } from './progres.js';
 import { routesRapports } from './rapports.js';
 import { creerRelais } from './relais.js';
+import { routesSauvegardes } from './sauvegarde.js';
 import { construireTimeline, donnees, enMarkdown, score } from './timeline.js';
 
 // 'a_faire', 'a_valider' (une note, un texte ou un changement attend l'arbitre) ou 'fait'
@@ -46,7 +47,7 @@ function etatDuDebrief(auteurs, enAttente) {
   return auteurs.length > 0 ? 'fait' : 'a_faire';
 }
 
-export function creerApp(db, { dossierWeb, claude = null, qwen = null } = {}) {
+export function creerApp(db, { dossierWeb, claude = null, qwen = null, sauvegardes = null } = {}) {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
@@ -182,6 +183,7 @@ export function creerApp(db, { dossierWeb, claude = null, qwen = null } = {}) {
   routesFiches(app, db, services);
   routesQuiz(app, db);
   routesAccueil(app, db, { versApi });
+  routesSauvegardes(app, sauvegardes);
 
   app.get('/api/montre', (req, res) => {
     const dernier = (type) => db.prepare('SELECT * FROM echanges WHERE type = ? ORDER BY id DESC LIMIT 1').get(type) ?? null;
