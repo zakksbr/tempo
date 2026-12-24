@@ -52,3 +52,97 @@ struct AttenteReponse<R: Reponse>: View {
         .ligne(separateur: false)
     }
 }
+
+/// Une demande à Claude ou à Qwen, sa réponse, et de quoi y revenir.
+struct Discussion<Suite: View>: View {
+    let reponses: Reponses<Echange>
+    let sujet: Sujet
+    let titre: String
+    let demandes: DemandesToutesFaites
+    let inviteDebut: String
+    let inviteRefaire: String
+    var principal = false
+    /// À finir avant d'envoyer : une saisie en cours.
+    var avant: @MainActor () async -> Void = {}
+    /// Sous le texte : ce que la réponse propose de garder.
+    @ViewBuilder let suite: Suite
+
+    @State private var tout = false
+    @State private var message = ""
+
+    private var liste: [Echange] { reponses.liste }
+    private var possible: Bool { !reponses.attendue && !reponses.branches.possibles.isEmpty }
+    private var net: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        if !liste.isEmpty || !reponses.branches.possibles.isEmpty {
+            Section {
+                if let e = liste.dernierDebrief { texte(e.debrief, de: e) }
+                suite
+                if !tout, liste.count > 1 { Button("Voir le début de la discussion") { tout = true }.ligne(separateur: false) }
+                ForEach(tout ? liste : liste.suffix(1)) { echange($0) }
+                Erreur(message: reponses.erreur)
+                if possible { suivant }
+            } header: { if !liste.isEmpty { Titre(titre) } }
+        }
+    }
+
+    @ViewBuilder private func echange(_ e: Echange) -> some View {
+        if !e.question.isEmpty, !demandes.contient(e.question) { Text(e.question).foregroundStyle(Color.gris).ligne(separateur: false) }
+        if e.enAttente { AttenteReponse(reponse: e) { Task { await reponses.faire { try await $0.effacer(echange: e.id) } } } }
+        if e.etat == .echec { Erreur(message: "Pas de réponse : \(e.erreur ?? "raison inconnue")") }
+        if !e.reponse.isEmpty { texte(e.reponse, de: e) }
+    }
+
+    private func texte(_ texte: String, de e: Echange) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Paragraphes(texte: texte)
+            if let signature = e.signature { Text(signature).font(.subheadline).foregroundStyle(Color.gris) }
+        }
+        .ligne(separateur: false)
+    }
+
+    @ViewBuilder private var suivant: some View {
+        if let dernier = liste.last, dernier.etat == .echec {
+            ChoixRedacteur(titre: "Réessayer avec", branches: reponses.branches, possible: !reponses.occupe) { demander(dernier.question, $0) }
+        } else if liste.contains(where: { $0.etat == .pret }) {
+            ZoneTexte(nom: "Corriger ou demander", invite: "Corriger, compléter, demander", texte: $message, lignes: 1, maximum: 4000).ligne(separateur: false)
+            ChoixRedacteur(titre: net.isEmpty ? inviteRefaire : "Envoyer à", branches: reponses.branches, possible: !reponses.occupe) {
+                demander(net.isEmpty ? demandes.refaire : net, $0)
+            }
+        } else {
+            ChoixRedacteur(titre: inviteDebut, branches: reponses.branches, principal: principal, possible: !reponses.occupe) { demander(demandes.premiere, $0) }
+        }
+    }
+
+    private func demander(_ question: String, _ choix: Redacteur) {
+        Task {
+            await avant()
+            if await reponses.faire({ try await $0.demander(question, a: choix, sujet: sujet) }) { message = "" }
+        }
+    }
+}
+
+/// Ce qu'une réponse propose d'ajouter à Tempo, avec un geste sur chaque proposition.
+struct AGarder: View {
+    let reponses: Reponses<Echange>
+    let geste: String
+    let garder: Bool
+    var fait: @MainActor () async -> Void = {}
+
+    var body: some View {
+        ForEach(reponses.liste.propositions) { p in
+            VStack(alignment: .leading, spacing: 6) {
+                Text("\(p.proposition.titre) : ").fontWeight(.semibold).foregroundStyle(.white) + Text(p.proposition.phrase).foregroundStyle(Color.texteDoux)
+                if p.proposition.etat == .garde {
+                    Text("Gardé").font(.subheadline).foregroundStyle(Color.gris)
+                } else {
+                    Button(geste) { Task { if await reponses.faire({ try await $0.traiter(p, garder: garder) }) { await fait() } } }
+                        .buttonStyle(.borderless)
+                        .disabled(reponses.occupe)
+                }
+            }
+            .ligne()
+        }
+    }
+}
