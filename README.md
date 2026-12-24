@@ -122,7 +122,7 @@ Connecteur Claude : `mcp/` tourne aussi sur l'ordinateur, dans l'appli Claude, e
 - `web/` : dashboard React, téléphone et ordinateur (V2)
 - `mcp/` : connecteur Claude, extension de l'appli Claude pour ordinateur (V2)
 - `Dockerfile`, `docker-compose.yml` : image du serveur avec le dashboard compilé
-- `ios/` : appli iPhone (V3, à venir)
+- `ios/` : appli iPhone en SwiftUI, voir `ios/README.md` (V3)
 
 ## Documentation
 
