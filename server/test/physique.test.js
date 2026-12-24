@@ -130,6 +130,18 @@ test('position de l\'arbitre sur un carton noté par la montre', async () => {
   assert.equal(corps.evenements[0].place.length, 2);
 });
 
+test('fichier coupé au coup d\'envoi : refusé, et sans effet s\'il était déjà là', async () => {
+  const id = await nouveauMatch();
+  await api('PUT', `/api/matchs/${id}/trace`, tcx());
+  const debut = DEBUT + DUREE - 1; // un seul point après le coup d'envoi
+  const periodes = [{ type: 0, depart: 0, duree: 45, debut, fin: debut + 2700, arrets: 0, ta: 0 }];
+  await api('POST', '/api/montre/comptes-rendus', { matchId: id, debut, equipes: ['CUB', 'MOR'], periodes, journal: [] });
+  assert.deepEqual(await api('GET', `/api/matchs/${id}/physique`), { status: 200, corps: null });
+  const r = await api('PUT', `/api/matchs/${id}/trace`, tcx());
+  assert.equal(r.status, 400);
+  assert.match(r.corps.erreur, /pendant le match/);
+});
+
 test('fichier refusé, retiré, ou match inconnu', async () => {
   const id = await nouveauMatch();
   assert.equal((await api('PUT', `/api/matchs/${id}/trace`, 'pas un tracé')).status, 400);

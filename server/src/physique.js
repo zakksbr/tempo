@@ -1,6 +1,6 @@
 // Données physiques d'un match, calculées depuis le fichier Garmin (gps.js).
 //
-//   GET    /api/matchs/:id/physique          analyse, ou null sans fichier
+//   GET    /api/matchs/:id/physique          analyse, ou null sans fichier qui couvre le match
 //   PUT    /api/matchs/:id/trace             fichier .tcx ou .gpx (corps de la requête, en texte)
 //   PUT    /api/matchs/:id/trace/reglages    vraies heures des périodes, position du terrain
 //   DELETE /api/matchs/:id/trace             fichier retiré
@@ -10,6 +10,7 @@ import { analyser, lireTrace, periodesParDefaut, placeA } from './gps.js';
 import { validerTerrain } from './regles.js';
 
 const TAILLE_MAX = '20mb';
+const pointsPendant = (points, p) => points.filter((x) => x.t >= p.debut && x.t <= p.fin).length;
 const secondes = (hms) => hms.split(':').reduce((t, x) => t * 60 + Number(x), 0);
 
 // Ajoute les routes et renvoie `analyse(id)`, utile aux autres modules.
@@ -56,6 +57,7 @@ export function routesPhysique(app, db, compteRenduDe) {
     const t = trace(id);
     const periodes = t.periodes ?? periodesParDefaut(cr, t.tours, t.points);
     const resultat = analyser({ points: t.points, periodes, terrain: t.terrain, minutesParPeriode: lireMatch.get(id).duree });
+    if (!resultat) return null; // compte rendu reçu après le fichier, qui ne couvre pas le match
     return {
       fichier: t.nom,
       periodes: periodes.map((p) => ({ debut: heureLocale(p.debut), fin: heureLocale(p.fin) })),
@@ -75,7 +77,7 @@ export function routesPhysique(app, db, compteRenduDe) {
     if (!corps.every((p) => [p?.debut, p?.fin].every((h) => /^\d{2}:\d{2}:\d{2}$/.test(h ?? '')))) return null;
     const periodes = corps.map((p) => ({ debut: versInstant(p.debut, points), fin: versInstant(p.fin, points) }));
     const enOrdre = periodes.every((p, i) => p.fin > p.debut && (i === 0 || p.debut >= periodes[i - 1].fin));
-    const enregistrees = periodes.every((p) => points.filter((x) => x.t >= p.debut && x.t <= p.fin).length > 1);
+    const enregistrees = periodes.every((p) => pointsPendant(points, p) > 1);
     return enOrdre && enregistrees ? periodes : null;
   }
 
@@ -90,6 +92,8 @@ export function routesPhysique(app, db, compteRenduDe) {
     if (!lireMatch.get(id)) return res.status(404).json({ erreur: 'match introuvable' });
     const lue = typeof req.body === 'string' ? lireTrace(req.body) : null;
     if (!lue) return res.status(400).json({ erreur: 'aucun point GPS dans ce fichier : il faut un export .tcx ou .gpx de Garmin Connect' });
+    const periodes = periodesParDefaut(compteRenduDe(id)?.contenu, lue.tours, lue.points);
+    if (!periodes.some((p) => pointsPendant(lue.points, p) > 1)) return res.status(400).json({ erreur: 'ce fichier n\'a aucun point GPS pendant le match' });
     db.prepare(`INSERT INTO traces (match_id, nom, recu_le, points, tours) VALUES (:id, :nom, :recu_le, :points, :tours)
       ON CONFLICT (match_id) DO UPDATE SET nom = :nom, recu_le = :recu_le, points = :points, tours = :tours, periodes = 'null', terrain = 'null'`)
       .run({
