@@ -1,4 +1,7 @@
 // Appels à l'API du serveur Tempo (même adresse que le dashboard).
+// Signal envoyé quand le serveur ne reconnaît plus la connexion (voir Acces.jsx).
+export const DECONNECTE = 'tempo:deconnecte';
+
 // `body` : objet envoyé en JSON ; `texte` : contenu d'un fichier.
 async function appel(chemin, { method, body, texte } = {}) {
   const r = await fetch(chemin, {
@@ -8,6 +11,7 @@ async function appel(chemin, { method, body, texte } = {}) {
   });
   if (r.status === 204) return null;
   const corps = await r.json().catch(() => null);
+  if (r.status === 401 && chemin !== '/api/connexion') window.dispatchEvent(new Event(DECONNECTE));
   if (!r.ok) {
     const message = corps?.erreurs?.join(', ') ?? corps?.erreur ?? `erreur ${r.status}`;
     throw new Error(message);
@@ -16,6 +20,14 @@ async function appel(chemin, { method, body, texte } = {}) {
 }
 
 export const api = {
+  compte: () => appel('/api/compte'),
+  creerCompte: (compte) => appel('/api/compte', { method: 'POST', body: compte }),
+  connecter: (acces) => appel('/api/connexion', { method: 'POST', body: acces }),
+  deconnecter: () => appel('/api/connexion', { method: 'DELETE' }),
+  accueil: (fiche) => appel(`/api/accueil${fiche ? `?fiche=${fiche}` : ''}`),
+  ajouterEcheance: (echeance) => appel('/api/echeances', { method: 'POST', body: echeance }),
+  modifierEcheance: (id, echeance) => appel(`/api/echeances/${id}`, { method: 'PUT', body: echeance }),
+  supprimerEcheance: (id) => appel(`/api/echeances/${id}`, { method: 'DELETE' }),
   matchs: () => appel('/api/matchs'),
   match: (id) => appel(`/api/matchs/${id}`),
   creer: (fiche) => appel('/api/matchs', { method: 'POST', body: fiche }),
