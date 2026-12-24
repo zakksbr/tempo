@@ -32,7 +32,12 @@ public enum Entree: Hashable, Sendable {
 extension Client {
     private struct Jeton: Decodable { let jeton: String }
 
-    public func compte() async throws -> Compte { try await demander(Demande(.get, "/api/compte")) }
+    /// Première demande faite à une adresse : elle dit aussi si c'est bien un serveur Tempo à jour.
+    public func compte() async throws -> Compte {
+        do { return try await demander(Demande(.get, "/api/compte")) } catch ErreurTempo.refus(_, statut: 404), ErreurTempo.illisible {
+            throw ErreurTempo.refus("cette adresse ne répond pas comme Tempo, vérifiez-la ainsi que la version du serveur", statut: 404)
+        }
+    }
 
     /// Jeton d'accès, à garder dans le trousseau.
     public func entrer(_ entree: Entree) async throws -> String {

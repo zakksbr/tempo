@@ -36,6 +36,9 @@ extension Api {
         return Self.appliquer(await changerAttente { _ in }.coches.filter { $0.match == match }, a: recues)
     }
 
+    /// Vrai si des gestes attendent le réseau.
+    public func checklistEnAttente(_ match: Int) async -> Bool { await changerAttente { _ in }.coches.contains { $0.match == match } }
+
     private static func appliquer(_ coches: [EnvoisEnAttente.Coche], a etapes: [String]) -> [String] {
         coches.reduce(etapes) { liste, c in liste.filter { $0 != c.etape } + (c.fait ? [c.etape] : []) }
     }

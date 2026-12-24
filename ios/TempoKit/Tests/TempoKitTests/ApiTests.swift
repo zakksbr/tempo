@@ -27,6 +27,10 @@ final class ApiTests: XCTestCase {
         serveur.prevoir("GET /api/compte", #"{"installe":true,"connecte":false,"demo":false,"nom":null}"#)
         let compte = try await client.compte()
         XCTAssertTrue(compte.installe)
+        for (statut, corps) in [(404, "Cannot GET"), (200, "<html>")] {
+            serveur.prevoir("GET /api/compte", statut: statut, corps)
+            do { _ = try await client.compte(); XCTFail("adresse acceptée") } catch { XCTAssertTrue(error.phrase.hasPrefix("cette adresse")) }
+        }
         serveur.prevoir("POST /api/connexion", #"{"jeton":"abc"}"#)
         let jeton = try await client.entrer(.motDePasse("dix caractères"))
         XCTAssertEqual(jeton, "abc")
@@ -177,6 +181,8 @@ final class ApiTests: XCTestCase {
         serveur.couper()
         let r = try await api.cocher("Cartons", fait: true, match: 4)
         XCTAssertFalse(r.envoye)
+        var attend = await api.checklistEnAttente(4)
+        XCTAssertTrue(attend)
         XCTAssertEqual(r.etapes, ["Sifflet", "Cartons"])
         etapes = try await api.cocher("Sifflet", fait: false, match: 4).etapes
         XCTAssertEqual(etapes, ["Cartons"])
@@ -186,6 +192,8 @@ final class ApiTests: XCTestCase {
         serveur.prevoir("GET /api/matchs/4/preparation", #"["Cartons"]"#)
         etapes = try await api.preparation(4)
         XCTAssertEqual(etapes, ["Cartons"])
+        attend = await api.checklistEnAttente(4)
+        XCTAssertFalse(attend)
         let envois = serveur.recues.filter { $0.methode == "PUT" }
         XCTAssertEqual(envois.count, 2)
         XCTAssertTrue(envois[0].corps.contains("Cartons"))
