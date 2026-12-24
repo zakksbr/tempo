@@ -29,6 +29,14 @@ test('la dernière réponse suit la question, même après une nouvelle reprise'
   assert.deepEqual(liste.map((q) => [q.explication, q.juste]), [['Corrigée', false]]);
 });
 
+test('faute à juger : la réponse donnée est gardée, les anciennes réponses restent lisibles', async () => {
+  const { corps } = await appel('POST', '', { ...touche, theme: 'Main', question: 'Main ou pas ?', choix: ['Pénalty', 'Je laisse jouer'], formation: true });
+  assert.deepEqual([corps.formation, corps.choisi], [true, '']);
+  assert.equal((await appel('POST', `/${corps.id}/reponses`, { juste: false, choisi: 'Je laisse jouer' })).corps.choisi, 'Je laisse jouer');
+  assert.equal((await appel('POST', `/${corps.id}/reponses`, { juste: true })).corps.choisi, '');
+  assert.equal((await appel('GET')).corps.find((q) => q.id !== corps.id).formation, false);
+});
+
 test('question ouverte : sans choix', async () => {
   const { status, corps } = await appel('POST', '', { ...touche, question: 'Les quatre critères ?', choix: undefined });
   assert.deepEqual([status, corps.choix], [201, []]);

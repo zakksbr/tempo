@@ -1,9 +1,9 @@
-// Quiz de révision : les questions et ce que l'arbitre a répondu. Les questions ne sont que dans
+// Quiz et fautes à juger : les questions et ce que l'arbitre a répondu. Les questions ne sont que dans
 // la base, pas dans le dépôt.
 //
 //   GET  /api/quiz                   toutes les questions, avec la dernière réponse donnée
-//   POST /api/quiz                   { theme, question, choix, explication, source, ordre, video?, debut?, arret? } : reprise
-//   POST /api/quiz/:id/reponses      { juste }
+//   POST /api/quiz                   { theme, question, choix, explication, source, ordre, video?, debut?, arret?, formation? } : reprise
+//   POST /api/quiz/:id/reponses      { juste, choisi? }
 import { horodatage } from './dates.js';
 
 const CHOIX_MAX = 5;
@@ -14,9 +14,9 @@ const texteDe = (valeur) => (typeof valeur === 'string' ? valeur.trim() : '');
 
 export function routesQuiz(app, db) {
   // « juste » : résultat de la dernière réponse, null si la question n'a jamais été vue.
-  const LIRE = `SELECT q.*, r.juste, r.le FROM questions q
+  const LIRE = `SELECT q.*, r.juste, r.le, r.choisi FROM questions q
     LEFT JOIN reponses_quiz r ON r.id = (SELECT max(id) FROM reponses_quiz WHERE question_id = q.id)`;
-  const versApi = ({ juste, choix, ...q }) => ({ ...q, choix: JSON.parse(choix), juste: juste == null ? null : juste === 1 });
+  const versApi = ({ juste, choix, formation, choisi, ...q }) => ({ ...q, choix: JSON.parse(choix), formation: formation === 1, choisi: choisi ?? '', juste: juste == null ? null : juste === 1 });
   const lire = db.prepare(`${LIRE} WHERE q.id = ?`);
 
   app.get('/api/quiz', (req, res) => res.json(db.prepare(`${LIRE} ORDER BY q.ordre, q.id`).all().map(versApi)));
@@ -33,10 +33,10 @@ export function routesQuiz(app, db) {
     if (!complete || choix.length > CHOIX_MAX || new Set(choix).size !== choix.length || [question, explication, ...choix].some((t) => t.length > TEXTE_MAX)) {
       return res.status(400).json({ erreur: 'question incomplète' });
     }
-    const { id } = db.prepare(`INSERT INTO questions (theme, question, choix, explication, source, ordre, video, debut, arret) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    const { id } = db.prepare(`INSERT INTO questions (theme, question, choix, explication, source, ordre, video, debut, arret, formation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (question) DO UPDATE SET theme = excluded.theme, choix = excluded.choix, explication = excluded.explication,
-        source = excluded.source, ordre = excluded.ordre, video = excluded.video, debut = excluded.debut, arret = excluded.arret
-      RETURNING id`).get(theme, question, JSON.stringify(choix), explication, source, Number(req.body.ordre) || 0, video, debut, arret);
+        source = excluded.source, ordre = excluded.ordre, video = excluded.video, debut = excluded.debut, arret = excluded.arret, formation = excluded.formation
+      RETURNING id`).get(theme, question, JSON.stringify(choix), explication, source, Number(req.body.ordre) || 0, video, debut, arret, req.body.formation === true ? 1 : 0);
     res.status(201).json(versApi(lire.get(id)));
   });
 
@@ -44,7 +44,7 @@ export function routesQuiz(app, db) {
     const id = Number(req.params.id);
     if (!lire.get(id)) return res.status(404).json({ erreur: 'question introuvable' });
     if (typeof req.body?.juste !== 'boolean') return res.status(400).json({ erreur: 'réponse illisible' });
-    db.prepare('INSERT INTO reponses_quiz (question_id, juste, le) VALUES (?, ?, ?)').run(id, req.body.juste ? 1 : 0, horodatage());
+    db.prepare('INSERT INTO reponses_quiz (question_id, juste, choisi, le) VALUES (?, ?, ?, ?)').run(id, req.body.juste ? 1 : 0, texteDe(req.body.choisi).slice(0, TEXTE_MAX), horodatage());
     res.status(201).json(versApi(lire.get(id)));
   });
 }
