@@ -115,7 +115,7 @@ struct PageAccueil: View {
                 Button("Préparer") { tempo.onglet = .preparer }.fontWeight(.semibold).frame(minHeight: 44).buttonStyle(.borderless)
             }
         }
-        .ligne()
+        .ligne(separateur: false)
     }
 
     private func echeance(_ e: Echeance) -> some View {
@@ -132,7 +132,7 @@ struct PageAccueil: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Modifie l'échéance")
-        .ligne()
+        .ligne(separateur: false)
     }
 }
 
