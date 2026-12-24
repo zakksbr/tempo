@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS echanges_claude (
 
 CREATE TABLE IF NOT EXISTS fiches (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  rubrique   TEXT    NOT NULL,                -- 'avant', 'placement', 'phrase', 'loi' ou 'conseil'
+  rubrique   TEXT    NOT NULL,                -- 'avant', 'formation', 'physique', 'placement', 'phrase', 'loi' ou 'conseil'
   groupe     TEXT    NOT NULL,
   titre      TEXT    NOT NULL,
   texte      TEXT    NOT NULL,                -- Markdown

@@ -1,6 +1,6 @@
-// Fiche de match : l'avant-match, les placements, les phrases, les lois du jeu et les conseils
-// d'arbitre de l'accueil. Ce sont les textes de l'arbitre, en Markdown, avec leur schéma. Ils ne sont que dans la base, pas dans le
-// dépôt.
+// Fiches de l'arbitre : l'avant-match, les fautes, les séances physiques, les placements, les phrases,
+// les lois du jeu et les conseils de l'accueil. Ce sont ses textes, en Markdown, avec leur schéma. Ils
+// ne sont que dans la base, pas dans le dépôt.
 //
 //   GET  /api/fiches                     toutes les fiches, sans les schémas
 //   GET  /api/fiches/:id/schema          schéma SVG
@@ -10,7 +10,7 @@
 //   PUT  /api/matchs/:id/preparation     { etape, fait }
 import { horodatage } from './dates.js';
 
-const RUBRIQUES = ['avant', 'placement', 'phrase', 'loi', 'conseil'];
+const RUBRIQUES = ['avant', 'formation', 'physique', 'placement', 'phrase', 'loi', 'conseil'];
 const TEXTE_MAX = 20_000;
 const SCHEMA_MAX = 60_000;
 
