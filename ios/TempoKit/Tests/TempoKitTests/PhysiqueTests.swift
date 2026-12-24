@@ -68,6 +68,14 @@ final class PhysiqueTests: XCTestCase {
         XCTAssertTrue(r.corps.json.hasPrefix(#"{"periodes":[{"debut":"15:01:00","fin":"15:46:00"},"#))
     }
 
+    func testHeuresSaisies() throws {
+        XCTAssertEqual(["15h00", "9:05:07", " 15:00 ", "24:00", "15", "", "15:61"].map(Physique.Heures.lire), ["15:00:00", "09:05:07", "15:00:00", nil, nil, nil, nil])
+        var r = ReglagesPhysique(try physique())
+        XCTAssertTrue(r.sontValables)
+        r.periodes[1].fin = "fin"
+        XCTAssertFalse(r.sontValables)
+    }
+
     func testCarteDeChaleur() {
         let plat = Terrain(x: 0, y: 0, angle: 0, longueur: 105, largeur: 68)
         let carte = CarteDeChaleur(positions: (0..<600).map { i in [Double(i % 20), Double(i % 15), 1, 0] }, terrain: plat)
