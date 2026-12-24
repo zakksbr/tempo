@@ -3,6 +3,7 @@
 numMatch «id»
 dateHeure
 competition
+epreuve
 stade
 role
 statut
@@ -29,6 +30,7 @@ cartonBlancAutorise
 dureeExclusion</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>1220</x><y>280</y><w>240</w><h>90</h></coordinates><panel_attributes>Equipe
 --
 nomEquipe «id»
+abreviation
 couleur</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>1220</x><y>20</y><w>240</w><h>150</h></coordinates><panel_attributes>Activite
 --
 numActivite «id»
@@ -53,7 +55,6 @@ vitesseMax</panel_attributes><additional_attributes /></element><element><id>UML
 --
 numTir «id»
 ordre
-numeroJoueur
 reussi</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>800</x><y>580</y><w>240</w><h>200</h></coordinates><panel_attributes>Periode
 --
 numPeriode «id»
@@ -107,11 +108,11 @@ r2=domicile</panel_attributes><additional_attributes>10;20;190;20</additional_at
 m1=0..*
 r1=matchsExterieur
 m2=1
-r2=exterieur</panel_attributes><additional_attributes>10;20;190;20</additional_attributes></element><element><id>Relation</id><coordinates><x>1030</x><y>110</y><w>210</w><h>200</h></coordinates><panel_attributes>lt=-
+r2=exterieur</panel_attributes><additional_attributes>10;20;190;20</additional_attributes></element><element><id>Relation</id><coordinates><x>990</x><y>120</y><w>240</w><h>170</h></coordinates><panel_attributes>lt=-
 m1=1
 r1=match
 m2=0..1
-r2=activite</panel_attributes><additional_attributes>10;175;110;170;110;20;190;20</additional_attributes></element><element><id>Relation</id><coordinates><x>1450</x><y>50</y><w>210</w><h>50</h></coordinates><panel_attributes>lt=-
+r2=activite</panel_attributes><additional_attributes>10;160;10;10;230;10</additional_attributes></element><element><id>Relation</id><coordinates><x>1450</x><y>50</y><w>210</w><h>50</h></coordinates><panel_attributes>lt=-
 m1=1
 r1=activite
 m2=0..*
