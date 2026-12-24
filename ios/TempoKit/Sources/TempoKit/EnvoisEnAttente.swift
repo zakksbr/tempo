@@ -25,6 +25,11 @@ extension Api {
         await cache?.modifier(Self.enAttente, depart: EnvoisEnAttente(), changer) ?? EnvoisEnAttente()
     }
 
+    private func chacunSonTour(_ envoi: @escaping @Sendable () async throws -> Bool) async throws -> Bool {
+        guard let cache else { return try await envoi() }
+        return try await cache.chacunSonTour(envoi)
+    }
+
     /// Sans réseau ou déconnecté, le geste attend. Un refus du serveur est définitif : le geste est oublié et signalé.
     private func attend(_ erreur: any Error) -> Bool { [.injoignable, .deconnecte].contains(erreur as? ErreurTempo) || erreur.estAnnulation }
 
@@ -61,7 +66,9 @@ extension Api {
         return await preparationGardee(match)
     }
 
-    private func envoyerLesCoches(_ match: Int) async throws -> Bool {
+    private func envoyerLesCoches(_ match: Int) async throws -> Bool { try await chacunSonTour { try await envoyerUneAUne(match) } }
+
+    private func envoyerUneAUne(_ match: Int) async throws -> Bool {
         for c in await changerAttente({ _ in }).coches where c.match == match {
             do {
                 _ = try await remplacer(.preparation(match), par: Demande(.put, "/api/matchs/\(match)/preparation", .objet(["etape": .texte(c.etape), "fait": .vrai(c.fait)])))
@@ -86,7 +93,9 @@ extension Api {
 
     /// Envoie les réponses en attente, dans l'ordre où elles ont été données.
     @discardableResult
-    public func envoyerLesReponses() async throws -> Bool {
+    public func envoyerLesReponses() async throws -> Bool { try await chacunSonTour { try await envoyerDansLOrdre() } }
+
+    private func envoyerDansLOrdre() async throws -> Bool {
         for r in await changerAttente({ _ in }).reponses {
             do {
                 try await client.envoyer(Demande(.post, "/api/quiz/\(r.question)/reponses", .objet(["juste": .vrai(r.juste)])))

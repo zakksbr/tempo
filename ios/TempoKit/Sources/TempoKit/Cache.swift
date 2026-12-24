@@ -3,6 +3,7 @@ import Foundation
 /// Dernières réponses reçues, gardées sur l'iPhone pour les relire sans réseau.
 public actor Cache {
     private let dossier: URL
+    private var dernier: Task<Void, Never>?
 
     public init(dossier: URL) { self.dossier = dossier }
 
@@ -38,6 +39,17 @@ public actor Cache {
         changer(&valeur)
         if let donnees = try? JSONEncoder().encode(valeur) { ecrire(chemin, donnees) }
         return valeur
+    }
+
+    /// Attend la fin de l'action précédente : deux envois des mêmes gestes ne se croisent pas.
+    func chacunSonTour<T: Sendable>(_ action: @escaping @Sendable () async throws -> T) async throws -> T {
+        let precedent = dernier
+        let tache = Task {
+            await precedent?.value
+            return try await action()
+        }
+        dernier = Task { _ = try? await tache.value }
+        return try await tache.value
     }
 
     public func vider() { try? FileManager.default.removeItem(at: dossier) }

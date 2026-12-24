@@ -222,6 +222,17 @@ final class ApiTests: XCTestCase {
         XCTAssertEqual(serveur.recues.map { $0.url.split(separator: "/").dropLast().last }, ["1", "2", "1", "3"])
     }
 
+    func testDesReponsesRapidesNePartentQuUneFois() async throws {
+        let api = api()
+        for n in 1...8 { serveur.prevoir("POST /api/quiz/\(n)/reponses", statut: 201, "{}") }
+        try await withThrowingTaskGroup(of: Bool.self) { groupe in
+            for n in 1...8 { groupe.addTask { try await api.repondre(n, juste: true) } }
+            for try await envoye in groupe { XCTAssertTrue(envoye) }
+        }
+        XCTAssertEqual(serveur.recues.count, 8)
+        XCTAssertEqual(Set(serveur.recues.map(\.url)).count, 8)
+    }
+
     func testUnJetonRefuseEstSignale() async {
         final class Temoin: @unchecked Sendable { var vu = 0 }
         let temoin = Temoin()
