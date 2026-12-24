@@ -58,6 +58,15 @@ public struct Physique: Codable, Hashable, Sendable {
         public var debut: String
         public var fin: String
         public init(debut: String, fin: String) { (self.debut, self.fin) = (debut, fin) }
+
+        /// « 15h00 », « 15:00 » ou « 9:05:07 » -> « 15:00:00 », « 09:05:07 ». Nil si ce n'est pas une heure.
+        public static func lire(_ saisie: String) -> String? {
+            let nombres = saisie.trimmingCharacters(in: .whitespaces).lowercased().replacingOccurrences(of: "h", with: ":")
+                .split(separator: ":", omittingEmptySubsequences: false).map { Int($0) }
+            guard (2...3).contains(nombres.count), let h = nombres[0], let m = nombres[1], let s = nombres.count == 3 ? nombres[2] : 0,
+                  (0..<24).contains(h), (0..<60).contains(m), (0..<60).contains(s) else { return nil }
+            return String(format: "%02d:%02d:%02d", h, m, s)
+        }
     }
 
     public struct Chiffres: Codable, Hashable, Sendable {
@@ -173,11 +182,14 @@ public struct ReglagesPhysique: Hashable, Sendable {
         return t.deplace(long: long, travers: travers)
     }
 
+    /// Vrai si toutes les heures se lisent.
+    public var sontValables: Bool { periodes.allSatisfy { Physique.Heures.lire($0.debut) != nil && Physique.Heures.lire($0.fin) != nil } }
+
     var corps: Valeur {
         let t = terrain
         return .objet([
             "terrain": .objet(["x": .decimal(t.x), "y": .decimal(t.y), "angle": .decimal(t.angle), "longueur": .decimal(t.longueur), "largeur": .decimal(t.largeur)]),
-            "periodes": .liste(periodes.map { .objet(["debut": .texte($0.debut), "fin": .texte($0.fin)]) }),
+            "periodes": .liste(periodes.map { .objet(["debut": .texte(Physique.Heures.lire($0.debut) ?? $0.debut), "fin": .texte(Physique.Heures.lire($0.fin) ?? $0.fin)]) }),
         ])
     }
 }
