@@ -48,6 +48,10 @@ flowchart LR
 
 | Méthode et chemin | Appelé par | Rôle |
 | --- | --- | --- |
+| `GET /api/compte`, `POST /api/compte` | Dashboard, appli iPhone | État de l'accès (installé, connecté, démo), création au premier lancement |
+| `POST /api/connexion`, `DELETE /api/connexion` | Dashboard, appli iPhone | Se connecter (mot de passe ou `demo`), se déconnecter |
+| `GET /api/accueil` | Dashboard, appli iPhone | Prochain match, fiche d'arbitre du jour et échéances à venir |
+| `POST /api/echeances`, `PUT /api/echeances/{id}`, `DELETE /api/echeances/{id}` | Dashboard | Examens, cours et dates limites de la saison |
 | `GET /api/matchs` | Dashboard | Liste des matchs (à venir, terminés avec score) |
 | `GET /api/matchs/{id}` | Dashboard | Fiche du match, timeline et données si la montre les a envoyées |
 | `POST /api/matchs`, `PUT /api/matchs/{id}`, `DELETE /api/matchs/{id}` | Dashboard | Créer, modifier, supprimer un match |
@@ -85,6 +89,12 @@ flowchart LR
 Le serveur (Node.js 22, base SQLite intégrée à Node, Express) sert l'API et le dashboard React compilé, à la même adresse. Il est livré en image Docker (`Dockerfile`, `docker-compose.yml`) et n'est accessible qu'en HTTPS via Tailscale.
 
 Chaque équipe a un nom complet, affiché dans le dashboard et l'export, et une abréviation choisie (6 caractères au plus), la seule envoyée à la montre.
+
+Accueil : une fiche d'arbitre différente chaque jour, puis le prochain match et les échéances de la saison dans une même liste, avec les jours restants (`server/src/accueil.js`).
+
+Accès : un seul compte, protégé par un mot de passe dont seule l'empreinte (scrypt) est gardée. Cinq essais ratés bloquent la connexion une minute, puis deux fois plus à chaque nouvelle série, jusqu'à une heure. La connexion passe par un cookie dans le navigateur, par un jeton dans l'appli iPhone et le connecteur Claude (`server/src/acces.js`). La montre n'a pas d'écran de connexion : ses deux adresses restent ouvertes, derrière Tailscale. Mot de passe oublié : `node src/oublier.js` dans le serveur efface le compte, pas les matchs.
+
+Mode démo : l'écran de connexion ouvre aussi une saison inventée, sans mot de passe. Elle vit en mémoire, séparée de la base de l'arbitre, et ne fait appel ni à Claude ni à Qwen (`server/src/demo.js`).
 
 Débrief : l'arbitre écrit ses notes à chaud, Claude ou Qwen, au choix, en tire l'essentiel du match, remplit la grille et propose une chose à travailler (`server/src/discussions.js`). L'arbitre corrige, puis valide d'un appui ; jusque-là, les notes restent marquées comme proposées. Il peut revenir sur un débrief validé, avec l'un ou l'autre : la note en place ne change qu'une fois le changement validé. Le serveur appelle Claude Code avec le jeton d'un abonnement (`CLAUDE_CODE_OAUTH_TOKEN`), jamais avec une clé API : rien n'est facturé à l'usage. Claude n'a que des outils de lecture sur Tempo. Les matchs lus pour répondre lui sont transmis, sans aucun nom de joueur.
 
