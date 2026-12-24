@@ -18,10 +18,11 @@ const PANNES = [
 ];
 const expliquer = (detail) => PANNES.find(([motif]) => motif.test(detail))?.[1] ?? `Claude n'a pas pu répondre (${detail.slice(0, 200) || 'raison inconnue'})`;
 
-// `jeton` : CLAUDE_CODE_OAUTH_TOKEN. `adresse` : celle de Tempo, vue du serveur lui-même.
+// `jeton` : CLAUDE_CODE_OAUTH_TOKEN. `adresse` : celle de Tempo, vue du serveur lui-même, et
+// `jetonTempo` de quoi y entrer.
 // `commande` et `variables` : pour les tests.
-export function creerClaude({ jeton, adresse, modele = 'sonnet', commande = 'claude', variables = {} }) {
-  const connecteur = { mcpServers: { tempo: { command: process.execPath, args: [CONNECTEUR], env: { TEMPO_ADRESSE: adresse, TEMPO_LECTURE_SEULE: '1' } } } };
+export function creerClaude({ jeton, adresse, jetonTempo = '', modele = 'sonnet', commande = 'claude', variables = {} }) {
+  const connecteur = { mcpServers: { tempo: { command: process.execPath, args: [CONNECTEUR], env: { TEMPO_ADRESSE: adresse, TEMPO_JETON: jetonTempo, TEMPO_LECTURE_SEULE: '1' } } } };
   const env = {
     PATH: process.env.PATH,
     HOME: process.env.HOME ?? tmpdir(),
