@@ -29,3 +29,16 @@ jobs:
       - name: Tester
         working-directory: ios/TempoKit
         run: TEMPO_ESSAI=http://localhost:3210 swift test
+
+  appli:
+    name: Compilation de l'appli
+    runs-on: macos-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Compiler
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          xcodebuild build -project Tempo.xcodeproj -scheme Tempo -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
