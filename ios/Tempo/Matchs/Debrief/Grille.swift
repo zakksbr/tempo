@@ -58,3 +58,68 @@ struct GrilleMatch: View {
         Text(texte).font(.subheadline).foregroundStyle(Color.gris).ligne(separateur: false)
     }
 }
+
+/// Note d'un critère. Celle d'un observateur se lit, sans se modifier.
+struct FeuilleNote: View {
+    @Environment(\.dismiss) private var fermer
+    @Environment(Tempo.self) private var tempo
+    private let modele: ModeleMatch
+    private let critere: Critere
+    private let note: Note?
+
+    @State private var niveau: Niveau?
+    @State private var raison: String
+
+    init(modele: ModeleMatch, critere: Critere) {
+        (self.modele, self.critere) = (modele, critere)
+        let note = modele.detail?.notes.first { $0.critere == critere.cle }
+        self.note = note
+        _niveau = State(initialValue: note?.niveau)
+        _raison = State(initialValue: note?.raison ?? "")
+    }
+
+    private func enregistrer() async throws {
+        let texte = niveau == nil ? "" : raison
+        try await tempo.api.noter(critere: critere.cle, niveau: niveau, raison: texte, match: modele.id)
+        // les autres notes ont pu changer pendant l'envoi
+        let autres = (modele.detail?.notes ?? []).filter { $0.critere != critere.cle }
+        modele.changerNotes(autres + (niveau.map { [Note(critere: critere.cle, niveau: $0, raison: texte)] } ?? []))
+        Task { await tempo.relireLesMatchs() }
+    }
+
+    var body: some View {
+        if let note, note.auteur == .observateur {
+            NavigationStack {
+                List {
+                    Text(critere.nom).font(.headline).ligne(separateur: false)
+                    Text(note.niveau.nom).fontWeight(.semibold).foregroundStyle(Color.niveau(note.niveau)).ligne(separateur: false)
+                    if !note.raison.isEmpty { Paragraphes(texte: note.raison).ligne(separateur: false) }
+                }
+                .listeTempo()
+                .titre("Note de l'observateur")
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { fermer() } } }
+            }
+            .presentationDetents([.medium, .large])
+        } else {
+            Feuille(titre: "Grille JAD", enregistrer: enregistrer) {
+                Section {
+                    Picker("Niveau", selection: $niveau) {
+                        ForEach(Niveau.allCases) { Text($0.nom).tag(Niveau?.some($0)) }
+                        Text("Pas noté").tag(Niveau?.none)
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } header: {
+                    Text(critere.nom).font(.headline).foregroundStyle(.white).textCase(nil)
+                }
+                .listRowBackground(Color.fondClair)
+                if niveau != nil {
+                    Section("Pourquoi") {
+                        TextField("Pourquoi", text: $raison, prompt: Text("Le fait précis, avec la minute"), axis: .vertical).lineLimit(2...)
+                    }
+                    .listRowBackground(Color.fondClair)
+                }
+            }
+        }
+    }
+}
