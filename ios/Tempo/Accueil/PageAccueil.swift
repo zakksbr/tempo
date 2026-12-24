@@ -111,7 +111,6 @@ struct PageAccueil: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
                 .accessibilityHint("Ouvre le match")
                 Button("Préparer") { tempo.onglet = .preparer }.fontWeight(.semibold).frame(minHeight: 44).buttonStyle(.borderless)
             }
@@ -132,7 +131,6 @@ struct PageAccueil: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
         .accessibilityHint("Modifie l'échéance")
         .ligne()
     }
