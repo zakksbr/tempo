@@ -18,8 +18,9 @@ Projet personnel, à usage individuel pour l'instant.
 | --- | --- | --- |
 | V1a | Montre | Chrono, arrêts, temps additionnel, alertes, buts, cartons, remplacements, exclusions, chrono de blessure, timeline, activité « Football » |
 | V1b | Montre | Prolongations, tirs au but, mode assistant (chrono et remplacements uniquement), sprints |
-| V2 | Serveur + web | Échauffement sur la montre (programme envoyé par le serveur), réception des comptes rendus, timeline (aide FMI), heatmap, statistiques, export, accès LLM (API + MCP) |
-| V3 | iPhone | Saisie de l'avant-match et des échauffements, timeline |
+| V2 | Serveur + web | Accueil, matchs envoyés à la montre, timeline (aide FMI), données physiques, débrief avec Claude ou Qwen, grille JAD, progrès, préparation, fiches, quiz, export, connecteur Claude (MCP) |
+| V3 | iPhone | Mêmes écrans que le web, en appli native utilisable hors ligne |
+| Prévu | Montre + web | Échauffement guidé sur la montre, comparaison de deux matchs |
 
 ## Stack
 
@@ -40,10 +41,12 @@ Schéma source : `docs/diagrammes/architecture.uxf`.
 flowchart LR
   M["Montre Forerunner 165<br/>appli Connect IQ (Monkey C)<br/>sauvegarde locale"] <-->|Bluetooth| T["iPhone<br/>appli Garmin Connect<br/>+ Tailscale"]
   T -->|"activité Football (FIT)"| GC["Garmin Connect (cloud)"]
-  T <-->|"HTTPS via Tailscale<br/>compte rendu JSON / match du jour"| S["Serveur maison (Docker)<br/>Back Node.js : API REST + MCP<br/>Base SQLite<br/>Front React"]
+  T <-->|"HTTPS via Tailscale<br/>timelines / matchs à venir"| S["Serveur maison (Docker)<br/>Back Node.js : API REST<br/>Base SQLite<br/>Front React<br/>Claude Code, Qwen (Ollama)"]
   N["Navigateur<br/>Mac ou iPhone"] -->|"HTTPS via Tailscale"| S
-  I["Appli iPhone Tempo<br/>Swift (V3)"] -->|"HTTPS via Tailscale"| S
-  L["LLM (Claude…)"] -->|"MCP / API"| S
+  I["Appli iPhone Tempo<br/>Swift"] -->|"HTTPS via Tailscale"| S
+  D["Mac : appli Claude<br/>+ extension Tempo (MCP)"] -->|"HTTPS via Tailscale"| S
+  S <-->|"abonnement Claude"| C["Claude (Anthropic)"]
+  Y["YouTube"] -->|"vidéos du quiz"| N
 ```
 
 | Méthode et chemin | Appelé par | Rôle |
@@ -119,7 +122,7 @@ Connecteur Claude : `mcp/` tourne aussi sur l'ordinateur, dans l'appli Claude, e
 - `docs/diagrammes/` : analyse UML (fichiers UMLet, à ouvrir avec l'extension UMLet de VS Code)
   - `contexteStatique.uxf`, `paquets.uxf`
   - `CU-*.uxf` : un diagramme de cas d'utilisation par paquet
-  - `classes.uxf`, `etats-match.uxf`, `architecture.uxf`
+  - `classes.uxf` (le match), `classes-suivi.uxf` (débriefs, grille, révision), `etats-match.uxf`, `architecture.uxf`
 - `watch/` : appli montre en Monkey C, voir `watch/README.md`
 - `server/` : API Node.js et base SQLite (V2)
 - `web/` : dashboard React, téléphone et ordinateur (V2)
