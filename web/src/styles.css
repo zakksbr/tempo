@@ -77,6 +77,59 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .logo.anime .logo-aiguille { animation: none; }
 }
 
+/* Connexion */
+.porte { display: flex; flex-direction: column; justify-content: center; gap: 22px; min-height: 100dvh; max-width: 380px; margin: 0 auto; padding: 24px var(--marge); }
+.enseigne { display: flex; align-items: center; gap: 16px; }
+.enseigne h1 { margin: 0; font-size: 40px; line-height: 1; letter-spacing: -1px; }
+.porte form { display: grid; gap: 14px; }
+.porte label { display: grid; gap: 6px; font-size: 15px; color: var(--gris); }
+.porte input { width: 100%; min-height: 50px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--fond-2); color: var(--texte); font-size: 17px; }
+.porte .bouton { min-height: 50px; border: 0; cursor: pointer; }
+.porte .bouton:disabled { opacity: .5; }
+.porte .erreur { padding: 0; }
+.porte > .action { align-self: center; }
+.bandeau-demo { display: flex; justify-content: center; align-items: center; gap: 14px; background: var(--fond-2); font-size: 15px; color: var(--texte-2); }
+.bandeau-demo .action { padding: 8px 0; }
+
+/* Accueil : la fiche du jour, puis ce qui arrive */
+.bonjour { display: flex; align-items: center; gap: 14px; padding: calc(18px + env(safe-area-inset-top)) var(--marge) 20px; }
+.bonjour h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -.5px; }
+.bonjour p { color: var(--gris); font-size: 15px; }
+.bonjour .action { margin-left: auto; align-self: flex-start; padding: 6px 0; font-size: 15px; }
+.fiche-du-jour { padding: 0 var(--marge) 8px; }
+.fiche-du-jour h2 { padding: 0 0 8px; font-size: 36px; line-height: 1.12; letter-spacing: -.7px; color: var(--jaune); text-wrap: balance; }
+.fiche-du-jour .texte-fiche { padding: 0; font-size: 21px; line-height: 1.5; }
+.fiche-du-jour .rang { display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: var(--gris); font-variant-numeric: tabular-nums; }
+.a-venir { --colonne: 78px; padding: 8px var(--marge) 24px; border-top: 1px solid var(--trait); }
+.a-venir ul { margin: 0; padding: 0; list-style: none; }
+.a-venir li { display: grid; grid-template-columns: var(--colonne) minmax(0, 1fr); align-items: baseline; }
+.a-venir li.ouverte { display: block; }
+.a-venir li > button { padding: 13px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.restant { font-size: 15px; color: var(--gris); }
+.restant b { font-size: 26px; font-weight: 600; color: var(--texte); font-variant-numeric: tabular-nums; }
+.a-venir .precision { display: block; line-height: 1.5; font-size: 15px; color: var(--gris); }
+.a-venir .rencontre { padding: 12px 0 10px; }
+.a-venir .rencontre strong { font-size: 21px; line-height: 1.3; font-weight: 600; }
+.a-venir .rencontre .action { display: inline-block; padding: 6px 0 8px; }
+.a-venir .rencontre .restant, .a-venir .rencontre .restant b { color: var(--jaune); }
+.a-venir .rencontre .restant b { font-size: 36px; line-height: 1; }
+.a-venir .ajouter { margin-left: var(--colonne); }
+.sans-match { padding: 10px 0; color: var(--gris); }
+.sans-match .action { display: inline-block; }
+.saisie-echeance { display: grid; gap: 8px; padding: 10px 0; }
+.saisie-echeance input { width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--fond-2); }
+.saisie-echeance .erreur { padding: 0; }
+.saisie-echeance > div { display: flex; justify-content: flex-end; gap: 24px; }
+.saisie-echeance .danger { margin-right: auto; }
+.reglages-page h3 { margin: 0; padding: 20px var(--marge) 4px; font-size: 17px; }
+
+@media (max-width: 359px) {
+  .bonjour { gap: 10px; }
+  .bonjour > svg { width: 44px; height: 44px; }
+  .bonjour h1 { font-size: 21px; }
+  .a-venir { --colonne: 66px; }
+}
+
 /* Barre de titre */
 .entete {
   position: sticky; top: 0; z-index: 2;
@@ -430,6 +483,18 @@ h3.PF, strong.PF { color: var(--vert); }
 .panneau.seul.large > * { max-width: 1080px; }
 .panneau.seul h1 { padding: 20px var(--marge) 4px; font-size: 28px; line-height: 1.2; }
 .panneau .entete { position: static; }
+.panneau .bonjour { gap: 20px; padding: 32px var(--marge) 48px; }
+.panneau .bonjour h1 { padding: 0; font-size: 38px; }
+.panneau .bonjour p { font-size: 17px; }
+.panneau .accueil-corps { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 72px; }
+.panneau .fiche-du-jour { padding-right: 0; }
+.panneau .fiche-du-jour h2 { font-size: 60px; line-height: 1.05; letter-spacing: -1.5px; padding-bottom: 14px; }
+.panneau .fiche-du-jour .texte-fiche { font-size: 26px; line-height: 1.45; }
+.panneau .a-venir li > button { font-size: 18px; }
+.panneau .a-venir { --colonne: 96px; padding-top: 0; border: 0; }
+.panneau .a-venir .rencontre { padding-top: 0; }
+.panneau .a-venir .rencontre strong { font-size: 26px; }
+.panneau .a-venir .rencontre .restant b { font-size: 46px; }
 .vue-match { position: relative; }
 .modifier { position: absolute; top: 14px; right: 36px; }
 .deux-colonnes { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }

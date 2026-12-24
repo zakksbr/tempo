@@ -53,7 +53,7 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
 
   const modifier = <a className="action" href={`#/match/${id}/modifier`}>Modifier</a>;
   const entete = !grand && (
-    <Entete gauche={<a className="action" href="#/">Matchs</a>} titre="Match" droite={detail && modifier} />
+    <Entete gauche={<a className="action" href="#/matchs">Matchs</a>} titre="Match" droite={detail && modifier} />
   );
   if (erreur) return <>{entete}<p className="erreur">{erreur}</p></>;
   if (!detail) return <>{entete}<Chargement /></>;

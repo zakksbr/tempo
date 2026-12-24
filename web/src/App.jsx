@@ -1,15 +1,16 @@
 // Dashboard Tempo.
-// Téléphone : un écran à la fois, menu Matchs / Préparer / Réviser / Progrès / Montre en bas.
+// Téléphone : un écran à la fois, menu Accueil / Matchs / Préparer / Réviser / Progrès en bas.
 // Ordinateur (900 px et plus) : barre en haut, liste à gauche, match choisi à droite.
-// Adresses : #/  #/match/12  #/match/12/debrief  #/match/12/modifier  #/nouveau
-//            #/preparer  #/reviser/lois  #/progres  #/themes/placement  #/montre
+// Adresses : #/  #/matchs  #/match/12  #/match/12/debrief  #/match/12/modifier  #/nouveau
+//            #/preparer  #/reviser/lois  #/progres  #/themes/placement  #/reglages
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import { useRetour } from './retour.js';
 import ListeMatchs from './vues/ListeMatchs.jsx';
 import VueMatch from './vues/match/VueMatch.jsx';
 import Formulaire from './vues/Formulaire.jsx';
-import Montre from './vues/Montre.jsx';
+import Reglages from './vues/Reglages.jsx';
+import Accueil from './vues/accueil/Accueil.jsx';
 import Preparer from './vues/fiches/Preparer.jsx';
 import Reviser from './vues/fiches/Reviser.jsx';
 import Progres from './vues/progres/Progres.jsx';
@@ -20,7 +21,7 @@ import { Chargement, Logo } from './vues/Logo.jsx';
 const OUVERTURE_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900;
 
 // Pages sans liste à côté.
-const PAGES_SEULES = ['preparer', 'reviser', 'progres', 'theme', 'montre'];
+const PAGES_SEULES = ['accueil', 'preparer', 'reviser', 'progres', 'theme', 'reglages'];
 
 function lireAdresse() {
   const morceaux = window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -30,7 +31,7 @@ function lireAdresse() {
   if (morceaux[0] === 'themes' && morceaux[1]) return { page: 'theme', theme: morceaux[1] };
   if (morceaux[0] === 'nouveau') return { page: 'nouveau' };
   if (PAGES_SEULES.includes(morceaux[0])) return { page: morceaux[0], partie: morceaux[1] };
-  return { page: 'liste' };
+  return { page: morceaux[0] === 'matchs' ? 'liste' : 'accueil' };
 }
 
 function aller(chemin) {
@@ -38,11 +39,11 @@ function aller(chemin) {
 }
 
 const RUBRIQUES = [
-  { cle: 'matchs', nom: 'Matchs', adresse: '#/' },
+  { cle: 'accueil', nom: 'Accueil', adresse: '#/' },
+  { cle: 'matchs', nom: 'Matchs', adresse: '#/matchs' },
   { cle: 'preparer', nom: 'Préparer', adresse: '#/preparer' },
   { cle: 'reviser', nom: 'Réviser', adresse: '#/reviser/lois' },
   { cle: 'progres', nom: 'Progrès', adresse: '#/progres' },
-  { cle: 'montre', nom: 'Montre', adresse: '#/montre' },
 ];
 
 // Match ouvert d'office sur ordinateur : le prochain, sinon le dernier.
@@ -69,7 +70,8 @@ function useGrandEcran() {
   return grand;
 }
 
-export default function App() {
+// `demo` : données inventées. `onQuitter` : déconnexion.
+export default function App({ demo, onQuitter }) {
   const [adresse, setAdresse] = useState(lireAdresse);
   const [matchs, setMatchs] = useState(null);
   const [suivi, setSuivi] = useState({ debriefs: [], notes: [], niveaux: {}, conseils: [] });
@@ -117,7 +119,7 @@ export default function App() {
   async function supprimer(idMatch) {
     await api.supprimer(idMatch);
     recharger();
-    aller('/');
+    aller('/matchs');
   }
 
   let contenu = null;
@@ -133,11 +135,13 @@ export default function App() {
         attente={page === 'modifier' && !matchFiche}
         grand={grand}
         onEnregistrer={enregistrer}
-        onAnnuler={() => aller(page === 'modifier' ? `/match/${id}` : '/')}
+        onAnnuler={() => aller(page === 'modifier' ? `/match/${id}` : '/matchs')}
       />
     );
-  } else if (page === 'montre') {
-    contenu = <Montre grand={grand} />;
+  } else if (page === 'accueil') {
+    contenu = <Accueil grand={grand} />;
+  } else if (page === 'reglages') {
+    contenu = <Reglages grand={grand} demo={demo} onQuitter={onQuitter} />;
   } else if (page === 'preparer') {
     contenu = <Preparer matchs={matchs ?? []} grand={grand} />;
   } else if (page === 'reviser') {
@@ -147,23 +151,29 @@ export default function App() {
   }
 
   const liste = <ListeMatchs matchs={matchs} erreur={erreur} selection={id} grand={grand} />;
-  const rubrique = page === 'theme' ? 'progres' : RUBRIQUES.find((r) => r.cle === page)?.cle ?? 'matchs';
+  const rubrique = page === 'reglages' ? null : page === 'theme' ? 'progres' : RUBRIQUES.find((r) => r.cle === page)?.cle ?? 'matchs';
   const menu = RUBRIQUES.map(({ cle, nom, adresse: href }) => (
     <a key={cle} className={`onglet${cle === rubrique ? ' actif' : ''}`} href={href}>{nom}</a>
   ));
 
+  const bandeau = demo && (
+    <p className="bandeau-demo">Démo, données inventées. <button type="button" className="action" onClick={onQuitter}>Quitter</button></p>
+  );
+
   if (grand) {
     return (
       <div className="ordi">
+        {bandeau}
         <header className="barre">
           <Logo taille={32} />
           <span className="marque">Tempo</span>
           {menu}
           <span className="espace" />
+          <a className={`onglet${page === 'reglages' ? ' actif' : ''}`} href="#/reglages">Réglages</a>
           <a className="bouton" href="#/nouveau">Ajouter un match</a>
         </header>
         {PAGES_SEULES.includes(page) ? (
-          <main ref={panneau} className={`panneau seul${page === 'montre' ? '' : ' large'}`}>{contenu}</main>
+          <main ref={panneau} className={`panneau seul${page === 'reglages' ? '' : ' large'}`}>{contenu}</main>
         ) : (
           <div className="corps">
             <aside className="cote">{liste}</aside>
@@ -176,7 +186,7 @@ export default function App() {
 
   return (
     <div className="tel">
-      <div className="defile">{contenu ?? liste}</div>
+      <div className="defile">{bandeau}{contenu ?? liste}</div>
       {(!contenu || RUBRIQUES.some((r) => r.cle === page)) && <nav className="menu">{menu}</nav>}
     </div>
   );
