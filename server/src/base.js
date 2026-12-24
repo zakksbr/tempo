@@ -2,7 +2,7 @@
 // Tables : les matchs saisis dans le dashboard, les comptes rendus envoyés par la
 // montre, les débriefs et les conseils par thème, les notes de la grille, les
 // échanges avec Claude, les rapports et ce que Qwen retient, les fiches,
-// le quiz, le journal des échanges avec la montre.
+// le quiz, les échéances, l'accès, le journal des échanges avec la montre.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS echanges_claude (
 
 CREATE TABLE IF NOT EXISTS fiches (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  rubrique   TEXT    NOT NULL,                -- 'avant', 'placement', 'phrase' ou 'loi'
+  rubrique   TEXT    NOT NULL,                -- 'avant', 'placement', 'phrase', 'loi' ou 'conseil'
   groupe     TEXT    NOT NULL,
   titre      TEXT    NOT NULL,
   texte      TEXT    NOT NULL,                -- Markdown
@@ -144,6 +144,25 @@ CREATE TABLE IF NOT EXISTS preparation (
   match_id INTEGER NOT NULL REFERENCES matchs(id) ON DELETE CASCADE,
   etape    TEXT    NOT NULL,                  -- ligne de la checklist cochée
   PRIMARY KEY (match_id, etape)
+);
+
+CREATE TABLE IF NOT EXISTS echeances (
+  id    INTEGER PRIMARY KEY AUTOINCREMENT,
+  date  TEXT NOT NULL,                        -- "2027-01-10"
+  titre TEXT NOT NULL,
+  UNIQUE (date, titre)
+);
+
+CREATE TABLE IF NOT EXISTS compte (
+  id        INTEGER PRIMARY KEY CHECK (id = 1), -- un seul arbitre par serveur
+  nom       TEXT NOT NULL,                    -- prénom affiché à l'accueil
+  sel       TEXT NOT NULL,
+  empreinte TEXT NOT NULL                     -- scrypt du mot de passe, jamais le mot de passe
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  empreinte TEXT PRIMARY KEY,                 -- SHA-256 du jeton, jamais le jeton
+  cree_le   TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS questions (
