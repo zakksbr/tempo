@@ -121,6 +121,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .saisie-echeance .erreur { padding: 0; }
 .saisie-echeance > div { display: flex; justify-content: flex-end; gap: 24px; }
 .saisie-echeance .danger { margin-right: auto; }
+.reglages-page .lignes + .prose { padding-top: 10px; }
 .reglages-page h3 { margin: 0; padding: 20px var(--marge) 4px; font-size: 17px; }
 
 @media (max-width: 359px) {

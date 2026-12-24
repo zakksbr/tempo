@@ -71,5 +71,6 @@ export const api = {
   effacerRapport: (id) => appel(`/api/rapports/${id}`, { method: 'DELETE' }),
   supprimer: (id) => appel(`/api/matchs/${id}`, { method: 'DELETE' }),
   montre: () => appel('/api/montre'),
+  sauvegardes: () => appel('/api/sauvegardes'),
   lienExport: (id) => `/api/matchs/${id}/export`,
 };
