@@ -122,6 +122,13 @@ export function joursAvant(date) {
   return Math.round((Date.UTC(x.a, x.m - 1, x.d) - Date.UTC(auj.getFullYear(), auj.getMonth(), auj.getDate())) / 86400000);
 }
 
+// "aujourd'hui", "demain", "dans 16 jours"
+export function dansCombien(date) {
+  const n = joursAvant(date);
+  if (n <= 0) return 'aujourd\'hui';
+  return n === 1 ? 'demain' : `dans ${n} jours`;
+}
+
 // ISO -> "19/12 à 19:58"
 export function horodatageCourt(iso) {
   if (!iso) return 'jamais';

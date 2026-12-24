@@ -1,5 +1,5 @@
 // Haut de la page d'un match : les deux équipes, et entre elles le score ou l'heure.
-import { PALETTE_TEXTE, dateLongue, heure, joursAvant } from '../../regles.js';
+import { PALETTE_TEXTE, dansCombien, dateLongue, heure, joursAvant } from '../../regles.js';
 
 function Equipe({ nom, abreviation, couleur }) {
   return (
@@ -8,12 +8,6 @@ function Equipe({ nom, abreviation, couleur }) {
       {nom && nom.toUpperCase() !== abreviation && <span className="nom">{nom}</span>}
     </div>
   );
-}
-
-function echeance(date) {
-  const jours = joursAvant(date);
-  if (jours === 0) return "aujourd'hui";
-  return jours === 1 ? 'demain' : `dans ${jours} jours`;
 }
 
 export default function Affiche({ m, score }) {
@@ -26,7 +20,7 @@ export default function Affiche({ m, score }) {
           : <div className="affiche-score heure">{joursAvant(m.date) < 0 ? '-' : heure(m.date) ?? '-'}</div>}
         <Equipe nom={m.nom_ext} abreviation={m.equipe_ext} couleur={m.couleur_ext} />
       </div>
-      <p>{dateLongue(m.date)}{joursAvant(m.date) >= 0 && !score ? `, ${echeance(m.date)}` : ''}</p>
+      <p>{dateLongue(m.date)}{joursAvant(m.date) >= 0 && !score ? `, ${dansCombien(m.date)}` : ''}</p>
       {m.epreuve && <p>{m.epreuve}</p>}
     </div>
   );
