@@ -96,10 +96,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .bonjour h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -.5px; }
 .bonjour p { color: var(--gris); font-size: 15px; }
 .bonjour .action { margin-left: auto; align-self: flex-start; padding: 6px 0; font-size: 15px; }
-.fiche-du-jour { padding: 0 var(--marge) 8px; }
-.fiche-du-jour h2 { padding: 0 0 8px; font-size: 36px; line-height: 1.12; letter-spacing: -.7px; color: var(--jaune); text-wrap: balance; }
-.fiche-du-jour .texte-fiche { padding: 0; font-size: 21px; line-height: 1.5; }
-.fiche-du-jour .rang { display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: var(--gris); font-variant-numeric: tabular-nums; }
+.carte-arbitre { padding: 0 var(--marge) 8px; }
+.carte-arbitre h2 { padding: 0 0 8px; font-size: 36px; line-height: 1.12; letter-spacing: -.7px; color: var(--jaune); text-wrap: balance; }
+.carte-arbitre .texte-fiche { padding: 0; font-size: 21px; line-height: 1.5; }
+.carte-arbitre .rang { display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: var(--gris); font-variant-numeric: tabular-nums; }
 .a-venir { --colonne: 78px; padding: 8px var(--marge) 24px; border-top: 1px solid var(--trait); }
 .a-venir ul { margin: 0; padding: 0; list-style: none; }
 .a-venir li { display: grid; grid-template-columns: var(--colonne) minmax(0, 1fr); align-items: baseline; }
@@ -488,9 +488,9 @@ h3.PF, strong.PF { color: var(--vert); }
 .panneau .bonjour h1 { padding: 0; font-size: 38px; }
 .panneau .bonjour p { font-size: 17px; }
 .panneau .accueil-corps { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 72px; }
-.panneau .fiche-du-jour { padding-right: 0; }
-.panneau .fiche-du-jour h2 { font-size: 60px; line-height: 1.05; letter-spacing: -1.5px; padding-bottom: 14px; }
-.panneau .fiche-du-jour .texte-fiche { font-size: 26px; line-height: 1.45; }
+.panneau .carte-arbitre { padding-right: 0; }
+.panneau .carte-arbitre h2 { font-size: 60px; line-height: 1.05; letter-spacing: -1.5px; padding-bottom: 14px; }
+.panneau .carte-arbitre .texte-fiche { font-size: 26px; line-height: 1.45; }
 .panneau .a-venir li > button { font-size: 18px; }
 .panneau .a-venir { --colonne: 96px; padding-top: 0; border: 0; }
 .panneau .a-venir .rencontre { padding-top: 0; }

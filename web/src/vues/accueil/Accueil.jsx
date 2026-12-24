@@ -1,11 +1,16 @@
-// Accueil : la fiche d'arbitre du jour, puis ce qui arrive, match et échéances dans l'ordre.
-import { useCallback, useEffect, useState } from 'react';
+// Accueil : une fiche d'arbitre, puis ce qui arrive, match et échéances dans l'ordre.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
 import { dateLongue } from '../../regles.js';
 import { useRetour } from '../../retour.js';
 import Texte from '../fiches/Texte.jsx';
 import { Chargement, Logo } from '../Logo.jsx';
 import AVenir from './AVenir.jsx';
+
+// Le serveur passe à la fiche suivante toutes les dix minutes, à l'heure ronde.
+const FICHE_MS = 10 * 60 * 1000;
+const MARGE_MS = 1000; // l'horloge du serveur peut retarder un peu
+const creneau = () => Math.floor((Date.now() - MARGE_MS) / FICHE_MS);
 
 const aujourdhui = () => {
   const d = new Date();
@@ -15,7 +20,7 @@ const aujourdhui = () => {
 
 function Fiche({ fiche, onAutre }) {
   return (
-    <section className="fiche-du-jour" aria-label="Fiche d'arbitre">
+    <section className="carte-arbitre" aria-label="Fiche d'arbitre">
       <div aria-live="polite">
         <h2>{fiche.titre}</h2>
         <Texte texte={fiche.texte} />
@@ -31,11 +36,25 @@ function Fiche({ fiche, onAutre }) {
 export default function Accueil({ grand }) {
   const [accueil, setAccueil] = useState(null);
   const [erreur, setErreur] = useState(null);
-  // au retour sur la page, la fiche choisie reste affichée
+  const affichee = useRef(null); // créneau de la fiche à l'écran
+  // une fiche choisie avec « Une autre » reste jusqu'au changement suivant
   const relire = useCallback(() => api.accueil()
-    .then((a) => { setAccueil((avant) => ({ ...a, fiche: avant?.fiche ?? a.fiche })); setErreur(null); })
+    .then((a) => {
+      const nouvelle = affichee.current !== creneau();
+      affichee.current = creneau();
+      setAccueil((avant) => ({ ...a, fiche: nouvelle ? a.fiche : avant?.fiche ?? a.fiche }));
+      setErreur(null);
+    })
     .catch((e) => setErreur(e.message)), []);
-  useEffect(() => { relire(); }, [relire]);
+  useEffect(() => {
+    let minuterie;
+    const attendre = () => {
+      minuterie = setTimeout(() => { relire(); attendre(); }, FICHE_MS - ((Date.now() - MARGE_MS) % FICHE_MS));
+    };
+    relire();
+    attendre();
+    return () => clearTimeout(minuterie);
+  }, [relire]);
   useRetour(relire);
 
   const autreFiche = () => api.accueil(accueil.fiche.numero + 1)
