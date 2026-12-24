@@ -98,6 +98,17 @@ test('accueil : fiche qui tourne, échéances triées, passées cachées', async
   for (const corps of [{ date: '2027-02-30', titre: 'x' }, { date: '30/04/2027', titre: 'x' }, { date: '2027-04-30', titre: ' ' }]) assert.equal((await mien('POST', '/echeances', corps)).status, 400);
 });
 
+test('accueil : une autre fiche toutes les dix minutes', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2027, 0, 9, 14, 9, 59) });
+  const numero = async () => (await appel('GET', '/accueil', { porteur: jeton })).corps.fiche.numero;
+  const premiere = await numero();
+  t.mock.timers.tick(1_000);
+  const deuxieme = await numero();
+  t.mock.timers.tick(599_000);
+  assert.equal(await numero(), deuxieme);
+  assert.equal(deuxieme, (premiere % 3) + 1);
+});
+
 test('connecteur Claude : jeton envoyé, refus expliqué', async () => {
   const demander = (TEMPO_JETON) => new Promise((ok) => {
     const p = spawn(process.execPath, [new URL('../../mcp/index.js', import.meta.url).pathname], { env: { ...process.env, HOME: '/nulle-part', TEMPO_ADRESSE: url.replace('/api', ''), TEMPO_JETON } });

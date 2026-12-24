@@ -1,4 +1,4 @@
-// Accueil : le prochain match, la fiche d'arbitre du jour et les échéances de la saison.
+// Accueil : le prochain match, une fiche d'arbitre et les échéances de la saison.
 //
 //   GET    /api/accueil          { nom, match, fiche, echeances } ; ?fiche=12 pour une autre fiche
 //   POST   /api/echeances        { date, titre }
@@ -6,7 +6,7 @@
 //   DELETE /api/echeances/:id
 import { aujourdhui } from './dates.js';
 
-const JOUR_MS = 24 * 3600 * 1000;
+const FICHE_MS = 10 * 60 * 1000; // une autre fiche toutes les dix minutes, à la même heure partout
 const TITRE_MAX = 120;
 
 // { date, titre } si la saisie est bonne, sinon null.
@@ -24,12 +24,11 @@ export function routesAccueil(app, db, { versApi }) {
     return m ? versApi(m) : null;
   }
 
-  // Une fiche par jour, dans l'ordre, puis on recommence. `numero` commence à 1.
-  function ficheDuJour(demandee) {
+  // Dans l'ordre, puis on recommence. `numero` commence à 1.
+  function ficheDuMoment(demandee) {
     const fiches = db.prepare("SELECT id, titre, texte FROM fiches WHERE rubrique = 'conseil' ORDER BY ordre, id").all();
     if (fiches.length === 0) return null;
-    const jours = Math.floor(Date.parse(aujourdhui()) / JOUR_MS);
-    const rang = Number.isInteger(demandee) ? demandee - 1 : jours;
+    const rang = Number.isInteger(demandee) ? demandee - 1 : Math.floor(Date.now() / FICHE_MS);
     const i = ((rang % fiches.length) + fiches.length) % fiches.length;
     return { ...fiches[i], numero: i + 1, total: fiches.length };
   }
@@ -39,7 +38,7 @@ export function routesAccueil(app, db, { versApi }) {
   app.get('/api/accueil', (req, res) => res.json({
     nom: db.prepare('SELECT nom FROM compte').get()?.nom ?? '',
     match: prochainMatch(),
-    fiche: ficheDuJour(req.query.fiche === undefined ? undefined : Number(req.query.fiche)),
+    fiche: ficheDuMoment(req.query.fiche === undefined ? undefined : Number(req.query.fiche)),
     echeances: aVenir(),
   }));
 
