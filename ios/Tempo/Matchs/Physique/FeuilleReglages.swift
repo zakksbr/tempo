@@ -7,12 +7,12 @@ struct FeuilleReglages: View {
     @Environment(Tempo.self) private var tempo
     let match: Match
     let physique: Physique
-    let fait: @MainActor (Physique?) -> Void
+    let fait: @MainActor (AnalysePhysique) -> Void
 
     @State private var reglages: ReglagesPhysique
     @State private var recalcul = false
 
-    init(match: Match, physique: Physique, fait: @escaping @MainActor (Physique?) -> Void) {
+    init(match: Match, physique: Physique, fait: @escaping @MainActor (AnalysePhysique) -> Void) {
         (self.match, self.physique, self.fait) = (match, physique, fait)
         _reglages = State(initialValue: ReglagesPhysique(physique))
     }

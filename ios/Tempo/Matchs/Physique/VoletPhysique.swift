@@ -10,7 +10,7 @@ struct VoletPhysique: View {
     let donnees: DonneesMatch?
     let entete: EnteteMatch
 
-    @State private var donnee: Donnee<Physique?>
+    @State private var donnee: Donnee<AnalysePhysique>
     @State private var periode: Int?
     @State private var reglages = false
     @State private var choixFichier = false
@@ -26,17 +26,17 @@ struct VoletPhysique: View {
         List {
             entete
             Fraicheur(donnee: donnee)
-            switch donnee.valeur {
-            case .some(.some(let physique)): analyse(physique)
-            case .some(.none): sansFichier
-            case .none: if donnee.erreur == nil { Attente() }
+            if let recue = donnee.valeur {
+                if let physique = recue.physique { analyse(physique) } else { sansAnalyse(fichier: recue.fichier) }
+            } else if donnee.erreur == nil {
+                Attente()
             }
         }
         .listeTempo()
         .task(id: match.id) { await donnee.relire(tempo.api) }
         .refreshable { await donnee.relire(tempo.api) }
         .sheet(isPresented: $reglages) {
-            if case .some(.some(let physique)) = donnee.valeur { FeuilleReglages(match: match, physique: physique) { remplacer($0) } }
+            if let physique = donnee.valeur?.physique { FeuilleReglages(match: match, physique: physique) { remplacer($0) } }
         }
         .fileImporter(isPresented: $choixFichier, allowedContentTypes: Self.formats) { resultat in
             Task { await envoyer(resultat) }
@@ -47,10 +47,11 @@ struct VoletPhysique: View {
 
     private static let formats = ["tcx", "gpx"].compactMap { UTType(filenameExtension: $0) } + [.xml]
 
-    @ViewBuilder private var sansFichier: some View {
+    @ViewBuilder private func sansAnalyse(fichier: String?) -> some View {
         if let donnees { Lignes(lignes: donnees.physique) }
+        if let fichier { Text("\(fichier) n'a aucun point pendant le match.").foregroundStyle(Color.jauneTempo).ligne(separateur: false) }
         Text("Pour la carte de chaleur et les courses : l'activité sur connect.garmin.com, puis « Exporter en TCX ».").foregroundStyle(Color.gris).ligne(separateur: false)
-        boutonFichier("Ajouter le fichier Garmin")
+        boutonFichier(fichier == nil ? "Ajouter le fichier Garmin" : "Remplacer le fichier Garmin")
     }
 
     @ViewBuilder private func boutonFichier(_ nom: String) -> some View {
@@ -77,8 +78,8 @@ struct VoletPhysique: View {
         return try Data(contentsOf: url)
     }
 
-    private func remplacer(_ physique: Physique?) {
-        donnee.remplacer(physique)
+    private func remplacer(_ analyse: AnalysePhysique) {
+        donnee.remplacer(analyse)
         periode = nil
     }
 
