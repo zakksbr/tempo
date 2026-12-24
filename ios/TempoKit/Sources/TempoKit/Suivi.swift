@@ -15,16 +15,28 @@ public struct Suivi: Codable, Hashable, Sendable {
     enum CodingKeys: String, CodingKey { case debriefs, notes, niveaux, conseils }
 
     /// Notes d'un critère, du match le plus récent au plus ancien.
-    public func historique(critere: String, matchs: [MatchDeListe]) -> [(match: Match, note: Note)] {
+    public func historique(critere: String, matchs: [MatchDeListe]) -> [NoteDeMatch] {
         let siennes = Dictionary(notes.filter { $0.critere == critere }.map { ($0.match ?? 0, $0) }, uniquingKeysWith: { a, _ in a })
-        return matchs.reversed().compactMap { m in siennes[m.id].map { (m.match, $0) } }
+        return matchs.reversed().compactMap { m in siennes[m.id].map { NoteDeMatch(match: m.match, note: $0) } }
     }
 
     /// Anciens constats d'un thème, du plus récent au plus ancien.
-    public func constats(theme: String, matchs: [MatchDeListe]) -> [(match: Match, constat: Constat)] {
+    public func constats(theme: String, matchs: [MatchDeListe]) -> [ConstatDeMatch] {
         let siens = Dictionary(debriefs.filter { $0.theme == theme }.map { ($0.match ?? 0, $0) }, uniquingKeysWith: { a, _ in a })
-        return matchs.reversed().compactMap { m in siens[m.id].flatMap { $0.constat.isEmpty && $0.aTravailler.isEmpty ? nil : (m.match, $0) } }
+        return matchs.reversed().compactMap { m in siens[m.id].flatMap { $0.constat.isEmpty && $0.aTravailler.isEmpty ? nil : ConstatDeMatch(match: m.match, constat: $0) } }
     }
+}
+
+public struct NoteDeMatch: Hashable, Sendable, Identifiable {
+    public let match: Match
+    public let note: Note
+    public var id: Int { match.id }
+}
+
+public struct ConstatDeMatch: Hashable, Sendable, Identifiable {
+    public let match: Match
+    public let constat: Constat
+    public var id: Int { match.id }
 }
 
 public enum TypeConseil: String, Codable, Sendable { case conseil, exercice, constat }

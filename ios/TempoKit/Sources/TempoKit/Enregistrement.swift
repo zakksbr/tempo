@@ -7,23 +7,23 @@ public struct Bilan: Codable, Hashable, Sendable {
     public init(texte: String, ressenti: Int?) { (self.texte, self.ressenti) = (texte, ressenti) }
 }
 
+public enum EtatSaisie: Equatable, Sendable {
+    case repos, enregistre
+    case echec(String)
+}
+
 /// Enregistrement sans bouton : peu après la dernière frappe, en quittant l'écran ou quand
 /// l'appli passe en arrière-plan. Un envoi à la fois : une réponse lente ne peut pas écraser un texte plus récent.
 @MainActor
 public final class Enregistrement<V: Sendable> {
-    public enum Etat: Equatable, Sendable {
-        case repos, enregistre
-        case echec(String)
-    }
-
     private let delai: Duration
     private let envoyer: @Sendable (V) async throws -> Void
-    private let surEtat: @MainActor (Etat) -> Void
+    private let surEtat: @MainActor (EtatSaisie) -> Void
     private var enAttente: V?
     private var minuterie: Task<Void, Never>?
     private var envoi: Task<Void, Never>?
 
-    public init(delai: Duration = .milliseconds(800), envoyer: @escaping @Sendable (V) async throws -> Void, surEtat: @escaping @MainActor (Etat) -> Void) {
+    public init(delai: Duration = .milliseconds(800), envoyer: @escaping @Sendable (V) async throws -> Void, surEtat: @escaping @MainActor (EtatSaisie) -> Void) {
         (self.delai, self.envoyer, self.surEtat) = (delai, envoyer, surEtat)
     }
 

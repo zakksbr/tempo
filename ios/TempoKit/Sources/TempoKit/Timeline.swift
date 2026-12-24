@@ -80,11 +80,19 @@ public enum Timeline {
 
 /// Événement en cours de saisie : nouveau, ou repris d'une ligne de la timeline.
 public struct SaisieEvenement: Hashable, Sendable {
-    public static let types: [(type: TypeLigne, nom: String, titre: String)] = [
-        (.but, "But", "Corriger le but"),
-        (.carton, "Carton", "Corriger le carton"),
-        (.remplacement, "Changement", "Corriger le changement"),
-        (.blessure, "Blessure", "Corriger la blessure"),
+    /// Type d'événement proposé, avec le titre de sa correction.
+    public struct Choix: Hashable, Sendable, Identifiable {
+        public let type: TypeLigne
+        public let nom: String
+        let titre: String
+        public var id: TypeLigne { type }
+    }
+
+    public static let types = [
+        Choix(type: .but, nom: "But", titre: "Corriger le but"),
+        Choix(type: .carton, nom: "Carton", titre: "Corriger le carton"),
+        Choix(type: .remplacement, nom: "Changement", titre: "Corriger le changement"),
+        Choix(type: .blessure, nom: "Blessure", titre: "Corriger la blessure"),
     ]
 
     public var type = TypeLigne.but

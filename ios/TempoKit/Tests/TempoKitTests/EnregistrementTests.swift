@@ -24,7 +24,7 @@ final class EnregistrementTests: XCTestCase {
     @MainActor func testLeTexteResteApresUnEchec() async {
         let recus = Recus()
         await recus.tomberEnPanne(1)
-        var etats: [Enregistrement<String>.Etat] = []
+        var etats: [EtatSaisie] = []
         let e = Enregistrement<String>(delai: .seconds(60), envoyer: { try await recus.recevoir($0) }, surEtat: { etats.append($0) })
         e.noter("Bon")
         await e.vider()

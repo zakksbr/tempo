@@ -53,7 +53,9 @@ final class ApiTests: XCTestCase {
         """)
         let a = try await api().lire(.accueil)
         XCTAssertEqual(a.bonjour, "Bonjour Alex\u{a0}!")
-        XCTAssertEqual(a.echeances.map { $0.estProche(maintenant: Exemples.maintenant, calendrier: Exemples.calendrier) }, [true, false])
+        func suite(_ jours: Double) -> [String] { a.aVenir(maintenant: Exemples.maintenant + jours * 86_400, calendrier: Exemples.calendrier).map(\.id) }
+        XCTAssertEqual(suite(0), ["match", "echeance-1", "echeance-2"])
+        XCTAssertEqual(suite(3), ["echeance-1", "echeance-2"])
         XCTAssertEqual(a.echeances[0].quand?.court, "sam. 26 déc.")
         let conseils = (7...9).map { Fiche(id: $0, rubrique: .conseil, titre: "C\($0)", texte: "t") } + [Fiche(id: 1, rubrique: .loi, titre: "L", texte: "t")]
         XCTAssertEqual(a.fiche?.suivante(dans: conseils)?.numero, 3)

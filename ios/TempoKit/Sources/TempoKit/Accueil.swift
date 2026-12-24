@@ -8,6 +8,36 @@ public struct Accueil: Codable, Hashable, Sendable {
     public let echeances: [Echeance]
 
     public var bonjour: String { nom.isEmpty ? "Bonjour\u{00a0}!" : "Bonjour \(nom)\u{00a0}!" }
+
+    /// Ce qui arrive, dans l'ordre : le prochain match et les échéances. Le même jour, le match passe devant.
+    /// Une liste gardée hors ligne peut contenir une date passée : elle n'est pas montrée.
+    public func aVenir(maintenant: Date = Date(), calendrier: Calendar = .current) -> [AVenir] {
+        let tout = (match.map { [AVenir.match($0)] } ?? []) + echeances.map(AVenir.echeance)
+        return tout.filter { ($0.quand?.joursAvant(maintenant: maintenant, calendrier: calendrier) ?? 0) >= 0 }
+            .trierStable { $0.jour < $1.jour }
+    }
+}
+
+public enum AVenir: Hashable, Sendable, Identifiable {
+    case match(Match)
+    case echeance(Echeance)
+
+    public var id: String {
+        switch self {
+        case .match: return "match"
+        case .echeance(let e): return "echeance-\(e.id)"
+        }
+    }
+
+    private var date: String {
+        switch self {
+        case .match(let m): return m.date
+        case .echeance(let e): return e.date
+        }
+    }
+
+    fileprivate var jour: String { String(date.prefix(10)) }
+    public var quand: DateMatch? { DateMatch(date) }
 }
 
 /// Fiche d'arbitre : une par jour, dans l'ordre, puis on recommence.
@@ -36,34 +66,22 @@ public struct Echeance: Codable, Hashable, Sendable, Identifiable {
     public let titre: String
 
     public var quand: DateMatch? { DateMatch(date) }
-
-    /// Dans une semaine au plus.
-    public func estProche(maintenant: Date = Date(), calendrier: Calendar = .current) -> Bool {
-        (quand?.joursAvant(maintenant: maintenant, calendrier: calendrier) ?? .max) <= 7
-    }
 }
 
 extension Ressource where T == Accueil { public static var accueil: Self { .init("/api/accueil") } }
 
 extension Api {
-    /// Le serveur renvoie toujours la liste à jour. L'accueil gardé hors ligne est relu ensuite.
-    private func echeances(_ d: Demande) async throws -> [Echeance] {
-        let liste: [Echeance] = try await client.demander(d)
-        _ = try? await lire(.accueil)
-        return liste
-    }
-
     private func corps(_ date: Date, _ titre: String) -> Valeur {
         .objet(["date": .texte(String(DateMatch.texte(de: date).prefix(10))), "titre": .texte(titre)])
     }
 
-    public func ajouterEcheance(date: Date, titre: String) async throws -> [Echeance] {
-        try await echeances(Demande(.post, "/api/echeances", corps(date, titre)))
+    public func ajouterEcheance(date: Date, titre: String) async throws {
+        try await client.envoyer(Demande(.post, "/api/echeances", corps(date, titre)))
     }
-    public func modifierEcheance(_ id: Int, date: Date, titre: String) async throws -> [Echeance] {
-        try await echeances(Demande(.put, "/api/echeances/\(id)", corps(date, titre)))
+    public func modifierEcheance(_ id: Int, date: Date, titre: String) async throws {
+        try await client.envoyer(Demande(.put, "/api/echeances/\(id)", corps(date, titre)))
     }
-    public func supprimerEcheance(_ id: Int) async throws -> [Echeance] {
-        try await echeances(Demande(.delete, "/api/echeances/\(id)"))
+    public func supprimerEcheance(_ id: Int) async throws {
+        try await client.envoyer(Demande(.delete, "/api/echeances/\(id)"))
     }
 }

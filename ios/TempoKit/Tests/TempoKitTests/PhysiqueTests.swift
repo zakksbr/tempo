@@ -37,11 +37,12 @@ final class PhysiqueTests: XCTestCase {
     }
 
     func testTableau() throws {
-        let t = try physique().tableau
-        XCTAssertEqual(t.titres, ["Match", "1re", "2e"])
-        XCTAssertEqual(t.lignes[0].valeurs, ["9,84", "4,90", "4,90"])
-        XCTAssertEqual(t.lignes[3].valeurs, ["24,6", "24", "24"])
-        XCTAssertEqual(t.lignes[5].valeurs, ["183", "-", "-"])
+        let p = try physique()
+        let t = p.tableau
+        XCTAssertEqual(p.titres, ["Match", "1re", "2e"])
+        XCTAssertEqual(t[0].valeurs, ["9,84", "4,90", "4,90"])
+        XCTAssertEqual(t[3].valeurs, ["24,6", "24", "24"])
+        XCTAssertEqual(t[5].valeurs, ["183", "-", "-"])
     }
 
     func testParPeriode() throws {

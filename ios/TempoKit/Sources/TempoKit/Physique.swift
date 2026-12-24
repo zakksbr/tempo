@@ -142,20 +142,30 @@ public struct Physique: Codable, Hashable, Sendable {
         tranches.filter { $0.metres > 0 || $0.minute < ($0.periode + 1) * minutesParPeriode }
     }
 
-    /// Chiffres du match entier, puis de chaque période s'il y en a plusieurs.
-    public var tableau: (titres: [String], lignes: [(nom: String, valeurs: [String])]) {
-        let colonnes = parPeriode.count > 1 ? [total] + parPeriode : [total]
-        func entier(_ n: Int?) -> String { n.map(String.init) ?? "-" }
-        return (["Match"] + Self.nomsCourts.prefix(colonnes.count - 1), [
-            ("Distance (km)", colonnes.map { Nombres.kilometres($0.distance) }),
-            ("Plus de 18 km/h (m)", colonnes.map { entier(Int($0.hauteIntensite)) }),
-            ("Courses rapides", colonnes.map { entier($0.courses) }),
-            ("Vitesse max (km/h)", colonnes.map { Nombres.court($0.vitesseMax) }),
-            ("Cardio moyen", colonnes.map { entier($0.fcMoyenne) }),
-            ("Cardio max", colonnes.map { entier($0.fcMax) }),
-            ("Couloir central (%)", colonnes.map { entier($0.couloirCentral) }),
-        ])
+    /// Ligne du tableau : une valeur pour le match entier, puis une par période.
+    public struct LigneTableau: Hashable, Sendable, Identifiable {
+        public let nom: String
+        public let valeurs: [String]
+        public var id: String { nom }
     }
+
+    private var colonnes: [Chiffres] { parPeriode.count > 1 ? [total] + parPeriode : [total] }
+
+    public var titres: [String] { ["Match"] + Self.nomsCourts.prefix(colonnes.count - 1) }
+
+    public var tableau: [LigneTableau] {
+        func ligne(_ nom: String, _ valeur: (Chiffres) -> String?) -> LigneTableau { LigneTableau(nom: nom, valeurs: colonnes.map { valeur($0) ?? "-" }) }
+        return [
+            ligne("Distance (km)") { Nombres.kilometres($0.distance) },
+            ligne("Plus de 18 km/h (m)") { String(Int($0.hauteIntensite)) },
+            ligne("Courses rapides") { String($0.courses) },
+            ligne("Vitesse max (km/h)") { Nombres.court($0.vitesseMax) },
+            ligne("Cardio moyen") { $0.fcMoyenne.map(String.init) },
+            ligne("Cardio max") { $0.fcMax.map(String.init) },
+            ligne("Couloir central (%)") { $0.couloirCentral.map(String.init) },
+        ]
+    }
+
 }
 
 /// Corrections à la main : position du terrain et vraies heures de jeu.
