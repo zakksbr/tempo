@@ -1,5 +1,5 @@
-// Onglet Préparer : ce qu'il faut avant le prochain match. Les heures sont calculées d'après le
-// coup d'envoi, la checklist repart de zéro à chaque match.
+// Onglet Préparer. Match : les heures sont calculées d'après le coup d'envoi, la checklist repart de
+// zéro à chaque match. Physique : échauffements et séances d'entraînement.
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { lireEtape, useFiches } from '../../fiches.js';
@@ -7,7 +7,7 @@ import { CRITERES, dateLongue, heure, nomDom, nomExt } from '../../regles.js';
 import Entete from '../Entete.jsx';
 import { Chargement } from '../Logo.jsx';
 import { Correction } from './Fiche.jsx';
-import ListeFiches from './ListeFiches.jsx';
+import ListeFiches, { parGroupe } from './ListeFiches.jsx';
 
 const lignesDe = (fiche) => fiche?.texte.split('\n').map((l) => l.replace(/^-\s+/, '').trim()).filter(Boolean) ?? [];
 
@@ -105,34 +105,55 @@ function Deroule({ etapes, coupEnvoi }) {
   );
 }
 
-export default function Preparer({ matchs, grand }) {
-  const { fiches, erreur, relire } = useFiches();
+const PARTIES = [{ cle: 'match', nom: 'Match' }, { cle: 'physique', nom: 'Physique' }];
+const ECHAUFFEMENT = 'L\'échauffement'; // fiche de l'avant-match, reprise dans Physique
+
+function AvantMatch({ matchs, fiches, relire, grand }) {
   const [priorites, setPriorites] = useState([]);
   useEffect(() => { api.progres().then((p) => setPriorites(p.priorites)).catch(() => {}); }, []);
 
   const m = matchs.find((x) => x.aVenir) ?? null;
-  const siennes = fiches?.filter((f) => f.rubrique === 'avant') ?? [];
+  const siennes = fiches.filter((f) => f.rubrique === 'avant');
   const fiche = (titre) => siennes.find((f) => f.titre === titre);
   const [checklist, deroule] = [fiche('Checklist'), fiche('Le déroulé')];
   const autres = siennes.filter((f) => f !== checklist && f !== deroule);
   return (
-    <div className="preparer">
-      {grand ? <h1>Avant le match</h1> : <Entete titre="Avant le match" />}
+    <>
       <ProchainMatch m={m} />
+      <div className={grand ? 'deux-colonnes-egales' : undefined}>
+        <div>
+          <EnTete priorites={priorites} />
+          {checklist && <Section fiche={checklist} onCorrige={relire}><Checklist m={m} etapes={lignesDe(checklist)} /></Section>}
+        </div>
+        <div>
+          {deroule && <Section fiche={deroule} onCorrige={relire}><Deroule etapes={lignesDe(deroule)} coupEnvoi={m && heure(m.date)} /></Section>}
+          <ListeFiches groupes={[{ nom: '', fiches: autres.map((f) => ({ fiche: f })) }]} onCorrige={relire} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Physique({ fiches, relire }) {
+  const siennes = fiches.filter((f) => f.rubrique === 'physique' || (f.rubrique === 'avant' && f.titre === ECHAUFFEMENT));
+  if (siennes.length === 0) return <p className="vide">Rien ici pour l'instant.</p>;
+  return <ListeFiches groupes={parGroupe(siennes)} onCorrige={relire} />;
+}
+
+export default function Preparer({ partie, matchs, grand }) {
+  const { fiches, erreur, relire } = useFiches();
+  const { cle } = PARTIES.find((p) => p.cle === partie) ?? PARTIES[0];
+  return (
+    <div className="preparer">
+      {grand ? <h1>Préparer</h1> : <Entete titre="Préparer" />}
+      <nav className="segments" aria-label="Préparer">
+        {PARTIES.map((p) => <a key={p.cle} className={p.cle === cle ? 'actif' : ''} href={`#/preparer/${p.cle}`} aria-current={p.cle === cle ? 'page' : undefined}>{p.nom}</a>)}
+      </nav>
       {erreur && <p className="erreur">Serveur injoignable : {erreur}</p>}
       {!fiches && !erreur && <Chargement />}
-      {fiches && (
-        <div className={grand ? 'deux-colonnes-egales' : undefined}>
-          <div>
-            <EnTete priorites={priorites} />
-            {checklist && <Section fiche={checklist} onCorrige={relire}><Checklist m={m} etapes={lignesDe(checklist)} /></Section>}
-          </div>
-          <div>
-            {deroule && <Section fiche={deroule} onCorrige={relire}><Deroule etapes={lignesDe(deroule)} coupEnvoi={m && heure(m.date)} /></Section>}
-            <ListeFiches groupes={[{ nom: '', fiches: autres.map((f) => ({ fiche: f })) }]} onCorrige={relire} />
-          </div>
-        </div>
-      )}
+      {fiches && (cle === 'physique'
+        ? <Physique fiches={fiches} relire={relire} />
+        : <AvantMatch matchs={matchs} fiches={fiches} relire={relire} grand={grand} />)}
     </div>
   );
 }
