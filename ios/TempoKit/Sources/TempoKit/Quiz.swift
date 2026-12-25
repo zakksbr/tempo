@@ -15,16 +15,21 @@ public struct Question: Codable, Hashable, Sendable, Identifiable {
     /// Résultat de la dernière réponse, nil si la question n'a jamais été vue.
     public let juste: Bool?
     public let le: String?
+    /// Faute à juger de l'onglet Formation, rangée par geste dans `theme`. Nil : reçue d'un serveur plus ancien.
+    public let formation: Bool?
+    /// Dernier choix donné.
+    public let choisi: String?
 
     public var estFilmee: Bool { !video.isEmpty }
     public var estOuverte: Bool { choix.isEmpty }
+    public var estFauteAJuger: Bool { formation == true }
     public var lienYouTube: URL? { estFilmee ? URL(string: "https://www.youtube.com/watch?v=\(video)&t=\(Int(debut))s") : nil }
 
     /// Ratées d'abord, puis jamais vues, puis réussies.
     fileprivate var urgence: Int { juste == false ? 0 : juste == nil ? 1 : 2 }
 }
 
-/// Question d'une série : ses choix sont mélangés, le bon est retenu à part.
+/// Question d'une série : ses choix ne sont plus dans l'ordre reçu, le bon est retenu à part.
 public struct QuestionPosee: Hashable, Sendable, Identifiable {
     public let question: Question
     public let choix: [String]
@@ -60,7 +65,9 @@ public enum Quiz {
     }
 
     static func preparer<H: RandomNumberGenerator>(_ questions: [Question], hasard: inout H) -> [QuestionPosee] {
-        questions.shuffled(using: &hasard).map { QuestionPosee(question: $0, choix: $0.choix.shuffled(using: &hasard)) }
+        questions.shuffled(using: &hasard).map { q in
+            QuestionPosee(question: q, choix: q.estFauteAJuger ? q.choix.trierStable { Decision($0) < Decision($1) } : q.choix.shuffled(using: &hasard))
+        }
     }
 
     public struct Theme: Hashable, Sendable, Identifiable {
@@ -70,8 +77,8 @@ public enum Quiz {
         public var vues: Int { questions.filter { $0.juste != nil }.count }
         public var justes: Int { questions.filter { $0.juste == true }.count }
         /// « 3 justes sur 8 », ou « 8 questions » si aucune n'a été vue.
-        public var bilan: String {
-            vues == 0 ? Nombres.accord(questions.count, "question") : "\(Nombres.accord(justes, "juste")) sur \(questions.count)"
+        public func bilan(_ mot: String) -> String {
+            vues == 0 ? Nombres.accord(questions.count, mot) : "\(Nombres.accord(justes, "juste")) sur \(questions.count)"
         }
     }
 
@@ -85,9 +92,56 @@ public enum Quiz {
         return ordre.map { Theme(nom: $0, questions: parNom[$0] ?? []) }
     }
 
-    /// « Répondu en 4 s. La FFF en laisse 5. »
-    public static func delai(depuis debut: Date, maintenant: Date = Date()) -> String {
-        "Répondu en \(max(1, Int(maintenant.timeIntervalSince(debut).rounded()))) s. La FFF en laisse \(secondesFFF)."
+    /// « Répondu en 4 s. La FFF en laisse 5. » La FFF ne donne pas de temps pour les fautes à juger.
+    public static func delai(depuis debut: Date, maintenant: Date = Date(), faute: Bool = false) -> String {
+        let reponse = "Répondu en \(max(1, Int(maintenant.timeIntervalSince(debut).rounded()))) s."
+        return faute ? reponse : "\(reponse) La FFF en laisse \(secondesFFF)."
+    }
+}
+
+/// Réponse à une faute à juger. Les choix vont toujours du jeu qui continue au carton rouge.
+enum Decision: Int, Comparable {
+    case laisser, faute, jaune, rouge, simulation
+
+    init(_ choix: String) {
+        if choix == "Je laisse jouer" { self = .laisser }
+        else if choix.hasPrefix("Simulation") { self = .simulation }
+        else { self = choix.contains("rouge") ? .rouge : choix.contains("jaune") ? .jaune : .faute }
+    }
+
+    var siffleUneFaute: Bool { self != .laisser && self != .simulation }
+    static func < (a: Decision, b: Decision) -> Bool { a.rawValue < b.rawValue }
+}
+
+/// D'après la dernière réponse à chaque action, comme sur le web.
+public struct BilanFautes: Hashable, Sendable {
+    public let jugees: Int
+    public let manquees: Int
+    public let aTort: Int
+    public let sanctions: Int
+
+    public init(_ questions: [Question]) {
+        let vues = questions.filter { $0.juste != nil }
+        let ratees = vues.compactMap { q -> (vraie: Bool, sifflee: Bool)? in
+            guard q.juste == false, let bonne = q.choix.first, let choisi = q.choisi, !choisi.isEmpty else { return nil }
+            return (Decision(bonne).siffleUneFaute, Decision(choisi).siffleUneFaute)
+        }
+        jugees = vues.count
+        manquees = ratees.filter { $0.vraie && !$0.sifflee }.count
+        aTort = ratees.filter { !$0.vraie && $0.sifflee }.count
+        sanctions = ratees.count - manquees - aTort
+    }
+
+    /// « 14 actions jugées : 3 fautes manquées, 2 sifflées à tort. » Nil si rien n'est jugé.
+    public var phrase: String? {
+        guard jugees > 0 else { return nil }
+        func s(_ n: Int) -> String { n > 1 ? "s" : "" }
+        let erreurs = [
+            manquees > 0 ? "\(Nombres.accord(manquees, "faute")) manquée\(s(manquees))" : nil,
+            aTort > 0 ? "\(aTort) sifflée\(s(aTort)) à tort" : nil,
+            sanctions > 0 ? "\(Nombres.accord(sanctions, "sanction")) à revoir" : nil,
+        ].compactMap { $0 }
+        return "\(Nombres.accord(jugees, "action")) jugée\(s(jugees)) : \(erreurs.isEmpty ? "tout est juste" : erreurs.joined(separator: ", "))."
     }
 }
 

@@ -12,6 +12,8 @@ struct EnvoisEnAttente: Codable, Sendable {
     struct ReponseQuiz: Codable, Hashable, Sendable {
         let question: Int
         let juste: Bool
+        /// Choix donné, nil pour une question ouverte.
+        let choisi: String?
     }
 
     var coches: [Coche] = []
@@ -86,8 +88,8 @@ extension Api {
     // MARK: Quiz
 
     /// Note une réponse. Faux si elle attend le réseau.
-    public func repondre(_ question: Int, juste: Bool) async throws -> Bool {
-        _ = await changerAttente { $0.reponses.append(.init(question: question, juste: juste)) }
+    public func repondre(_ question: Int, juste: Bool, choisi: String? = nil) async throws -> Bool {
+        _ = await changerAttente { $0.reponses.append(.init(question: question, juste: juste, choisi: choisi)) }
         return try await envoyerLesReponses()
     }
 
@@ -98,7 +100,9 @@ extension Api {
     private func envoyerDansLOrdre() async throws -> Bool {
         for r in await changerAttente({ _ in }).reponses {
             do {
-                try await client.envoyer(Demande(.post, "/api/quiz/\(r.question)/reponses", .objet(["juste": .vrai(r.juste)])))
+                var corps: [String: Valeur] = ["juste": .vrai(r.juste)]
+                if let choisi = r.choisi { corps["choisi"] = .texte(choisi) }
+                try await client.envoyer(Demande(.post, "/api/quiz/\(r.question)/reponses", .objet(corps)))
                 await retirer(r)
             } catch where attend(error) {
                 return false

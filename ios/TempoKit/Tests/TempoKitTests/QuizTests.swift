@@ -54,7 +54,7 @@ final class QuizTests: XCTestCase {
     func testBilanParTheme() throws {
         let t = Quiz.parTheme(try [question(1, juste: true), question(2, theme: "Main"), question(3, juste: false)])
         XCTAssertEqual(t.map(\.nom), ["Hors-jeu", "Main"])
-        XCTAssertEqual(t.map(\.bilan), ["1 juste sur 2", "1 question"])
+        XCTAssertEqual(t.map { $0.bilan("question") }, ["1 juste sur 2", "1 question"])
     }
 
     func testDeroulementDUneSerie() throws {
@@ -73,5 +73,39 @@ final class QuizTests: XCTestCase {
 
     func testDelai() {
         XCTAssertEqual(Quiz.delai(depuis: Exemples.maintenant, maintenant: Exemples.maintenant + 3.6), "Répondu en 4 s. La FFF en laisse 5.")
+        XCTAssertEqual(Quiz.delai(depuis: Exemples.maintenant, maintenant: Exemples.maintenant + 3.6, faute: true), "Répondu en 4 s.")
+    }
+
+    // MARK: Fautes à juger
+
+    private static let sanctions = ["Je laisse jouer", "Pénalty", "Pénalty et jaune", "Pénalty et rouge", "Simulation : coup franc indirect et jaune"]
+
+    private func faute(_ id: Int, bonne: String, choisi: String? = nil) throws -> Question {
+        let choix = ([bonne] + Self.sanctions.filter { $0 != bonne }).map { "\"\($0)\"" }.joined(separator: ",")
+        let reponse = choisi.map { "\"\($0)\"" }
+        return try Exemples.lire(#"{"id":\#(id),"theme":"Main","question":"Q","choix":[\#(choix)],"explication":"e","source":"s","video":"v","debut":0,"arret":9,"juste":\#(choisi.map { String($0 == bonne) } ?? "null"),"le":null,"formation":true,"choisi":\#(reponse ?? "\"\"")}"#)
+    }
+
+    func testLesSanctionsRestentDansLOrdre() throws {
+        for bonne in Self.sanctions {
+            let posee = Quiz.preparer([try faute(1, bonne: bonne)])[0]
+            XCTAssertEqual(posee.choix, Self.sanctions)
+            XCTAssertEqual(posee.bonne, bonne)
+        }
+    }
+
+    func testBilanDesFautes() throws {
+        let toutes = try [
+            faute(1, bonne: "Pénalty", choisi: "Je laisse jouer"), faute(2, bonne: "Pénalty", choisi: Self.sanctions[4]),
+            faute(3, bonne: "Je laisse jouer", choisi: "Pénalty et jaune"), faute(4, bonne: "Pénalty et rouge", choisi: "Pénalty et jaune"),
+            faute(5, bonne: "Pénalty", choisi: "Pénalty"), faute(6, bonne: "Pénalty"),
+        ]
+        XCTAssertEqual(BilanFautes(toutes).phrase, "5 actions jugées : 2 fautes manquées, 1 sifflée à tort, 1 sanction à revoir.")
+        XCTAssertEqual(BilanFautes([toutes[4]]).phrase, "1 action jugée : tout est juste.")
+        XCTAssertNil(BilanFautes([toutes[5]]).phrase)
+    }
+
+    func testQuestionGardeeAvantLesFautes() throws {
+        XCTAssertFalse(try question(1).estFauteAJuger)
     }
 }
