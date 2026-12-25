@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import Texte from '../fiches/Texte.jsx';
 import Video from './Video.jsx';
 
-const SECONDES_FFF = 5; // temps laissé par la FFF pour décider
+const DELAI_FFF = 'La FFF en laisse 5.';
 
 function Reponses({ question, choisi, onChoisir }) {
   const classe = (c) => (c === question.bonne ? 'bonne' : c === choisi ? 'fausse' : undefined);
@@ -24,7 +24,7 @@ function Reponses({ question, choisi, onChoisir }) {
   );
 }
 
-// `onRepondu(juste)` dès la réponse, `onSuivante()` pour continuer.
+// `onRepondu(juste, choisi)` dès la réponse, `onSuivante()` pour continuer.
 export default function Question({ question, derniere, onRepondu, onSuivante }) {
   const [choisi, setChoisi] = useState(null);
   const [montree, setMontree] = useState(false);
@@ -39,7 +39,7 @@ export default function Question({ question, derniere, onRepondu, onSuivante }) 
     setChoisi(c);
     if (question.video && !panne) setSecondes(Math.max(1, Math.round((Date.now() - poseeLe) / 1000)));
     setMontree(true);
-    onRepondu(c === question.bonne);
+    onRepondu(c === question.bonne, c);
   }
   function poser() {
     setPoseeLe((deja) => deja ?? Date.now());
@@ -62,7 +62,7 @@ export default function Question({ question, derniere, onRepondu, onSuivante }) 
       {panne && <p className="erreur">La vidéo ne se charge pas. <a href={`https://www.youtube.com/watch?v=${question.video}`} target="_blank" rel="noreferrer">L'ouvrir sur YouTube</a></p>}
       {!ouverte && poseeLe && <Reponses question={question} choisi={choisi} onChoisir={choisir} />}
       {ouverte && !montree && <button type="button" className="bouton" onClick={() => setMontree(true)}>Voir la réponse</button>}
-      {secondes && <p className="delai">Répondu en {secondes} s. La FFF en laisse {SECONDES_FFF}.</p>}
+      {secondes && <p className="delai">Répondu en {secondes} s. {!question.formation && DELAI_FFF}</p>}
       {montree && <div role="status"><Texte texte={`${question.explication}\n\nSource : ${question.source}`} /></div>}
       {montree && !ouverte && <button type="button" className="bouton" onClick={onSuivante}>{derniere ? 'Voir le résultat' : 'Question suivante'}</button>}
       {montree && ouverte && (
