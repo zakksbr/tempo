@@ -1,0 +1,30 @@
+import SwiftUI
+import TempoKit
+
+/// Quiz : une série de dix, à l'écrit, en vidéo, sur ses erreurs ou sur un thème.
+struct PageQuiz: View {
+    let choix: ChoixPartie
+
+    var body: some View {
+        PageDeSeries(choix: choix, retenir: { !$0.estFauteAJuger }) { questions, commencer in
+            if questions.isEmpty {
+                Vide(texte: "Rien ici pour l'instant.")
+            } else {
+                departs(questions, commencer)
+                Themes(titre: "Par thème", mot: "question", questions: questions, commencer: commencer)
+            }
+        }
+    }
+
+    @ViewBuilder private func departs(_ questions: [Question], _ commencer: @escaping ([Question]) -> Void) -> some View {
+        let ecrites = questions.filter { !$0.estFilmee }
+        let filmees = questions.filter(\.estFilmee)
+        let ratees = questions.filter { $0.juste == false }
+        VStack(spacing: 10) {
+            if !ecrites.isEmpty { Button(Nombres.accord(min(Quiz.taille, ecrites.count), "question")) { commencer(ecrites) }.boutonPrincipal() }
+            if !filmees.isEmpty { Button(Nombres.accord(min(Quiz.taille, filmees.count), "vidéo")) { commencer(filmees) }.boutonPrincipal() }
+        }
+        .ligne(separateur: false)
+        if !ratees.isEmpty { Button("Revoir mes erreurs (\(ratees.count))") { commencer(ratees) }.ligne(separateur: false) }
+    }
+}

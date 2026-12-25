@@ -7,7 +7,8 @@ struct VueQuestion: View {
     let posee: QuestionPosee
     let derniere: Bool
     let avis: String?
-    let repondre: (Bool) -> Void
+    /// Juste ou non, et le choix donné.
+    let repondre: (Bool, String?) -> Void
     let suivante: () -> Void
 
     @State private var choisi: String?
@@ -105,7 +106,7 @@ struct VueQuestion: View {
 
     private func autoCorrection(_ nom: String, juste: Bool) -> some View {
         Button {
-            repondre(juste)
+            repondre(juste, nil)
             suivante()
         } label: { Text(nom).fontWeight(.semibold).frame(maxWidth: .infinity) }
             .buttonStyle(.bordered)
@@ -116,11 +117,11 @@ struct VueQuestion: View {
 
     private func choisir(_ c: String) {
         guard choisi == nil else { return }
-        if q.estFilmee, !panne, let poseeLe { delai = Quiz.delai(depuis: poseeLe) }
+        if q.estFilmee, !panne, let poseeLe { delai = Quiz.delai(depuis: poseeLe, faute: q.estFauteAJuger) }
         choisi = c
         montree = true
         let juste = c == posee.bonne
-        repondre(juste)
+        repondre(juste, c)
         AccessibilityNotification.Announcement(juste ? "Bonne réponse" : "Mauvaise réponse. La bonne : \(posee.bonne ?? "")").post()
     }
 }

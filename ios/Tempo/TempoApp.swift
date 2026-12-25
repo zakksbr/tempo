@@ -45,9 +45,9 @@ struct Onglets: View {
             Preparer()
                 .tabItem { Label("Préparer", systemImage: "checklist") }
                 .tag(Onglet.preparer)
-            Reviser()
-                .tabItem { Label("Réviser", systemImage: "book") }
-                .tag(Onglet.reviser)
+            Formation()
+                .tabItem { Label("Formation", systemImage: "book") }
+                .tag(Onglet.formation)
             PageProgres()
                 .tabItem { Label("Progrès", systemImage: "chart.line.uptrend.xyaxis") }
                 .tag(Onglet.progres)

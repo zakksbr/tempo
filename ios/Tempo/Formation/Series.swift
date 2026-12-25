@@ -1,62 +1,49 @@
 import SwiftUI
 import TempoKit
 
-/// Quiz : une série de dix, à l'écrit, en vidéo, sur ses erreurs ou sur un thème.
-struct PageQuiz: View {
+/// Page d'où partent des séries de questions : celles que `retenir` garde, relues à l'ouverture et
+/// après chaque série.
+struct PageDeSeries<Contenu: View>: View {
     @Environment(Tempo.self) private var tempo
     let choix: ChoixPartie
+    let retenir: (Question) -> Bool
+    /// Les questions de la page, et de quoi lancer une série tirée d'une liste.
+    @ViewBuilder let contenu: ([Question], @escaping ([Question]) -> Void) -> Contenu
 
     @State private var enCours: SerieEnCours?
-
-    private var questions: [Question] { tempo.quiz.valeur ?? [] }
 
     var body: some View {
         List {
             choix
             BandeauDemo()
             Fraicheur(donnee: tempo.quiz)
-            if tempo.quiz.valeur == nil {
-                if tempo.quiz.erreur == nil { Attente() }
-            } else if questions.isEmpty {
-                Vide(texte: "Rien ici pour l'instant.")
-            } else {
-                departs
-                themes
+            if let toutes = tempo.quiz.valeur {
+                contenu(toutes.filter(retenir)) { enCours = SerieEnCours(Serie(Quiz.composer($0)), api: tempo.api) }
+            } else if tempo.quiz.erreur == nil {
+                Attente()
             }
         }
         .listeTempo()
-        .refreshable { await relire() }
-        .tenirAJour { await relire() }
-        .fullScreenCover(item: $enCours, onDismiss: { Task { await relire() } }) { PageSerie(enCours: $0) }
+        .refreshable { [tempo] in await tempo.relireLaFormation() }
+        .tenirAJour { [tempo] in await tempo.relireLaFormation() }
+        .fullScreenCover(item: $enCours, onDismiss: { [tempo] in Task { await tempo.relireLaFormation() } }) { PageSerie(enCours: $0) }
     }
+}
 
-    private func relire() async {
-        _ = try? await tempo.api.envoyerLesReponses()
-        await tempo.quiz.relire(tempo.api)
-    }
+/// Une ligne par thème, avec son bilan. La toucher lance une série sur ce thème.
+struct Themes: View {
+    let titre: String
+    /// Ce qui est compté : « question » ou « action ».
+    let mot: String
+    let questions: [Question]
+    let commencer: ([Question]) -> Void
 
-    @ViewBuilder private var departs: some View {
-        let ecrites = questions.filter { !$0.estFilmee }
-        let filmees = questions.filter(\.estFilmee)
-        let ratees = questions.filter { $0.juste == false }
-        VStack(spacing: 10) {
-            if !ecrites.isEmpty { depart(Nombres.accord(min(Quiz.taille, ecrites.count), "question"), ecrites) }
-            if !filmees.isEmpty { depart(Nombres.accord(min(Quiz.taille, filmees.count), "vidéo"), filmees) }
-        }
-        .ligne(separateur: false)
-        if !ratees.isEmpty { Button("Revoir mes erreurs (\(ratees.count))") { commencer(Quiz.composer(ratees)) }.ligne(separateur: false) }
-    }
-
-    private func depart(_ nom: String, _ liste: [Question]) -> some View {
-        Button { commencer(Quiz.composer(liste)) } label: { Text(nom) }.boutonPrincipal()
-    }
-
-    private var themes: some View {
+    var body: some View {
         Section {
             ForEach(Quiz.parTheme(questions)) { t in
-                Button { commencer(Quiz.composer(t.questions)) } label: {
+                Button { commencer(t.questions) } label: {
                     LabeledContent {
-                        Text(t.bilan).font(.subheadline).monospacedDigit().foregroundStyle(Color.gris)
+                        Text(t.bilan(mot)).font(.subheadline).monospacedDigit().foregroundStyle(Color.gris)
                     } label: {
                         Text(t.nom).foregroundStyle(.white)
                     }
@@ -65,10 +52,8 @@ struct PageQuiz: View {
                 .buttonStyle(.plain)
                 .ligne()
             }
-        } header: { Titre("Par thème") }
+        } header: { Titre(titre) }
     }
-
-    private func commencer(_ liste: [QuestionPosee]) { enCours = SerieEnCours(Serie(liste), api: tempo.api) }
 }
 
 /// Série et réponses envoyées au fur et à mesure.
@@ -82,12 +67,12 @@ final class SerieEnCours: Identifiable {
 
     init(_ serie: Serie, api: Api) { (self.serie, self.api) = (serie, api) }
 
-    func repondre(_ juste: Bool) {
+    func repondre(_ juste: Bool, choisi: String?) {
         guard let q = serie.courante else { return }
         serie.noter(juste)
         Task {
             do {
-                avis = try await api.repondre(q.id, juste: juste) ? nil : "Hors ligne : vos réponses partiront dès que le serveur répond."
+                avis = try await api.repondre(q.id, juste: juste, choisi: choisi) ? nil : "Hors ligne : vos réponses partiront dès que le serveur répond."
             } catch {
                 avis = "Réponse non enregistrée : \(error.phrase)."
             }
@@ -110,7 +95,7 @@ private struct PageSerie: View {
         NavigationStack {
             Group {
                 if let q = serie.courante {
-                    VueQuestion(posee: q, derniere: serie.estDerniere, avis: enCours.avis, repondre: enCours.repondre, suivante: enCours.suivante).id(serie.position)
+                    VueQuestion(posee: q, derniere: serie.estDerniere, avis: enCours.avis, repondre: { enCours.repondre($0, choisi: $1) }, suivante: enCours.suivante).id(serie.position)
                 } else {
                     resultat
                 }

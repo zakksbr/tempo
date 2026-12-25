@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import TempoKit
 
-enum Onglet: Hashable { case accueil, matchs, preparer, reviser, progres }
+enum Onglet: Hashable { case accueil, matchs, preparer, formation, progres }
 
 /// Page ouverte par-dessus un onglet.
 enum Page: Hashable {
@@ -28,6 +28,14 @@ final class Tempo {
     let quiz = Donnee(.quiz)
 
     init(api: Api, demo: Bool) { (self.api, self.demo) = (api, demo) }
+
+    /// Envoie les réponses restées sur l'iPhone, puis relit les questions et les fiches de Formation.
+    func relireLaFormation() async {
+        _ = try? await api.envoyerLesReponses()
+        async let a: Void = quiz.relire(api)
+        async let b: Void = fiches.relire(api)
+        _ = await (a, b)
+    }
 
     /// Après un match créé, noté ou supprimé : tout ce qui en dépend est relu.
     func relireLesMatchs() async {

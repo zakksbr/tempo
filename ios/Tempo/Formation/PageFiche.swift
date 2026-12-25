@@ -2,11 +2,12 @@ import SwiftUI
 import TempoKit
 import WebKit
 
-/// Une fiche : son schéma, son texte, et de quoi le corriger.
+/// Une fiche : son schéma, son texte, et de quoi le corriger. Un échauffement ou une séance se suit pas à pas.
 struct PageFiche: View {
     @Environment(Tempo.self) private var tempo
     let id: Int
     @State private var correction: Fiche?
+    @State private var enCours: Programme?
 
     private var fiche: Fiche? { tempo.fiches.valeur?.first { $0.id == id } }
 
@@ -16,6 +17,7 @@ struct PageFiche: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(fiche.titre).font(.title2.bold()).accessibilityAddTraits(.isHeader)
                     if fiche.avecSchema { VueSchema(fiche: fiche) }
+                    if let programme = Programme(fiche.texte) { Button("Commencer, \(programme.minutes) min") { enCours = programme }.boutonPrincipal() }
                     TexteDeFiche(texte: fiche.texte, phrases: fiche.rubrique == .phrase)
                 }
                 .padding(16)
@@ -30,6 +32,7 @@ struct PageFiche: View {
             ToolbarItem(placement: .primaryAction) { Button("Modifier") { correction = fiche }.disabled(fiche == nil) }
         }
         .sheet(item: $correction) { FeuilleFiche(fiche: $0) }
+        .fullScreenCover(item: $enCours) { PageSeance(programme: $0) }
     }
 }
 
