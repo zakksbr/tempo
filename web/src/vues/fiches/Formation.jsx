@@ -1,19 +1,20 @@
-// Onglet Réviser : les lois du jeu et leur recherche, le quiz, les placements, les phrases prêtes.
+// Onglet Formation : les fautes à juger, les lois du jeu et leur recherche, le quiz, les placements,
+// les phrases prêtes.
 import { useState } from 'react';
 import { chercher, useFiches } from '../../fiches.js';
 import Entete from '../Entete.jsx';
 import { Chargement } from '../Logo.jsx';
+import Fautes from '../quiz/Fautes.jsx';
 import Quiz from '../quiz/Quiz.jsx';
-import ListeFiches from './ListeFiches.jsx';
+import ListeFiches, { parGroupe } from './ListeFiches.jsx';
 
 const PAGES = [
-  { cle: 'lois', nom: 'Lois du jeu', rubrique: 'loi', recherche: 'Main, blessé, carton blanc' },
+  { cle: 'fautes', nom: 'Fautes' },
+  { cle: 'lois', nom: 'Lois', rubrique: 'loi', recherche: 'Main, blessé, carton blanc' },
   { cle: 'quiz', nom: 'Quiz' },
   { cle: 'placements', nom: 'Placements', rubrique: 'placement' },
   { cle: 'phrases', nom: 'Phrases', rubrique: 'phrase', recherche: 'Banc, main, capitaine' },
 ];
-
-const parGroupe = (fiches) => [...Map.groupBy(fiches, (f) => f.groupe)].map(([nom, liste]) => ({ nom, fiches: liste.map((fiche) => ({ fiche })) }));
 
 function Page({ page, fiches, relire }) {
   const [demande, setDemande] = useState('');
@@ -33,15 +34,16 @@ function Page({ page, fiches, relire }) {
   );
 }
 
-export default function Reviser({ partie, grand }) {
+export default function Formation({ partie, grand }) {
   const { fiches, erreur, relire } = useFiches();
   const page = PAGES.find((p) => p.cle === partie) ?? PAGES[0];
   return (
-    <div className="reviser">
-      {grand ? <h1>Réviser</h1> : <Entete titre="Réviser" />}
-      <nav className="segments" aria-label="Réviser">
-        {PAGES.map((p) => <a key={p.cle} className={p === page ? 'actif' : ''} href={`#/reviser/${p.cle}`} aria-current={p === page ? 'page' : undefined}>{p.nom}</a>)}
+    <div className="formation">
+      {grand ? <h1>Formation</h1> : <Entete titre="Formation" />}
+      <nav className="segments" aria-label="Formation">
+        {PAGES.map((p) => <a key={p.cle} className={p === page ? 'actif' : ''} href={`#/formation/${p.cle}`} aria-current={p === page ? 'page' : undefined}>{p.nom}</a>)}
       </nav>
+      {page.cle === 'fautes' && <Fautes />}
       {page.cle === 'quiz' && <Quiz />}
       {page.rubrique && erreur && <p className="erreur">Serveur injoignable : {erreur}</p>}
       {page.rubrique && !fiches && !erreur && <Chargement />}

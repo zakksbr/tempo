@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { motTrouve } from '../../fiches.js';
 import Fiche from './Fiche.jsx';
 
+export const parGroupe = (fiches) => [...Map.groupBy(fiches, (f) => f.groupe)].map(([nom, liste]) => ({ nom, fiches: liste.map((fiche) => ({ fiche })) }));
+
 function Extrait({ texte, demande }) {
   return <span className="extrait">{texte.split(/(\s+)/).map((mot, i) => (motTrouve(mot, demande) ? <mark key={i}>{mot}</mark> : mot))}</span>;
 }

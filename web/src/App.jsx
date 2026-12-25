@@ -1,8 +1,8 @@
 // Dashboard Tempo.
-// Téléphone : un écran à la fois, menu Accueil / Matchs / Préparer / Réviser / Progrès en bas.
+// Téléphone : un écran à la fois, menu Accueil / Matchs / Préparer / Formation / Progrès en bas.
 // Ordinateur (900 px et plus) : barre en haut, liste à gauche, match choisi à droite.
 // Adresses : #/  #/matchs  #/match/12  #/match/12/debrief  #/match/12/modifier  #/nouveau
-//            #/preparer  #/reviser/lois  #/progres  #/themes/placement  #/reglages
+//            #/preparer/physique  #/formation/lois  #/progres  #/themes/placement  #/reglages
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import { useRetour } from './retour.js';
@@ -12,7 +12,7 @@ import Formulaire from './vues/Formulaire.jsx';
 import Reglages from './vues/Reglages.jsx';
 import Accueil from './vues/accueil/Accueil.jsx';
 import Preparer from './vues/fiches/Preparer.jsx';
-import Reviser from './vues/fiches/Reviser.jsx';
+import Formation from './vues/fiches/Formation.jsx';
 import Progres from './vues/progres/Progres.jsx';
 import PageTheme from './vues/theme/PageTheme.jsx';
 import { Chargement, Logo } from './vues/Logo.jsx';
@@ -21,7 +21,7 @@ import { Chargement, Logo } from './vues/Logo.jsx';
 const OUVERTURE_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900;
 
 // Pages sans liste à côté.
-const PAGES_SEULES = ['accueil', 'preparer', 'reviser', 'progres', 'theme', 'reglages'];
+const PAGES_SEULES = ['accueil', 'preparer', 'formation', 'progres', 'theme', 'reglages'];
 
 function lireAdresse() {
   const morceaux = window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -42,7 +42,7 @@ const RUBRIQUES = [
   { cle: 'accueil', nom: 'Accueil', adresse: '#/' },
   { cle: 'matchs', nom: 'Matchs', adresse: '#/matchs' },
   { cle: 'preparer', nom: 'Préparer', adresse: '#/preparer' },
-  { cle: 'reviser', nom: 'Réviser', adresse: '#/reviser/lois' },
+  { cle: 'formation', nom: 'Formation', adresse: '#/formation/fautes' },
   { cle: 'progres', nom: 'Progrès', adresse: '#/progres' },
 ];
 
@@ -143,9 +143,9 @@ export default function App({ demo, onQuitter }) {
   } else if (page === 'reglages') {
     contenu = <Reglages grand={grand} demo={demo} onQuitter={onQuitter} />;
   } else if (page === 'preparer') {
-    contenu = <Preparer matchs={matchs ?? []} grand={grand} />;
-  } else if (page === 'reviser') {
-    contenu = <Reviser partie={partie} grand={grand} />;
+    contenu = <Preparer partie={partie} matchs={matchs ?? []} grand={grand} />;
+  } else if (page === 'formation') {
+    contenu = <Formation partie={partie} grand={grand} />;
   } else if (page === 'progres') {
     contenu = <Progres matchs={matchs ?? []} suivi={suivi} grand={grand} onModifie={recharger} />;
   }

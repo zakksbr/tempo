@@ -395,7 +395,13 @@ mark { background: none; color: var(--jaune); }
 .departs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .departs .bouton, .question .bouton, .fin-quiz .bouton { width: 100%; min-height: 48px; border: 0; cursor: pointer; }
 .quiz .niveau h2 { padding: 26px 0 4px; }
-.quiz .niveau ul { padding: 0; }
+.quiz .niveau > ul { padding: 0; }
+.fautes .explication { padding: 12px 0 0; }
+.vers-matchs { padding-top: 14px; }
+@media (min-width: 900px) {
+  .fautes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; max-width: none; }
+  .fautes > div:last-child .niveau:first-child h2 { padding-top: 0; }
+}
 .quiz .compte { flex-shrink: 0; color: var(--gris); font-size: 15px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .avancee { display: flex; justify-content: space-between; align-items: center; color: var(--gris); font-size: 15px; font-variant-numeric: tabular-nums; }
 .question { display: grid; gap: 14px; }
