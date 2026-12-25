@@ -48,6 +48,10 @@ final class ServeurTests: XCTestCase {
         let suivi = try await api.lire(.suivi)
         XCTAssertFalse(suivi.notes.isEmpty)
         let fiches = try await api.lire(.fiches)
+        // la fiche d'arbitre calculée sur l'iPhone est celle du serveur, sauf si dix minutes viennent de passer
+        let avant = Date()
+        let duServeur = try await api.lire(.accueil).fiche
+        if FicheArbitre.periode(avant) == FicheArbitre.periode(Date()) { XCTAssertEqual(FicheArbitre.duMoment(dans: fiches, a: avant), duServeur) }
         XCTAssertFalse(fiches.contains { $0.rubrique == .autre })
         for f in fiches { XCTAssertFalse(TexteFiche.decouper(f.texte).isEmpty) }
         let quiz = try await api.lire(.quiz)
@@ -168,6 +172,13 @@ final class ServeurTests: XCTestCase {
         XCTAssertTrue(envoye)
         let relues = try await api.lire(.quiz)
         XCTAssertEqual(relues.first { $0.id == q.id }?.juste, false)
+
+        let faute = try XCTUnwrap(questions.first(where: \.estFauteAJuger))
+        let choix = try XCTUnwrap(faute.choix.last)
+        let envoyee = try await api.repondre(faute.id, juste: false, choisi: choix)
+        XCTAssertTrue(envoyee)
+        let jugees = try await api.lire(.quiz)
+        XCTAssertEqual(jugees.first { $0.id == faute.id }?.choisi, choix)
 
         let fiches = try await api.lire(.fiches)
         let f = try XCTUnwrap(fiches.first)
