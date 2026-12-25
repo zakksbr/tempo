@@ -1,16 +1,19 @@
 import SwiftUI
 import TempoKit
 
-/// Ce qu'il faut avant le prochain match. Les heures suivent le coup d'envoi, la checklist repart de
-/// zéro à chaque match.
+/// Match : ce qu'il faut avant le prochain. Les heures suivent le coup d'envoi, la checklist repart de
+/// zéro à chaque match. Physique : échauffements et séances d'entraînement.
 struct Preparer: View {
     @Environment(Tempo.self) private var tempo
+    @State private var partie = Partie.match
     @State private var pages: [Page] = []
     @State private var cochees: [String] = []
     @State private var enAttente = false
     @State private var erreur: String?
     @State private var correction: Fiche?
     @State private var nouveau = false
+
+    private enum Partie: String, CaseIterable { case match = "Match", physique = "Physique" }
 
     private static let titreChecklist = "Checklist"
     private static let titreDeroule = "Le déroulé"
@@ -21,19 +24,22 @@ struct Preparer: View {
     var body: some View {
         NavigationStack(path: $pages) {
             List {
+                Picker("Préparer", selection: $partie) {
+                    ForEach(Partie.allCases, id: \.self) { Text($0.rawValue) }
+                }
+                .pickerStyle(.segmented)
+                .ligne(separateur: false)
                 BandeauDemo()
-                Fraicheur(donnee: tempo.matchs)
-                prochainMatch
-                enTete
                 if tempo.fiches.valeur == nil {
                     if tempo.fiches.erreur == nil { Attente() } else { Fraicheur(donnee: tempo.fiches) }
                 }
-                if let fiche = siennes.first(where: { $0.titre == Self.titreChecklist }) { checklist(fiche) }
-                if let fiche = siennes.first(where: { $0.titre == Self.titreDeroule }) { deroule(fiche) }
-                autres
+                switch partie {
+                case .match: avantMatch
+                case .physique: physique
+                }
             }
             .listeTempo()
-            .titre("Avant le match")
+            .titre("Préparer")
             .refreshable { await relire() }
             .tenirAJour { await relire() }
             .task(id: m?.id) { await lireLaChecklist() }
@@ -49,6 +55,21 @@ struct Preparer: View {
         async let c: Void = tempo.progres.relire(tempo.api)
         _ = await (a, b, c)
         await lireLaChecklist()
+    }
+
+    @ViewBuilder private var avantMatch: some View {
+        Fraicheur(donnee: tempo.matchs)
+        prochainMatch
+        enTete
+        if let fiche = siennes.first(where: { $0.titre == Self.titreChecklist }) { checklist(fiche) }
+        if let fiche = siennes.first(where: { $0.titre == Self.titreDeroule }) { deroule(fiche) }
+        autres
+    }
+
+    @ViewBuilder private var physique: some View {
+        if let toutes = tempo.fiches.valeur {
+            ListeFiches(fiches: toutes.filter { $0.rubrique == .physique || ($0.rubrique == .avant && $0.titre == Programme.echauffement) })
+        }
     }
 
     @ViewBuilder private var prochainMatch: some View {
