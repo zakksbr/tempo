@@ -67,6 +67,16 @@ final class ApiTests: XCTestCase {
         XCTAssertNil(a.fiche?.suivante(dans: []))
     }
 
+    func testUneAutreFicheToutesLesDixMinutes() {
+        let conseils = (7...9).map { Fiche(id: $0, rubrique: .conseil, titre: "C\($0)", texte: "t") }
+        let zero = Date(timeIntervalSince1970: 600 * 3_000_000)
+        func numero(_ s: Double) -> Int? { FicheArbitre.duMoment(dans: conseils, a: zero + s)?.numero }
+        XCTAssertEqual([0, 599, 600, 1200, 1800].map(numero), [1, 1, 2, 3, 1])
+        XCTAssertEqual(FicheArbitre.prochainChangement(apres: zero + 10), zero + 600)
+        XCTAssertEqual(FicheArbitre.prochainChangement(apres: zero), zero + 600)
+        XCTAssertNil(FicheArbitre.duMoment(dans: [], a: zero))
+    }
+
     func testLeJetonAccompagneChaqueDemande() async throws {
         serveur.prevoir("GET /api/fiches", "[]")
         _ = try await api().lire(.fiches)
@@ -217,7 +227,7 @@ final class ApiTests: XCTestCase {
         }
         serveur.couper(false)
         for n in 1...3 { serveur.prevoir("POST /api/quiz/\(n)/reponses", statut: 201, "{}") }
-        let envoye = try await api.repondre(3, juste: true)
+        let envoye = try await api.repondre(3, juste: true, choisi: "Pénalty")
         XCTAssertTrue(envoye)
         XCTAssertEqual(serveur.recues.map { $0.url.split(separator: "/").dropLast().last }, ["1", "2", "1", "3"])
     }

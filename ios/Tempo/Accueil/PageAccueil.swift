@@ -1,15 +1,19 @@
 import SwiftUI
 import TempoKit
 
-/// Accueil : la fiche d'arbitre du jour, puis ce qui arrive, match et échéances dans l'ordre.
+/// Accueil : une fiche d'arbitre, renouvelée toutes les dix minutes, puis ce qui arrive, match et échéances dans l'ordre.
 struct PageAccueil: View {
     @Environment(Tempo.self) private var tempo
-    @State private var fiche: FicheDuJour?
+    /// Demandée avec « Une autre » : elle reste jusqu'au changement suivant.
+    @State private var choisie: FicheArbitre?
+    @State private var maintenant = Date()
     @State private var saisie: SaisieEcheance?
     @State private var nouveau = false
     @State private var pages: [Page] = []
 
     private var accueil: Accueil? { tempo.accueil.valeur }
+    /// Choisie dans les fiches déjà reçues : elle change aussi sans réseau.
+    private var fiche: FicheArbitre? { choisie ?? FicheArbitre.duMoment(dans: tempo.fiches.valeur ?? [], a: maintenant) ?? accueil?.fiche }
 
     var body: some View {
         NavigationStack(path: $pages) {
@@ -18,7 +22,7 @@ struct PageAccueil: View {
                 BandeauDemo()
                 Fraicheur(donnee: tempo.accueil)
                 if let accueil {
-                    if let fiche = fiche ?? accueil.fiche { ficheDuJour(fiche) }
+                    if let fiche { ficheArbitre(fiche) }
                     aVenir(accueil)
                 } else if tempo.accueil.erreur == nil {
                     Attente()
@@ -31,7 +35,8 @@ struct PageAccueil: View {
                 await tempo.accueil.relire(tempo.api)
                 await tempo.fiches.relire(tempo.api)
             }
-            .onChange(of: accueil?.fiche?.id) { fiche = nil }
+            .tenirAJour { await suivreLHeure() }
+            .onChange(of: FicheArbitre.periode(maintenant)) { choisie = nil }
             .navigationDestination(for: Page.self) { $0.vue }
             .sheet(item: $saisie) { FeuilleEcheance(saisie: $0) }
             .sheet(isPresented: $nouveau) { FormulaireMatch { pages = [.match($0, volet: nil)] } }
@@ -59,9 +64,17 @@ struct PageAccueil: View {
         .ligne(separateur: false)
     }
 
-    // MARK: Fiche du jour
+    // MARK: Fiche d'arbitre
 
-    private func ficheDuJour(_ f: FicheDuJour) -> some View {
+    /// L'attente s'arrête quand l'appli passe à l'arrière-plan, et repart à son retour.
+    private func suivreLHeure() async {
+        while !Task.isCancelled {
+            maintenant = Date()
+            try? await Task.sleep(for: .seconds(max(1, FicheArbitre.prochainChangement(apres: maintenant).timeIntervalSinceNow)))
+        }
+    }
+
+    private func ficheArbitre(_ f: FicheArbitre) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(f.titre).font(.largeTitle.bold()).foregroundStyle(Color.jauneTempo).accessibilityAddTraits(.isHeader)
             TexteDeFiche(texte: f.texte).font(.title3)
@@ -69,7 +82,7 @@ struct PageAccueil: View {
                 Text("Fiche \(f.numero) sur \(f.total)").font(.subheadline).foregroundStyle(Color.gris).monospacedDigit()
                 Spacer()
                 if f.total > 1 {
-                    Button("Une autre") { fiche = f.suivante(dans: tempo.fiches.valeur ?? []) ?? f }.buttonStyle(.borderless)
+                    Button("Une autre") { choisie = f.suivante(dans: tempo.fiches.valeur ?? []) ?? f }.buttonStyle(.borderless)
                 }
             }
         }
