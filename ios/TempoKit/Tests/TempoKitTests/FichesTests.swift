@@ -70,6 +70,16 @@ final class FichesTests: XCTestCase {
         XCTAssertEqual(TexteFiche.decouper("11 joueurs. Pas plus."), [.paragraphe("11 joueurs. Pas plus.")])
     }
 
+    func testLiens() throws {
+        let m = TexteFiche.morceaux("Source : [débrief de la J2 : FFF](https://www.fff.fr/a.html), **p. 3**.")
+        XCTAssertEqual(m.map(\.style), [.normal, .lien(try XCTUnwrap(URL(string: "https://www.fff.fr/a.html"))), .normal, .gras, .normal])
+        XCTAssertEqual(m[1].texte, "débrief de la J2\u{a0}: FFF")
+        // ni http, ni crochets ordinaires
+        XCTAssertEqual(TexteFiche.morceaux("[a](http://b.fr) [c] [d](javascript:e)").map(\.style), [.normal])
+        let fiche = Fiche(id: 1, rubrique: .loi, titre: "T", texte: "Lire [la circulaire](https://a.fr/b.pdf) avant")
+        XCTAssertEqual(Recherche.chercher("circulaire", dans: [fiche])[0].extraits, ["Lire la circulaire avant"])
+    }
+
     func testGrasEtPhrasesDites() {
         let m = TexteFiche.morceaux("Je dis « Capitaine, venez » et **je note**.")
         XCTAssertEqual(m.map(\.style), [.normal, .dite, .normal, .gras, .normal])

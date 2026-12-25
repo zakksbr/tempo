@@ -147,11 +147,18 @@ struct TexteDeFiche: View {
         }
     }
 
+    private static func lien(_ texte: String, _ url: URL) -> AttributedString {
+        var lien = AttributedString(texte)
+        lien.link = url
+        return lien
+    }
+
     private func enrichi(_ texte: String) -> Text {
         TexteFiche.morceaux(texte).reduce(Text("")) { total, m in
             switch m.style {
             case .gras: return total + Text(m.texte).fontWeight(.semibold).foregroundStyle(.white)
             case .dite: return total + Text(m.texte).foregroundStyle(.white)
+            case .lien(let url): return total + Text(Self.lien(m.texte, url))
             case .normal: return total + Text(m.texte).foregroundStyle(phrases ? Color.gris : Color.texteDoux)
             }
         }

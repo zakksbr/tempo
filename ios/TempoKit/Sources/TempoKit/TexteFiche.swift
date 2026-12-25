@@ -1,6 +1,6 @@
 import Foundation
 
-/// Markdown des fiches : paragraphes, listes, tableaux et gras.
+/// Markdown des fiches : paragraphes, listes, tableaux, gras et liens.
 public enum TexteFiche {
     public enum Bloc: Hashable, Sendable {
         case paragraphe(String)
@@ -12,7 +12,7 @@ public enum TexteFiche {
     }
 
     /// Façon d'écrire un morceau de texte.
-    public enum Style: Hashable, Sendable { case normal, gras, dite }
+    public enum Style: Hashable, Sendable { case normal, gras, dite, lien(URL) }
 
     public struct Morceau: Hashable, Sendable {
         public let texte: String
@@ -82,6 +82,19 @@ public enum TexteFiche {
         return net
     }
 
+    /// « [texte](https://…) » -> « texte ».
+    static func sansLien(_ texte: String) -> String {
+        texte.replacingOccurrences(of: #"\[([^\]]+)\]\(https:[^\s)]+\)"#, with: "$1", options: .regularExpression)
+    }
+
+    /// Lien écrit au tout début du texte. En https seulement.
+    private static func lien(_ texte: Substring) -> (morceau: Morceau, fin: String.Index)? {
+        guard texte.hasPrefix("["), let milieu = texte.range(of: "](https:"), let fin = texte[milieu.upperBound...].firstIndex(of: ")") else { return nil }
+        let nom = texte[texte.index(after: texte.startIndex)..<milieu.lowerBound]
+        guard !nom.isEmpty, !nom.contains("]"), let url = URL(string: "https:" + texte[milieu.upperBound..<fin]) else { return nil }
+        return (Morceau(texte: String(nom), style: .lien(url)), texte.index(after: fin))
+    }
+
     /// Gras, et « ce que dit l'arbitre » distingué du reste. En début de ligne et suivi de « : »,
     /// la phrase est celle que l'arbitre entend.
     public static func morceaux(_ texte: String) -> [Morceau] {
@@ -99,6 +112,10 @@ public enum TexteFiche {
                 vider()
                 sortie.append(Morceau(texte: String(net[net.index(i, offsetBy: 2)..<fin.lowerBound]), style: .gras))
                 i = fin.upperBound
+            } else if let (morceau, fin) = lien(reste) {
+                vider()
+                sortie.append(morceau)
+                i = fin
             } else if reste.hasPrefix("«"), let fin = net.range(of: "»", range: i..<net.endIndex) {
                 let phrase = String(net[i..<fin.upperBound])
                 let entendue = i == net.startIndex && net[fin.upperBound...].hasPrefix("\u{00a0}:")

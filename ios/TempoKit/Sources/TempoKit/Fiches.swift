@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Rubrique: String, Codable, Sendable {
-    case avant, placement, phrase, loi, conseil
+    case avant, formation, physique, placement, phrase, loi, conseil
     /// Rubrique ajoutée plus tard par le serveur.
     case autre
 
@@ -79,7 +79,7 @@ public enum Recherche {
 
     /// Ligne de Markdown -> texte à lire : une ligne de tableau devient une phrase.
     static func enPhrase(_ ligne: String) -> String {
-        let net = ligne.replacingOccurrences(of: "**", with: "").trimmingCharacters(in: .whitespaces)
+        let net = TexteFiche.sansLien(ligne.replacingOccurrences(of: "**", with: "")).trimmingCharacters(in: .whitespaces)
         guard net.hasPrefix("|") else { return TexteFiche.sansPuce(net) }
         let cellules = net.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && $0 != "—" }
         guard let premiere = cellules.first else { return "" }
