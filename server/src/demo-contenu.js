@@ -71,6 +71,8 @@ export const FICHES = [
   ['conseil', 'Fiche d\'arbitre', 'Loin du ballon', 'Regardez les duels qui se répètent à l\'opposé du jeu. C\'est là que les tensions commencent.'],
   ['avant', 'Avant le match', 'Le déroulé', '- H − 1 h 15 : Arrivée, accueil des clubs\n- H − 1 h : Visite du terrain, filets, points de pénalty\n- H − 45 : Consignes aux assistants\n- H − 35 : Échauffement\n- H − 10 : Contrôle des équipements'],
   ['avant', 'Avant le match', 'Checklist', '- Deux sifflets, cartons, montre chargée\n- Pièce pour le toss\n- Règlement de la compétition relu\n- Feuille de match vérifiée'],
+  ['formation', 'Sanctionner', 'Les trois questions', '1. **Y a-t-il faute ?** Qui crée le contact, et explique-t-il la chute ?\n2. **De quelle manière ?** Imprudente, téméraire, ou avec excès d\'engagement.\n3. **Que stoppe-t-elle ?** Rien, une action prometteuse, ou une occasion nette.\n\nSource : Lois du Jeu 2026-2027, Loi 12.'],
+  ['physique', 'Entraînement', 'Fractionné court', '| Partie | Durée | Exercices | Repère |\n| --- | --- | --- | --- |\n| 1. Échauffement | 10 min | Trottiner (7 min) · Gammes (3 min) | Respiration facile |\n| 2. Fractionné | 6 min | 12 fois : Courir vite (15 s) · Marcher (15 s) | Même distance à chaque fois |\n| 3. Retour au calme | 5 min | Trottiner lentement (5 min) | |'],
   ['loi', 'Fautes et cartons', 'Imprudence, témérité, excès d\'engagement', '| Manière | Sanction |\n| --- | --- |\n| Imprudente | Coup franc seulement |\n| Téméraire | Coup franc et jaune |\n| Excès d\'engagement | Coup franc et rouge |\n\nSource : Lois du Jeu 2026-2027, Loi 12.'],
   ['loi', 'Fautes et cartons', 'La main', '**Il y a faute si** le joueur touche délibérément le ballon du bras ou de la main, **ou** si son bras agrandit artificiellement la surface de son corps.\n\nSource : Lois du Jeu 2026-2027, Loi 12.'],
   ['loi', 'Jeu et reprises', 'Touche et 6 mètres retardés', '- Coup de sifflet, puis décompte visible de 5 secondes.\n- Touche : elle passe à l\'adversaire.\n- 6 mètres : corner.\n\nSource : Lois du Jeu 2026-2027, Lois 15 et 16.'],
@@ -80,6 +82,10 @@ export const FICHES = [
   ['phrase', 'Avant le coup d\'envoi', 'Aux capitaines', '- « Messieurs, je parle avec vous deux, et avec personne d\'autre. »'],
 ];
 
+const DEBRIEF = (journee, article) => `[FFF, débrief de la ${journee}, saison 2026-2027](https://www.fff.fr/article/${article}.html)`;
+const HORS_SURFACE = ['Je laisse jouer', 'Coup franc', 'Coup franc et jaune', 'Coup franc et rouge'];
+const DANS_LA_SURFACE = ['Je laisse jouer', 'Pénalty', 'Pénalty et jaune', 'Pénalty et rouge', 'Simulation : coup franc indirect et jaune'];
+const dabord = (bonne, choix) => [bonne, ...choix.filter((c) => c !== bonne)];
 const FFF = (saison, episode) => `FFF, « À vous de juger », saison ${saison}, épisode ${episode}`;
 export const QUESTIONS = [
   ['Reprises de jeu', 'Une touche entre directement dans le but adverse. Reprise ?', ['Coup de pied de but', 'But', 'Corner', 'Touche à refaire'], 'On ne marque pas directement sur une touche.', 'Lois du Jeu 2026-2027, Loi 15'],
@@ -92,4 +98,7 @@ export const QUESTIONS = [
   ['Vidéos de la FFF', 'Saison 1, épisode 1 : quelle est votre décision ?', ['Pénalty', 'Pénalty et avertissement', 'Pénalty et exclusion'], 'L\'arbitre explique la décision dans la suite de la vidéo.', FFF(1, 1), { video: 'b7X1FnANldo', debut: 7, arret: 20.5 }],
   ['Vidéos de la FFF', 'Saison 2, épisode 18 : quelle est votre décision ?', ['Corner pour l\'équipe jaune', 'Coup franc indirect pour l\'équipe jaune', 'Laisser jouer'], 'L\'arbitre explique la décision dans la suite de la vidéo.', FFF(2, 18), { video: '_v-_21yRaI8', debut: 7, arret: 32.5 }],
   ['Vidéos de la FFF', 'Saison 2, épisode 16 : quelle est votre décision ?', ['Coup franc direct pour l\'équipe bleue et avertissement de la joueuse blanche', 'Laisser jouer', 'Coup franc direct pour l\'équipe bleue et exclusion de la joueuse blanche'], 'L\'arbitre explique la décision dans la suite de la vidéo.', FFF(2, 16), { video: 'b9RKACso6aY', debut: 7, arret: 24.5 }],
+  ['Tacles et semelles', 'Lyon - Nice, 70e : que décidez-vous ?', dabord('Coup franc et rouge', HORS_SURFACE), 'Lancé, semelle en avant, il percute l\'adversaire au-dessus de la hanche : faute grossière.', DEBRIEF('J7', '17609-arbitrage-le-debrief-de-la-j7'), { video: '3o7roJRoWjs', debut: 0, arret: 16.3, formation: 1 }],
+  ['Duels dans la surface', 'Marseille - Paris SG, 38e : que décidez-vous ?', dabord('Je laisse jouer', DANS_LA_SURFACE), 'Le défenseur dévie le ballon, et l\'attaquant perdait déjà l\'équilibre.', DEBRIEF('J5', '17379-arbitrage-le-debrief-de-la-j5'), { video: 'ULIFWfANBic', debut: 0, arret: 10.3, formation: 1 }],
+  ['Fautes sur une occasion', 'Lyon - Marseille, 33e : que décidez-vous ?', dabord('Pénalty et jaune', DANS_LA_SURFACE), 'Occasion nette, mais le défenseur a essayé de jouer le ballon : jaune, pas rouge.', DEBRIEF('J14', '17968-arbitrage-le-debrief-de-la-j14'), { video: '58vNe9Z7cWw', debut: 0, arret: 9.3, formation: 1 }],
 ];
