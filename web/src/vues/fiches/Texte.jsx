@@ -1,4 +1,4 @@
-// Markdown des fiches : paragraphes, listes, tableaux et gras. Sur téléphone, chaque ligne de
+// Markdown des fiches : paragraphes, listes, tableaux, gras et liens. Sur téléphone, chaque ligne de
 // tableau devient un bloc, ses colonnes nommées l'une sous l'autre.
 const estTableau = (l) => l.startsWith('|');
 const estListe = (l) => /^(-|\d+\.)\s/.test(l);
@@ -10,8 +10,10 @@ const insecable = (t) => t.replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, '
 // « Ce que je dis » se distingue du reste dans les phrases prêtes. Au début d'une ligne et suivi
 // de « : », c'est ce qu'on me dit.
 function Ligne({ texte }) {
-  return insecable(texte).split(/(\*\*.+?\*\*|«.+?»)/).map((bout, i, bouts) => {
+  return insecable(texte).split(/(\*\*.+?\*\*|\[[^\]]+\]\(https:[^\s)]+\)|«.+?»)/).map((bout, i, bouts) => {
     if (bout.startsWith('**')) return <strong key={i}>{bout.slice(2, -2)}</strong>;
+    const lien = bout.match(/^\[(.+)\]\((https:.+)\)$/);
+    if (lien) return <a key={i} href={lien[2]} target="_blank" rel="noreferrer">{lien[1]}</a>;
     const entendue = i === 1 && bouts[0] === '' && bouts[2].startsWith('\u00a0:');
     if (bout.startsWith('«') && !entendue) return <span key={i} className="dite">{bout}</span>;
     return bout;

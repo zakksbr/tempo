@@ -31,7 +31,7 @@ export function motTrouve(mot, demande) {
 
 // Ligne de Markdown -> texte à lire : une ligne de tableau devient une phrase.
 function enPhrase(ligne) {
-  const net = ligne.replace(/\*\*/g, '').trim();
+  const net = ligne.replace(/\*\*/g, '').replace(/\[([^\]]+)\]\(https:[^\s)]+\)/g, '$1').trim();
   if (!net.startsWith('|')) return net.replace(/^(-|\d+\.)\s+/, '');
   const [debut, ...suite] = net.split('|').map((c) => c.trim()).filter((c) => c && c !== '—');
   return [debut, suite.join(', ')].filter(Boolean).join(' : ');
