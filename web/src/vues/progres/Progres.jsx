@@ -21,7 +21,7 @@ export default function Progres({ matchs, suivi, grand, onModifie }) {
   const discussion = useReponses(api.discussion, 'saison');
 
   const relire = useCallback(() => {
-    api.progres().then(setProgres).catch((e) => setErreur(e.message));
+    api.progres().then((p) => { setProgres(p); setErreur(null); }).catch((e) => setErreur(e.message));
   }, []);
   useEffect(relire, [relire]);
   useRetour(relire);

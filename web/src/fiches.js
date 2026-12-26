@@ -8,7 +8,7 @@ export function useFiches() {
   const [fiches, setFiches] = useState(connues);
   const [erreur, setErreur] = useState(null);
   const relire = useCallback(() => api.fiches()
-    .then((liste) => { connues = liste; setFiches(liste); })
+    .then((liste) => { connues = liste; setFiches(liste); setErreur(null); })
     .catch((e) => setErreur(e.message)), []);
   useEffect(() => { relire(); }, [relire]);
   return { fiches, erreur, relire };

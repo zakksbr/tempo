@@ -48,7 +48,9 @@ export default function VueMatch({ id, grand, debriefDabord, onSupprimer, onModi
     const depart = Date.now();
     if (depart - derniereSaisie.current < SAISIE_EN_COURS_MS) return;
     const relu = await api.match(id).catch(() => null);
-    if (relu && derniereSaisie.current < depart) setDetail(relu);
+    if (!relu || derniereSaisie.current > depart) return;
+    setDetail(relu);
+    setErreur(null);
   });
 
   const modifier = <a className="action" href={`#/match/${id}/modifier`}>Modifier</a>;

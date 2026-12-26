@@ -11,7 +11,7 @@ function resume(n) {
 export default function Memoire({ debriefs }) {
   const [conclusions, setConclusions] = useState([]);
   const [erreur, setErreur] = useState(null);
-  const suivre = useCallback((promesse) => promesse.then(setConclusions).catch((e) => setErreur(e.message)), []);
+  const suivre = useCallback((promesse) => promesse.then((liste) => { setConclusions(liste); setErreur(null); }).catch((e) => setErreur(e.message)), []);
   const relire = useCallback(() => { suivre(api.enseignements()); }, [suivre]);
   useEffect(relire, [relire]);
   useRetour(relire);

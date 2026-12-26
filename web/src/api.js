@@ -8,7 +8,7 @@ async function appel(chemin, { method, body, texte } = {}) {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : texte != null ? { 'Content-Type': 'application/xml' } : undefined,
     body: body ? JSON.stringify(body) : texte,
-  });
+  }).catch(() => { throw new Error('pas de réponse, vérifiez Tailscale'); });
   if (r.status === 204) return null;
   const corps = await r.json().catch(() => null);
   if (r.status === 401 && chemin !== '/api/connexion') window.dispatchEvent(new Event(DECONNECTE));
