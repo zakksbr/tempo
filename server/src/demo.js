@@ -3,7 +3,7 @@
 import { ouvrirBase } from './base.js';
 import { creerApp } from './app.js';
 import { aujourdhui, horodatage, versLocal } from './dates.js';
-import { ARBITRE, CONSEILS, DEBRIEFS, ECHEANCES, FICHES, MATCHS, QUESTIONS } from './demo-contenu.js';
+import { ARBITRE, CARTES, CONSEILS, DEBRIEFS, ECHEANCES, FICHES, MATCHS, QUESTIONS } from './demo-contenu.js';
 
 const JOUR_MS = 24 * 3600 * 1000;
 const MI_TEMPS_S = 45 * 60;
@@ -106,5 +106,7 @@ export function creerDemo() {
   ECHEANCES.forEach(([jours, titre]) => ajouter('echeances', { date: dansJours(jours), titre }));
   QUESTIONS.forEach(([theme, question, choix, explication, source, video = {}], ordre) => (
     ajouter('questions', { theme, question, choix: JSON.stringify(choix), explication, source, ordre, ...video })));
+  CARTES.forEach(([groupe, theme, question, explication, source], i) => (
+    ajouter('questions', { groupe, theme, question, choix: '[]', explication, source, ordre: QUESTIONS.length + i })));
   return creerApp(db);
 }

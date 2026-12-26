@@ -87,6 +87,18 @@ const HORS_SURFACE = ['Je laisse jouer', 'Coup franc', 'Coup franc et jaune', 'C
 const DANS_LA_SURFACE = ['Je laisse jouer', 'Pénalty', 'Pénalty et jaune', 'Pénalty et rouge', 'Simulation : coup franc indirect et jaune'];
 const dabord = (bonne, choix) => [bonne, ...choix.filter((c) => c !== bonne)];
 const FFF = (saison, episode) => `FFF, « À vous de juger », saison ${saison}, épisode ${episode}`;
+// [groupe, paquet, recto, verso, source]
+const LOI = (n, page) => `[Lois du Jeu 2026-2027, Loi ${n}](https://www.theifab.com/fr/laws/latest/${page}/)`;
+export const CARTES = [
+  ['Le terrain et les joueurs', 'Terrain, buts et ballon', 'Dimensions du but à 11 ?', '**7,32 m entre les poteaux, 2,44 m sous la barre.**\n\nPoteaux et barre : 12 cm au plus.', LOI(1, 'the-field-of-play')],
+  ['Le terrain et les joueurs', 'Terrain, buts et ballon', 'À quoi servent le rond central et l\'arc devant la surface ?', '**À montrer 9,15 m.**\n\nLe rond pour le coup d\'envoi, l\'arc pour le pénalty.', LOI(1, 'the-field-of-play')],
+  ['Les fautes et le hors-jeu', 'Fautes', 'Imprudent, inconsidéré, violent : quel carton ?', '- **Imprudent :** pas de carton\n- **Inconsidéré :** jaune\n- **Violent :** rouge', LOI(12, 'fouls-and-misconduct')],
+  ['Les fautes et le hors-jeu', 'Main', 'Où s\'arrête le bras pour juger une main ?', '**Au bas de l\'aisselle.** L\'épaule ne compte pas.', LOI(12, 'fouls-and-misconduct')],
+  ['Les fautes et le hors-jeu', 'Hors-jeu', 'Sur quelles reprises n\'y a-t-il pas de hors-jeu direct ?', '**Coup de pied de but, touche, corner.**', LOI(11, 'offside')],
+  ['Les reprises de jeu', 'Coups francs', 'Où doivent être les attaquants quand un mur est formé ?', '**À 1 m au moins d\'un mur de 3 défenseurs ou plus.**', LOI(13, 'free-kicks')],
+  ['Les reprises de jeu', 'Pénalty', 'Quelle position du pied est exigée du gardien au moment du tir ?', '**Un pied au moins sur la ligne, au-dessus d\'elle ou derrière.**', LOI(14, 'the-penalty-kick')],
+];
+
 export const QUESTIONS = [
   ['Reprises de jeu', 'Une touche entre directement dans le but adverse. Reprise ?', ['Coup de pied de but', 'But', 'Corner', 'Touche à refaire'], 'On ne marque pas directement sur une touche.', 'Lois du Jeu 2026-2027, Loi 15'],
   ['Reprises de jeu', 'Le gardien garde le ballon dans les mains 10 secondes. C\'est la première fois. Décision ?', ['Corner', 'Coup franc indirect', 'Corner et jaune', 'Mise en garde, il relance'], 'La limite est de 8 secondes, dont 5 comptées main levée.', 'Lois du Jeu 2026-2027, Loi 12'],
