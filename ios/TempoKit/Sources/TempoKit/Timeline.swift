@@ -47,7 +47,7 @@ public struct LigneTimeline: Codable, Hashable, Sendable {
         [num.map { "sort \($0)" }, entrant.map { "entre \($0)" }].compactMap { $0 }.joined(separator: ", ")
     }
 
-    /// Lecture à voix haute : « Minute 23, carton jaune, numéro 6 de CUB, comportement antisportif ».
+    /// Lecture à voix haute : « Minute 23, carton jaune, numéro 6 de LYS, comportement antisportif ».
     public func description(equipes: [String]) -> String {
         let quand = min == "TAB" ? "Tirs au but" : "Minute \(min.replacingOccurrences(of: "'", with: ""))"
         let joueur = num.map { "numéro \($0)" }
