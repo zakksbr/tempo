@@ -104,8 +104,11 @@ private struct Rapports: View {
     let reponses: Reponses<Rapport>
 
     @State private var sujet: Int?
-    @State private var faits = ""
 
+    private var faits: Binding<String> {
+        let cle = "rapport-\(match.id)"
+        return Binding(get: { tempo.brouillons[cle] ?? "" }, set: { tempo.brouillons[cle] = $0 })
+    }
     private var cartons: [LigneTimeline] { timeline.filter { $0.type == .carton && $0.id != nil } }
 
     init(match: Match, timeline: [LigneTimeline], reponses: Reponses<Rapport>) {
@@ -146,11 +149,11 @@ private struct Rapports: View {
             Text("Incident ou observations").tag(Int?.none)
         }
         .ligne(separateur: false)
-        ZoneTexte(nom: "Ce que vous avez vu", invite: "L'endroit, l'action, ce que vous avez vu, la réaction du joueur, la reprise du jeu. Des numéros, aucun nom.", texte: $faits, lignes: 4)
+        ZoneTexte(nom: "Ce que vous avez vu", invite: "L'endroit, l'action, ce que vous avez vu, la réaction du joueur, la reprise du jeu. Des numéros, aucun nom.", texte: faits, lignes: 4)
             .ligne(separateur: false)
         Erreur(message: reponses.erreur)
-        ChoixRedacteur(titre: "Rédiger avec", branches: reponses.branches, possible: !reponses.occupe && !faits.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { choix in
-            Task { if await reponses.faire({ try await $0.rediger(faits: faits, evenement: sujet, a: choix, match: match.id) }) { faits = "" } }
+        ChoixRedacteur(titre: "Rédiger avec", branches: reponses.branches, possible: !reponses.occupe && !faits.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { choix in
+            Task { if await reponses.faire({ try await $0.rediger(faits: faits.wrappedValue, evenement: sujet, a: choix, match: match.id) }) { faits.wrappedValue = "" } }
         }
     }
 }

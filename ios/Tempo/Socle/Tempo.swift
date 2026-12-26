@@ -19,6 +19,8 @@ final class Tempo {
     let api: Api
     let demo: Bool
     var onglet = Onglet.accueil
+    /// Textes pas encore envoyés, par sujet : changer de volet ou d'onglet ne les efface pas.
+    var brouillons: [String: String] = [:]
 
     let accueil = Donnee(.accueil)
     let matchs = Donnee(.matchs)

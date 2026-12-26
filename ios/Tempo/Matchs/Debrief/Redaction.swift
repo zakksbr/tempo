@@ -55,6 +55,7 @@ struct AttenteReponse<R: Reponse>: View {
 
 /// Une demande à Claude ou à Qwen, sa réponse, et de quoi y revenir.
 struct Discussion<Suite: View>: View {
+    @Environment(Tempo.self) private var tempo
     let reponses: Reponses<Echange>
     let sujet: Sujet
     let titre: String
@@ -68,11 +69,14 @@ struct Discussion<Suite: View>: View {
     @ViewBuilder let suite: Suite
 
     @State private var tout = false
-    @State private var message = ""
 
     private var liste: [Echange] { reponses.liste }
     private var possible: Bool { !reponses.attendue && !reponses.branches.possibles.isEmpty }
-    private var net: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var message: Binding<String> {
+        let cle = "discussion-\(sujet)"
+        return Binding(get: { tempo.brouillons[cle] ?? "" }, set: { tempo.brouillons[cle] = $0 })
+    }
+    private var net: String { message.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         if !liste.isEmpty || !reponses.branches.possibles.isEmpty {
@@ -106,7 +110,7 @@ struct Discussion<Suite: View>: View {
         if let dernier = liste.last, dernier.etat == .echec {
             ChoixRedacteur(titre: "Réessayer avec", branches: reponses.branches, possible: !reponses.occupe) { demander(dernier.question, $0) }
         } else if liste.contains(where: { $0.etat == .pret }) {
-            ZoneTexte(nom: "Corriger ou demander", invite: "Corriger, compléter, demander", texte: $message, lignes: 1, maximum: 4000).ligne(separateur: false)
+            ZoneTexte(nom: "Corriger ou demander", invite: "Corriger, compléter, demander", texte: message, lignes: 1, maximum: 4000).ligne(separateur: false)
             ChoixRedacteur(titre: net.isEmpty ? inviteRefaire : "Envoyer à", branches: reponses.branches, possible: !reponses.occupe) {
                 demander(net.isEmpty ? demandes.refaire : net, $0)
             }
@@ -118,7 +122,7 @@ struct Discussion<Suite: View>: View {
     private func demander(_ question: String, _ choix: Redacteur) {
         Task {
             await avant()
-            if await reponses.faire({ try await $0.demander(question, a: choix, sujet: sujet) }) { message = "" }
+            if await reponses.faire({ try await $0.demander(question, a: choix, sujet: sujet) }) { message.wrappedValue = "" }
         }
     }
 }
