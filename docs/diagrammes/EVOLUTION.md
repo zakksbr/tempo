@@ -2,6 +2,8 @@
 
 Les diagrammes à jour sont dans ce dossier. Chaque version passée est gardée dans `historique/`. Tous existent en fichier UMLet (`.uxf`) et en image (`.svg`).
 
+Le besoin a été exprimé et le cahier des charges rédigé en novembre 2026. Les diagrammes en découlent.
+
 | Version | Date | Dossier | Contexte |
 | --- | --- | --- | --- |
 | 1 | 5 et 6 décembre 2026 | [`historique/1-analyse/`](historique/1-analyse) | Analyse faite avant de coder, à partir du cahier des charges |

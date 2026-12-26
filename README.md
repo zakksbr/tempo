@@ -15,6 +15,9 @@ Projet personnel, à usage individuel pour l'instant. Tous droits réservés, vo
 
 ## Versions
 
+Le projet a commencé en novembre 2026, par l'expression du besoin et la rédaction du
+cahier des charges. Le développement a suivi en décembre.
+
 | Version | Partie | Contenu |
 | --- | --- | --- |
 | V1a | Montre | Chrono, arrêts, temps additionnel, alertes, buts, cartons, remplacements, exclusions, chrono de blessure, timeline, activité « Football » |
@@ -71,4 +74,4 @@ Le dépôt est public pour être consulté. Le code ne peut pas être repris, en
 ou partie, sans autorisation écrite : voir [`LICENSE`](LICENSE).
 
 Arbitres, clubs, districts ou autres structures intéressés par Tempo :
-[zakaria.sabri@etu.u-bordeaux.fr](mailto:zakaria.sabri@etu.u-bordeaux.fr).
+[zakaria_sabri@icloud.com](mailto:zakaria_sabri@icloud.com).
