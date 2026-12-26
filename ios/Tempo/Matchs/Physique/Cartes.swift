@@ -68,6 +68,9 @@ struct CarteChaleur: View {
     var body: some View {
         VueTerrain(terrain: terrain, description: "Carte de chaleur de vos positions", fond: image)
             .task(id: Calcul(nombre: positions.count, premiere: positions.first, terrain: terrain)) {
+                // un curseur qui glisse ne lance pas un calcul à chaque pas
+                if image != nil { try? await Task.sleep(for: .milliseconds(60)) }
+                guard !Task.isCancelled else { return }
                 let (positions, terrain) = (positions, terrain)
                 let carte = await Task.detached(priority: .userInitiated) { CarteDeChaleur(positions: positions, terrain: terrain) }.value
                 if !Task.isCancelled { image = carte.image }
