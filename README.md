@@ -18,9 +18,9 @@ Projet personnel, à usage individuel pour l'instant.
 | --- | --- | --- |
 | V1a | Montre | Chrono, arrêts, temps additionnel, alertes, buts, cartons, remplacements, exclusions, chrono de blessure, timeline, activité « Football » |
 | V1b | Montre | Prolongations, tirs au but, mode assistant (chrono et remplacements uniquement), sprints |
-| V2 | Serveur + web | Accueil, matchs envoyés à la montre, timeline (aide FMI), données physiques, débrief avec Claude ou Qwen, grille JAD, progrès, préparation, fiches, quiz, export, connecteur Claude (MCP) |
-| V3 | iPhone | Mêmes écrans que le web, en appli native utilisable hors ligne |
-| Prévu | Montre + web | Échauffement guidé sur la montre, comparaison de deux matchs |
+| V2 | Serveur + web | Accueil, matchs envoyés à la montre, timeline (aide FMI), données physiques, débrief avec Claude ou Qwen, grille JAD, progrès, préparation, formation, séances physiques, export, connecteur Claude (MCP) |
+| V3 | iPhone | Mêmes écrans que le web, en appli native utilisable hors ligne, échauffements et séances guidés |
+| Prévu | Web + iPhone | Comparaison de deux matchs |
 
 ## Stack
 
@@ -46,14 +46,14 @@ flowchart LR
   I["Appli iPhone Tempo<br/>Swift"] -->|"HTTPS via Tailscale"| S
   D["Mac : appli Claude<br/>+ extension Tempo (MCP)"] -->|"HTTPS via Tailscale"| S
   S <-->|"abonnement Claude"| C["Claude (Anthropic)"]
-  Y["YouTube"] -->|"vidéos du quiz"| N
+  Y["YouTube"] -->|"vidéos à juger"| N
 ```
 
 | Méthode et chemin | Appelé par | Rôle |
 | --- | --- | --- |
 | `GET /api/compte`, `POST /api/compte` | Dashboard, appli iPhone | État de l'accès (installé, connecté, démo), création au premier lancement |
 | `POST /api/connexion`, `DELETE /api/connexion` | Dashboard, appli iPhone | Se connecter (mot de passe ou `demo`), se déconnecter |
-| `GET /api/accueil` | Dashboard, appli iPhone | Prochain match, fiche d'arbitre du jour et échéances à venir |
+| `GET /api/accueil` | Dashboard, appli iPhone | Prochain match, fiche d'arbitre du moment et échéances à venir |
 | `POST /api/echeances`, `PUT /api/echeances/{id}`, `DELETE /api/echeances/{id}` | Dashboard | Examens, cours et dates limites de la saison |
 | `GET /api/matchs` | Dashboard | Liste des matchs (à venir, terminés avec score) |
 | `GET /api/matchs/{id}` | Dashboard | Fiche du match, timeline et données si la montre les a envoyées |
@@ -76,9 +76,9 @@ flowchart LR
 | `GET /api/claude/{sujet}`, `POST /api/claude/{sujet}` | Dashboard | Débrief d'un match (`match-{id}`) ou point sur la `saison`, confié à Claude ou à Qwen |
 | `POST /api/matchs/{id}/debrief` | Reprise de débriefs | Débrief écrit ailleurs, à valider |
 | `PUT /api/claude/echanges/{n}/a-garder/{k}`, `DELETE /api/claude/echanges/{n}` | Dashboard | Garder ou écarter un exercice ou une conclusion, effacer un échange |
-| `GET /api/fiches`, `GET /api/fiches/{id}/schema`, `PUT /api/fiches/{id}` | Dashboard | Avant-match, placements, phrases et lois du jeu, avec leur schéma |
+| `GET /api/fiches`, `GET /api/fiches/{id}/schema`, `PUT /api/fiches/{id}` | Dashboard | Avant-match, fautes, séances physiques, placements, phrases et lois du jeu, avec leur schéma |
 | `POST /api/fiches` | Reprise de fiches | Fiche ajoutée ou mise à jour, sauf si l'arbitre l'a corrigée |
-| `GET /api/quiz`, `POST /api/quiz/{id}/reponses` | Dashboard | Questions de révision, écrites ou en vidéo (YouTube), dernière réponse donnée |
+| `GET /api/quiz`, `POST /api/quiz/{id}/reponses` | Dashboard | Questions et fautes à juger, écrites ou en vidéo (YouTube), dernière réponse donnée |
 | `POST /api/quiz` | Reprise de questions | Question ajoutée ou mise à jour, ses réponses sont gardées |
 | `GET /api/matchs/{id}/preparation`, `PUT /api/matchs/{id}/preparation` | Dashboard | Checklist d'avant-match, propre à chaque match |
 | `GET /api/progres` | Dashboard | Critères à travailler au prochain match, avec la raison et les exercices notés |
@@ -94,7 +94,7 @@ Le serveur (Node.js 22, base SQLite intégrée à Node, Express) sert l'API et l
 
 Chaque équipe a un nom complet, affiché dans le dashboard et l'export, et une abréviation choisie (6 caractères au plus), la seule envoyée à la montre.
 
-Accueil : une fiche d'arbitre différente chaque jour, puis le prochain match et les échéances de la saison dans une même liste, avec les jours restants (`server/src/accueil.js`).
+Accueil : une fiche d'arbitre, renouvelée toutes les dix minutes, puis le prochain match et les échéances de la saison dans une même liste, avec les jours restants (`server/src/accueil.js`).
 
 Accès : un seul compte, protégé par un mot de passe dont seule l'empreinte (scrypt) est gardée. Cinq essais ratés bloquent la connexion une minute, puis deux fois plus à chaque nouvelle série, jusqu'à une heure. La connexion passe par un cookie dans le navigateur, par un jeton dans l'appli iPhone et le connecteur Claude (`server/src/acces.js`). La montre n'a pas d'écran de connexion : ses deux adresses restent ouvertes, derrière Tailscale. Mot de passe oublié : `node src/oublier.js` dans le serveur efface le compte, pas les matchs.
 
@@ -106,7 +106,9 @@ Débrief : l'arbitre écrit ses notes à chaud, Claude ou Qwen, au choix, en tir
 
 Grille JAD : chaque match se note sur les 20 critères du rapport d'observation des jeunes arbitres, de MS (manquement significatif) à PF (point fort). Une note proposée ne remplace jamais celle de l'arbitre, et celle de l'observateur ne se modifie pas dans le dashboard (`server/src/regles.js`).
 
-Préparer et Réviser : l'avant-match (points à travailler, checklist, déroulé à l'heure du coup d'envoi) d'un côté, les lois du jeu avec leur recherche, le quiz, les placements et les phrases prêtes de l'autre (`server/src/fiches.js`, `web/src/fiches.js`). Ces textes sont dans la base, pas dans le dépôt.
+Préparer : l'avant-match d'un côté (points à travailler, checklist, déroulé à l'heure du coup d'envoi), les échauffements et les séances d'entraînement de l'autre. Sur l'iPhone, une séance se suit pas à pas : le programme est lu dans le tableau de la fiche (`ios/TempoKit/Sources/TempoKit/Programme.swift`).
+
+Formation : des actions filmées à juger, avec le bilan des fautes manquées, sifflées à tort et des sanctions à revoir (`web/src/quiz.js`), puis les lois du jeu et leur recherche, le quiz, les placements et les phrases prêtes (`server/src/fiches.js`, `web/src/fiches.js`). Ces textes sont dans la base, pas dans le dépôt.
 
 Progrès : le serveur choisit sans modèle les trois critères à travailler au prochain match, d'après les dernières notes de la grille (`server/src/tendances.js`).
 
@@ -122,7 +124,7 @@ Connecteur Claude : `mcp/` tourne aussi sur l'ordinateur, dans l'appli Claude, e
 - `docs/diagrammes/` : analyse UML (fichiers UMLet, à ouvrir avec l'extension UMLet de VS Code)
   - `contexteStatique.uxf`, `paquets.uxf`
   - `CU-*.uxf` : un diagramme de cas d'utilisation par paquet
-  - `classes.uxf` (le match), `classes-suivi.uxf` (débriefs, grille, révision), `etats-match.uxf`, `architecture.uxf`
+  - `classes.uxf` (le match), `classes-suivi.uxf` (débriefs, grille, formation), `etats-match.uxf`, `architecture.uxf`
 - `watch/` : appli montre en Monkey C, voir `watch/README.md`
 - `server/` : API Node.js et base SQLite (V2)
 - `web/` : dashboard React, téléphone et ordinateur (V2)
