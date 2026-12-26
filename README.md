@@ -10,7 +10,8 @@ montre **Garmin**, sur iPhone et sur le web.
 - **Après :** timeline pour remplir la FMI, distances et sprints, débrief avec Claude ou Qwen, notes sur la grille d'observation.
 - **Entre les matchs :** fautes filmées à juger, lois du jeu, quiz et placements.
 
-Projet personnel, à usage individuel pour l'instant.
+Projet personnel, à usage individuel pour l'instant. Tous droits réservés, voir
+[Droits et contact](#droits-et-contact).
 
 ## Versions
 
@@ -63,3 +64,11 @@ flowchart LR
 
 Aucun nom de joueur n'est enregistré, uniquement des numéros. Le serveur n'est
 joignable que par Tailscale, et ni les clés ni les données ne sont dans le dépôt.
+
+## Droits et contact
+
+Le dépôt est public pour être consulté. Le code ne peut pas être repris, en tout
+ou partie, sans autorisation écrite : voir [`LICENSE`](LICENSE).
+
+Arbitres, clubs, districts ou autres structures intéressés par Tempo :
+[zakaria.sabri@etu.u-bordeaux.fr](mailto:zakaria.sabri@etu.u-bordeaux.fr).
