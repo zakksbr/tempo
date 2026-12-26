@@ -19,6 +19,10 @@ const ouvrir = async (hash) => {
 };
 const detail = (reste = {}) => ({ match: MATCH, debriefs: [], notes: [], score: [1, 0], compteRendu: { corrige: false, timeline: TIMELINE, donnees: { periodes: [], cartons: 1, remplacements: 0 } }, ...reste });
 
+const carte = (id, reste) => ({
+  id, groupe: 'Les fautes', theme: 'Main', question: `Carte ${id}`, choix: [], explication: 'Au bas de l\'aisselle.', source: '[Loi 12](https://a.fr/loi)', video: '', debut: 0, arret: 0, formation: false, juste: null, le: null, choisi: '', ...reste,
+});
+
 describe('formulaire d\'un match', () => {
   test('serveur absent à l\'ouverture, puis de retour : la fiche se remplit, elle n\'écrase pas le match', async () => {
     const s = simuler({ 'GET /api/matchs': new Error('réseau'), 'PUT /api/matchs/12': (f) => ({ ...f, id: 12 }) });
@@ -179,13 +183,22 @@ describe('fiches', () => {
     expect(container.querySelector('.provenance').textContent).toBe('Source\u00a0: FFF');
   });
 
-  test('recherche dans les lois : trouve, surligne, et le dit quand il n\'y a rien', async () => {
-    simuler({ 'GET /api/fiches': [{ id: 1, rubrique: 'loi', groupe: 'Jeu', titre: 'Joueur blessé', texte: 'La blessure sérieuse arrête le jeu.' }] });
+  test('recherche dans toute la formation : trouve, surligne, et le dit quand il n\'y a rien', async () => {
+    simuler({
+      'GET /api/fiches': [{ id: 1, rubrique: 'loi', groupe: 'Jeu', titre: 'Joueur blessé', texte: 'La blessure sérieuse arrête le jeu.' }],
+      'GET /api/quiz': [carte(1, { question: 'Un joueur saigne ?', explication: 'Il sort, comme un blessé.' }), carte(2, { groupe: '', question: 'Blessé : question de quiz' })],
+    });
     const { default: Formation } = await import('../src/vues/fiches/Formation.jsx');
     const { container } = render(<Formation partie="lois" />);
-    const champ = await screen.findByLabelText('Chercher dans Lois');
+    await screen.findByText('Joueur blessé');
+    const champ = screen.getByLabelText('Chercher dans la formation');
     fireEvent.change(champ, { target: { value: 'blesse' } });
-    expect(container.querySelector('mark').textContent).toBe('blessure');
+    await screen.findByText('Cartes (1)');
+    screen.getByText('Lois (1)');
+    expect([...container.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['blessé.', 'blessure']);
+    expect(screen.queryByText('Blessé : question de quiz')).toBeNull();
+    fireEvent.click(screen.getByText(/Un joueur saigne/));
+    expect(container.querySelector('.provenance a').getAttribute('href')).toBe('https://a.fr/loi');
     fireEvent.change(champ, { target: { value: 'hors-jeu' } });
     screen.getByText(/Rien sur « hors-jeu »/);
   });
@@ -199,6 +212,28 @@ describe('fiches', () => {
     s.table['GET /api/fiches'] = [{ id: 1 }];
     fireEvent.click(screen.getByRole('button'));
     await screen.findByText('sans erreur, 1');
+  });
+});
+
+describe('cartes de révision', () => {
+  test('retourner, dire si on savait, revoir celles qu\'on ne savait pas', async () => {
+    const s = simuler({ 'GET /api/quiz': [carte(1), carte(2, { theme: 'Hors-jeu', juste: true }), carte(3, { groupe: '' })], 'POST /api/quiz/1/reponses': {} });
+    const { default: Cartes } = await import('../src/vues/cartes/Cartes.jsx');
+    const { container } = render(<Cartes />);
+    await screen.findByText('Réviser 2 cartes');
+    screen.getByText('1 sue sur 1');
+    fireEvent.click(screen.getByText('Main'));
+    expect(screen.queryByText(/Au bas/)).toBeNull();
+    fireEvent.click(screen.getByText('Retourner la carte'));
+    screen.getByText(/Au bas/);
+    expect(container.querySelector('.provenance').textContent).toBe('Source\u00a0: Loi 12');
+    fireEvent.click(screen.getByText('À revoir'));
+    await waitFor(() => expect(s.envoyees('POST /api/quiz/1/reponses')).toEqual([{ juste: false }]));
+    screen.getByText('0 sue sur 1');
+    fireEvent.click(screen.getByText('Refaire ces cartes'));
+    fireEvent.click(container.querySelector('.recto'));
+    fireEvent.click(screen.getByText('Je savais'));
+    screen.getByText('1 sue sur 1');
   });
 });
 

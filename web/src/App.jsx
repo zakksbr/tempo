@@ -42,7 +42,7 @@ const RUBRIQUES = [
   { cle: 'accueil', nom: 'Accueil', adresse: '#/' },
   { cle: 'matchs', nom: 'Matchs', adresse: '#/matchs' },
   { cle: 'preparer', nom: 'Préparer', adresse: '#/preparer' },
-  { cle: 'formation', nom: 'Formation', adresse: '#/formation/fautes' },
+  { cle: 'formation', nom: 'Formation', adresse: '#/formation/cartes' },
   { cle: 'progres', nom: 'Progrès', adresse: '#/progres' },
 ];
 
