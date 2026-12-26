@@ -19,35 +19,29 @@ export const THEMES = [
   { cle: 'organisation', nom: 'Organisation' },
 ];
 
-// Grille d'observation des jeunes arbitres (JAD) : critères du rapport de la CDA, dans l'ordre
-// de ses quatre domaines. `theme` : thème du débrief où le critère se note.
-export const DOMAINES = [
-  { cle: 'physique', nom: 'Potentiel physique au service du jeu' },
-  { cle: 'technique', nom: 'Compétences techniques' },
-  { cle: 'discipline', nom: 'Compétences disciplinaires, gestion du match' },
-  { cle: 'personnalite', nom: 'Personnalité dans et autour du match' },
-];
+// Grille d'observation des jeunes arbitres (JAD) : critères du rapport de la CDA, dans son ordre.
+// `theme` : thème du débrief où le critère se note.
 export const CRITERES = [
-  { cle: 'endurance', domaine: 'physique', theme: 'physique', nom: 'Activité, condition physique, endurance' },
-  { cle: 'rythme', domaine: 'physique', theme: 'physique', nom: 'Changements de rythme selon le jeu' },
-  { cle: 'remises', domaine: 'physique', theme: 'placement', nom: 'Placements sur remises en jeu' },
-  { cle: 'diagonale', domaine: 'physique', theme: 'placement', nom: 'Diagonale et anticipation' },
-  { cle: 'courses', domaine: 'physique', theme: 'physique', nom: 'Styles de courses (à reculons, aisance)' },
-  { cle: 'lois', domaine: 'technique', theme: 'lecture', nom: 'Lois du jeu et exécution des remises en jeu' },
-  { cle: 'fautes', domaine: 'technique', theme: 'lecture', nom: 'Détection des fautes' },
-  { cle: 'avantage', domaine: 'technique', theme: 'lecture', nom: 'Application de l\'avantage' },
-  { cle: 'lisibilite', domaine: 'technique', theme: 'sifflet', nom: 'Lisibilité des décisions' },
-  { cle: 'protection', domaine: 'technique', theme: 'lecture', nom: 'Protection des joueurs' },
-  { cle: 'sifflet', domaine: 'technique', theme: 'sifflet', nom: 'Coup de sifflet net' },
-  { cle: 'procedures', domaine: 'technique', theme: 'organisation', nom: 'Procédures des remplacements et des blessés' },
-  { cle: 'prevention', domaine: 'discipline', theme: 'discipline', nom: 'Prévention, mise en garde' },
-  { cle: 'delivrance', domaine: 'discipline', theme: 'discipline', nom: 'Procédure de délivrance des sanctions' },
-  { cle: 'coherence', domaine: 'discipline', theme: 'discipline', nom: 'Sanctions cohérentes et pertinentes' },
-  { cle: 'autorite', domaine: 'personnalite', theme: 'discipline', nom: 'Autorité naturelle' },
-  { cle: 'collaboration', domaine: 'personnalite', theme: 'assistants', nom: 'Collaboration avec les assistants' },
-  { cle: 'courage', domaine: 'personnalite', theme: 'discipline', nom: 'Courage et prises de responsabilités' },
-  { cle: 'relationnel', domaine: 'personnalite', theme: 'parole', nom: 'Relationnel (délégué, dirigeants, capitaines, joueurs)' },
-  { cle: 'administratif', domaine: 'personnalite', theme: 'organisation', nom: 'Devoirs administratifs' },
+  { cle: 'endurance', theme: 'physique', nom: 'Activité, condition physique, endurance' },
+  { cle: 'rythme', theme: 'physique', nom: 'Changements de rythme selon le jeu' },
+  { cle: 'remises', theme: 'placement', nom: 'Placements sur remises en jeu' },
+  { cle: 'diagonale', theme: 'placement', nom: 'Diagonale et anticipation' },
+  { cle: 'courses', theme: 'physique', nom: 'Styles de courses (à reculons, aisance)' },
+  { cle: 'lois', theme: 'lecture', nom: 'Lois du jeu et exécution des remises en jeu' },
+  { cle: 'fautes', theme: 'lecture', nom: 'Détection des fautes' },
+  { cle: 'avantage', theme: 'lecture', nom: 'Application de l\'avantage' },
+  { cle: 'lisibilite', theme: 'sifflet', nom: 'Lisibilité des décisions' },
+  { cle: 'protection', theme: 'lecture', nom: 'Protection des joueurs' },
+  { cle: 'sifflet', theme: 'sifflet', nom: 'Coup de sifflet net' },
+  { cle: 'procedures', theme: 'organisation', nom: 'Procédures des remplacements et des blessés' },
+  { cle: 'prevention', theme: 'discipline', nom: 'Prévention, mise en garde' },
+  { cle: 'delivrance', theme: 'discipline', nom: 'Procédure de délivrance des sanctions' },
+  { cle: 'coherence', theme: 'discipline', nom: 'Sanctions cohérentes et pertinentes' },
+  { cle: 'autorite', theme: 'discipline', nom: 'Autorité naturelle' },
+  { cle: 'collaboration', theme: 'assistants', nom: 'Collaboration avec les assistants' },
+  { cle: 'courage', theme: 'discipline', nom: 'Courage et prises de responsabilités' },
+  { cle: 'relationnel', theme: 'parole', nom: 'Relationnel (délégué, dirigeants, capitaines, joueurs)' },
+  { cle: 'administratif', theme: 'organisation', nom: 'Devoirs administratifs' },
 ];
 // Niveaux 1 à 4, comme sur le rapport.
 export const NIVEAUX = [

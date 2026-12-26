@@ -6,6 +6,7 @@ const ESPACE = 18; // entre les périodes
 export default function Intensite({ tranches, minutesParPeriode }) {
   // une tranche entamée dans le temps additionnel et vide n'apporte rien
   const barres = tranches.filter((t) => t.metres > 0 || t.minute < (t.periode + 1) * minutesParPeriode);
+  if (barres.length === 0) return null;
   const maximum = Math.max(1, ...barres.map((b) => b.metres));
   const periodes = Math.max(...barres.map((b) => b.periode));
   const pas = (LARGEUR - ESPACE * periodes) / barres.length;
