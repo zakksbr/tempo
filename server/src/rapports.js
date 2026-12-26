@@ -7,6 +7,7 @@
 //   DELETE /api/rapports/:id              rapport effacé, rédaction en cours arrêtée
 import { decrire, demandeRapport, nombresInconnus } from './consignes.js';
 import { horodatage } from './dates.js';
+import { texteDe } from './notes.js';
 
 const FAITS_MAX = 5000;
 const MODELE_MAX = 1800;
@@ -27,7 +28,7 @@ export function routesRapports(app, db, { relais, lireMatch, detailDe }) {
     arrets.set(ligne.id, arret);
     try {
       const { recu } = await relais.demander({ choix: ligne.choix, pourClaude: demande, pourQwen: demande, signal: arret.signal, onDebut: (par) => commencer.run(par, horodatage(), ligne.id) });
-      const texte = typeof recu.texte === 'string' ? recu.texte.trim() : '';
+      const texte = texteDe(recu.texte);
       if (!texte) throw new Error('la réponse est vide');
       finir.run({ id: ligne.id, etat: 'pret', resultat: JSON.stringify({ texte, aVerifier: nombresInconnus(texte, source) }), erreur: null, fini_le: horodatage() });
     } catch (e) {

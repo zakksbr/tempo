@@ -5,12 +5,11 @@
 //   POST /api/quiz                   { theme, question, choix, explication, source, ordre, video?, debut?, arret?, formation? } : reprise
 //   POST /api/quiz/:id/reponses      { juste, choisi? }
 import { horodatage } from './dates.js';
+import { texteDe } from './notes.js';
 
 const CHOIX_MAX = 5;
 const TEXTE_MAX = 3000;
 const NUMERO_YOUTUBE = /^[\w-]{11}$/;
-
-const texteDe = (valeur) => (typeof valeur === 'string' ? valeur.trim() : '');
 
 export function routesQuiz(app, db) {
   // « juste » : résultat de la dernière réponse, null si la question n'a jamais été vue.

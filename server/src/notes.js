@@ -1,4 +1,4 @@
-// Comparaison et ajout de textes, sans modèle.
+// Lecture, comparaison et ajout de textes, sans modèle.
 
 const MOTS_VIDES = new Set(`les des une que qui quoi dans pour par sur avec sans mais donc pas plus moins tres trop bien
   est etait etais ete suis sont ont avait avais avoir etre fait faire faut cette ces ses mes mon son leur leurs
@@ -12,6 +12,9 @@ export function racines(texte) {
 }
 
 export const motsCommuns = (a, b) => [...a].filter((x) => b.has(x)).length;
+
+// Texte reçu, sans espaces autour ; vide si ce n'en est pas un.
+export const texteDe = (valeur) => (typeof valeur === 'string' ? valeur.trim() : '');
 
 // Texte complété d'une ligne, sauf si elle y est déjà.
 export function ajouterTexte(actuel = '', ajout = '') {

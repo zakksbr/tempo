@@ -9,12 +9,11 @@
 //   GET  /api/matchs/:id/preparation     étapes de la checklist cochées pour ce match
 //   PUT  /api/matchs/:id/preparation     { etape, fait }
 import { horodatage } from './dates.js';
+import { texteDe } from './notes.js';
 
 const RUBRIQUES = ['avant', 'formation', 'physique', 'placement', 'phrase', 'loi', 'conseil'];
 const TEXTE_MAX = 20_000;
 const SCHEMA_MAX = 60_000;
-
-const texteDe = (valeur) => (typeof valeur === 'string' ? valeur.trim() : '');
 
 export function routesFiches(app, db, { lireMatch }) {
   const lire = db.prepare('SELECT * FROM fiches WHERE id = ?');
