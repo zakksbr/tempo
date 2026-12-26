@@ -10,6 +10,8 @@ Analyse UML dans `diagrammes/`, faite avec UMLet.
 - `etats-match.uxf` : déroulement d'un match
 - `architecture.uxf` : montre, iPhone, serveur et services extérieurs
 
+Les versions passées et ce qui a changé : [`diagrammes/EVOLUTION.md`](diagrammes/EVOLUTION.md).
+
 ## Logo
 
 Rond central d'un terrain, en cadran de montre. Dans `logo/` : versions SVG et PNG, sur fond clair et fond sombre, et icône de l'appli iPhone.

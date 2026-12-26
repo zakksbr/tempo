@@ -1,0 +1,126 @@
+<diagram program="umletino" version="15.1"><zoom_level>10</zoom_level><element><id>UMLClass</id><coordinates><x>800</x><y>430</y><w>240</w><h>190</h></coordinates><panel_attributes>Match
+--
+numMatch «id»
+notesAvantMatch
+notesAChaud
+ressenti
+(suite dans classes.uxf)</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>0</x><y>40</y><w>240</w><h>90</h></coordinates><panel_attributes>Arbitre
+--
+prenom «id»
+empreinteMotDePasse</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>400</x><y>40</y><w>240</w><h>90</h></coordinates><panel_attributes>Session
+--
+empreinteJeton «id»
+dateOuverture</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>800</x><y>40</y><w>240</w><h>100</h></coordinates><panel_attributes>Echeance
+--
+numEcheance «id»
+date
+titre</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1240</x><y>420</y><w>240</w><h>80</h></coordinates><panel_attributes>EtapePreparation
+--
+libelleEtape «id»</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1240</x><y>570</y><w>240</w><h>120</h></coordinates><panel_attributes>Rapport
+--
+numRapport «id»
+demande
+texte
+etat</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1240</x><y>770</y><w>240</w><h>160</h></coordinates><panel_attributes>Echange
+--
+numEchange «id»
+auteur
+question
+reponse
+propositions
+etat</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>800</x><y>740</y><w>240</w><h>130</h></coordinates><panel_attributes>Note
+--
+numNote «id»
+niveau
+auteur
+raison</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>400</x><y>460</y><w>240</w><h>110</h></coordinates><panel_attributes>Debrief
+--
+numDebrief «id»
+constat
+aTravailler</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>400</x><y>760</y><w>240</w><h>90</h></coordinates><panel_attributes>Critere
+--
+cleCritere «id»
+nomCritere</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>400</x><y>980</y><w>240</w><h>80</h></coordinates><panel_attributes>Domaine
+--
+nomDomaine «id»</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>0</x><y>760</y><w>240</w><h>80</h></coordinates><panel_attributes>Theme
+--
+nomTheme «id»</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>0</x><y>460</y><w>240</w><h>130</h></coordinates><panel_attributes>Conseil
+--
+numConseil «id»
+typeConseil
+texte
+fait</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>0</x><y>980</y><w>240</w><h>90</h></coordinates><panel_attributes>Enseignement
+--
+numEnseignement «id»
+texte</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>0</x><y>1180</y><w>240</w><h>160</h></coordinates><panel_attributes>Fiche
+--
+numFiche «id»
+rubrique
+groupe
+titre
+texte
+schema</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>400</x><y>1180</y><w>240</w><h>180</h></coordinates><panel_attributes>Question
+--
+numQuestion «id»
+themeQuestion
+enonce
+choix
+explication
+source
+video</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>800</x><y>1220</y><w>240</w><h>100</h></coordinates><panel_attributes>Reponse
+--
+numReponse «id»
+juste
+dateReponse</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>230</x><y>70</y><w>180</w><h>20</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=arbitre
+m2=0..*
+r2=sessions</panel_attributes><additional_attributes>10;10;170;10</additional_attributes></element><element><id>Relation</id><coordinates><x>1030</x><y>450</y><w>220</w><h>20</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=match
+m2=0..*
+r2=etapes</panel_attributes><additional_attributes>10;10;210;10</additional_attributes></element><element><id>Relation</id><coordinates><x>1030</x><y>520</y><w>220</w><h>120</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=match
+m2=0..*
+r2=rapports</panel_attributes><additional_attributes>10;10;130;10;130;110;210;110</additional_attributes></element><element><id>Relation</id><coordinates><x>1030</x><y>585</y><w>220</w><h>275</h></coordinates><panel_attributes>lt=-
+m1=0..1
+r1=match
+m2=0..*
+r2=echanges</panel_attributes><additional_attributes>10;10;80;10;80;265;210;265</additional_attributes></element><element><id>Relation</id><coordinates><x>910</x><y>610</y><w>20</w><h>140</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=match
+m2=0..20
+r2=notes</panel_attributes><additional_attributes>10;10;10;130</additional_attributes></element><element><id>Relation</id><coordinates><x>630</x><y>510</y><w>180</w><h>20</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=match
+m2=0..8
+r2=debriefs</panel_attributes><additional_attributes>170;10;10;10</additional_attributes></element><element><id>Relation</id><coordinates><x>630</x><y>790</y><w>180</w><h>20</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=critere
+m2=0..*
+r2=notes</panel_attributes><additional_attributes>10;10;170;10</additional_attributes></element><element><id>Relation</id><coordinates><x>510</x><y>840</y><w>20</w><h>150</h></coordinates><panel_attributes>lt=-
+m1=1..*
+r1=criteres
+m2=1
+r2=domaine</panel_attributes><additional_attributes>10;10;10;140</additional_attributes></element><element><id>Relation</id><coordinates><x>230</x><y>790</y><w>180</w><h>20</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=theme
+m2=1..*
+r2=criteres</panel_attributes><additional_attributes>10;10;170;10</additional_attributes></element><element><id>Relation</id><coordinates><x>190</x><y>560</y><w>340</w><h>210</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=theme
+m2=0..*
+r2=debriefs</panel_attributes><additional_attributes>10;200;10;120;330;120;330;10</additional_attributes></element><element><id>Relation</id><coordinates><x>90</x><y>580</y><w>20</w><h>190</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=theme
+m2=0..*
+r2=conseils</panel_attributes><additional_attributes>10;180;10;10</additional_attributes></element><element><id>Relation</id><coordinates><x>110</x><y>830</y><w>20</w><h>160</h></coordinates><panel_attributes>lt=-
+m1=0..1
+r1=theme
+m2=0..*
+r2=enseignements</panel_attributes><additional_attributes>10;10;10;150</additional_attributes></element><element><id>Relation</id><coordinates><x>630</x><y>1260</y><w>180</w><h>20</h></coordinates><panel_attributes>lt=-
+m1=1
+r1=question
+m2=0..*
+r2=reponses</panel_attributes><additional_attributes>10;10;170;10</additional_attributes></element></diagram>

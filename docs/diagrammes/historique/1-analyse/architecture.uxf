@@ -1,0 +1,43 @@
+<diagram program="umletino" version="15.1"><zoom_level>10</zoom_level><element><id>UMLClass</id><coordinates><x>530</x><y>60</y><w>280</w><h>220</h></coordinates><panel_attributes>*Montre Forerunner 165*
+appli Connect IQ « Tempo » (Monkey C)
+--
+chrono, arrêts, événements,
+alertes, échauffement
+--
+GPS + cardio → activité FIT « Football »
+--
+sauvegarde locale après chaque saisie</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>930</x><y>40</y><w>300</w><h>260</h></coordinates><panel_attributes>*iPhone*
+--
+appli Garmin Connect
+(relais Bluetooth : synchro de l'activité
+et requêtes web de la montre)
+--
+Tailscale (VPN)
+--
+appli Tempo iOS — Swift (V3)
+avant-match, programmes, timeline</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>930</x><y>400</y><w>300</w><h>60</h></coordinates><panel_attributes>&lt;&lt;actor&gt;&gt;
+Garmin Connect (cloud)</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>1410</x><y>0</y><w>320</w><h>380</h></coordinates><panel_attributes>*Serveur maison (mini-PC)*
+accessible uniquement via Tailscale
+--
+*Back — Node.js*
+API REST en HTTPS
+POST /api/matchs/{id}/compte-rendu
+GET /api/matchs · /api/stats
+GET /api/matchs/{id}/export
+--
+*Serveur MCP* : accès des LLM
+--
+*Base de données* (SQLite)
+--
+*Front — React*
+timeline, heatmap, stats</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>1840</x><y>40</y><w>220</w><h>60</h></coordinates><panel_attributes>*Navigateur*
+Mac ou iPhone (via Tailscale)</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>1830</x><y>220</y><w>220</w><h>60</h></coordinates><panel_attributes>&lt;&lt;actor&gt;&gt;
+LLM (Claude…)</panel_attributes><additional_attributes /></element><element><id>Relation</id><coordinates><x>800</x><y>150</y><w>150</w><h>40</h></coordinates><panel_attributes>lt=&lt;-&gt;
+Bluetooth</panel_attributes><additional_attributes>10;20;130;20</additional_attributes></element><element><id>Relation</id><coordinates><x>1220</x><y>150</y><w>210</w><h>60</h></coordinates><panel_attributes>lt=&lt;-&gt;
+HTTPS via Tailscale
+→ compte rendu (JSON)
+← match du jour</panel_attributes><additional_attributes>10;20;190;20</additional_attributes></element><element><id>Relation</id><coordinates><x>1070</x><y>290</y><w>90</w><h>130</h></coordinates><panel_attributes>lt=-&gt;
+activité
+Football (FIT)</panel_attributes><additional_attributes>10;10;10;110</additional_attributes></element><element><id>Relation</id><coordinates><x>1720</x><y>50</y><w>140</w><h>40</h></coordinates><panel_attributes>lt=-&gt;
+HTTPS</panel_attributes><additional_attributes>120;20;10;20</additional_attributes></element><element><id>Relation</id><coordinates><x>1720</x><y>230</y><w>130</w><h>40</h></coordinates><panel_attributes>lt=-&gt;
+MCP / API</panel_attributes><additional_attributes>110;20;10;20</additional_attributes></element></diagram>

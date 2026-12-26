@@ -1,0 +1,69 @@
+<diagram program="umletino" version="15.1"><zoom_level>10</zoom_level><element><id>UMLClass</id><coordinates><x>0</x><y>60</y><w>280</w><h>230</h></coordinates><panel_attributes>*Montre Forerunner 165*
+appli Connect IQ « Tempo » (Monkey C)
+--
+chrono, arrêts, événements, alertes
+--
+GPS et cardio : activité « Football »
+--
+sauvegarde locale après chaque saisie
+matchs chargés, timelines en attente</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>430</x><y>60</y><w>300</w><h>230</h></coordinates><panel_attributes>*iPhone*
+--
+appli Garmin Connect
+(relais Bluetooth de la montre)
+--
+Tailscale (VPN)
+--
+*Appli Tempo* (Swift, SwiftUI)
+mêmes écrans que le site,
+copie locale pour le hors ligne
+--
+Safari</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>430</x><y>430</y><w>300</w><h>60</h></coordinates><panel_attributes>&lt;&lt;actor&gt;&gt;
+Garmin Connect (cloud)</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>430</x><y>570</y><w>300</w><h>190</h></coordinates><panel_attributes>*Mac*
+--
+navigateur
+--
+appli Claude
++ extension Tempo (serveur MCP local)
+--
+copie de la base, une fois par jour
+--
+Tailscale (VPN)</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1010</x><y>60</y><w>340</w><h>520</h></coordinates><panel_attributes>*Serveur maison (mini-PC, Docker)*
+accessible uniquement via Tailscale
+--
+*Back : Node.js, Express*
+API REST en HTTPS
+/api/compte · /api/connexion
+/api/accueil · /api/echeances
+/api/montre/matchs
+/api/montre/comptes-rendus
+/api/matchs · /api/debriefs
+/api/claude · /api/rapports
+/api/fiches · /api/quiz · /api/progres
+/api/sauvegardes
+--
+*Base de données : SQLite*
+une copie par jour, 14 gardées
+--
+*Démonstration*
+saison inventée, en mémoire
+--
+*Front : React*
+servi par le back
+--
+*Claude Code*
+abonnement, lecture seule sur Tempo
+--
+*Qwen (Ollama)*
+remplace Claude, apprend des débriefs</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1560</x><y>480</y><w>220</w><h>60</h></coordinates><panel_attributes>&lt;&lt;actor&gt;&gt;
+Claude (Anthropic)</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1560</x><y>140</y><w>220</w><h>60</h></coordinates><panel_attributes>&lt;&lt;actor&gt;&gt;
+YouTube</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>270</x><y>160</y><w>170</w><h>20</h></coordinates><panel_attributes>lt=&lt;-&gt;
+Bluetooth</panel_attributes><additional_attributes>10;10;160;10</additional_attributes></element><element><id>Relation</id><coordinates><x>720</x><y>160</y><w>300</w><h>20</h></coordinates><panel_attributes>lt=&lt;-&gt;
+HTTPS via Tailscale
+site, appli Tempo,
+montre (matchs, timelines)</panel_attributes><additional_attributes>10;10;290;10</additional_attributes></element><element><id>Relation</id><coordinates><x>570</x><y>280</y><w>20</w><h>160</h></coordinates><panel_attributes>lt=-&gt;
+activité « Football »</panel_attributes><additional_attributes>10;10;10;150</additional_attributes></element><element><id>Relation</id><coordinates><x>720</x><y>450</y><w>160</w><h>160</h></coordinates><panel_attributes>lt=-&gt;
+fichier TCX</panel_attributes><additional_attributes>10;10;150;10;150;150;10;150</additional_attributes></element><element><id>Relation</id><coordinates><x>720</x><y>570</y><w>470</w><h>130</h></coordinates><panel_attributes>lt=-&gt;
+HTTPS via Tailscale (site, MCP, copie)</panel_attributes><additional_attributes>10;120;460;120;460;10</additional_attributes></element><element><id>Relation</id><coordinates><x>1340</x><y>500</y><w>230</w><h>20</h></coordinates><panel_attributes>lt=&lt;-&gt;
+HTTPS</panel_attributes><additional_attributes>10;10;220;10</additional_attributes></element><element><id>Relation</id><coordinates><x>570</x><y>15</y><w>1110</w><h>135</h></coordinates><panel_attributes>lt=&lt;-
+vidéos du quiz</panel_attributes><additional_attributes>10;45;10;10;1100;10;1100;125</additional_attributes></element><element><id>Relation</id><coordinates><x>570</x><y>530</y><w>1110</w><h>310</h></coordinates><panel_attributes>lt=&lt;-&gt;
+conversation dans l'appli Claude</panel_attributes><additional_attributes>10;230;10;300;1100;300;1100;10</additional_attributes></element></diagram>
