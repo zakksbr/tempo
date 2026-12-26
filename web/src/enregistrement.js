@@ -19,11 +19,11 @@ export function useEnregistrement(envoyer) {
     // l'un après l'autre : une réponse lente ne peut pas écraser un texte plus récent
     file.current = file.current.then(async () => {
       const valeur = aEnvoyer.current;
-      if (!valeur) return;
+      if (valeur === null) return;
       aEnvoyer.current = null;
       try {
         await appel.current(valeur);
-        if (!aEnvoyer.current) setEtat({ texte: 'Enregistré', echec: false });
+        if (aEnvoyer.current === null) setEtat({ texte: 'Enregistré', echec: false });
       } catch (e) {
         aEnvoyer.current ??= valeur;
         setEtat({ texte: `Pas enregistré : ${e.message}`, echec: true });
