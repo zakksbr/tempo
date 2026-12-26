@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "tempo",
   "display_name": "Tempo",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Des questions à Claude sur ses matchs d'arbitrage : timelines, débriefs, grille JAD, physique. Et y ajouter ce que l'arbitre a accepté.",
   "author": { "name": "Zakaria Sabri" },
   "icon": "icone.png",

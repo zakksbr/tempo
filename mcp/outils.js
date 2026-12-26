@@ -108,7 +108,7 @@ async function ecrire(method, chemin, corps) {
   const r = await joindre(chemin, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
   const recu = await r.json().catch(() => null);
   if (r.ok) return recu;
-  if (r.status === 404 && !recu) throw new Error('Le serveur de Tempo n\'est pas à jour.');
+  if (r.status === 404 && (!recu || recu.erreur === 'adresse inconnue')) throw new Error('Le serveur de Tempo n\'est pas à jour.');
   throw new Error(`Rien n'a été enregistré : ${recu?.erreurs?.join(', ') ?? recu?.erreur ?? `erreur ${r.status}`}.`);
 }
 
