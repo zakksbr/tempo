@@ -130,7 +130,7 @@ export default function App({ demo, onQuitter }) {
   } else if (page === 'modifier' || page === 'nouveau') {
     contenu = (
       <Formulaire
-        key={`${page}-${id ?? ''}`}
+        key={`${page}-${matchFiche?.id ?? ''}`} // le formulaire se remplit à son ouverture : il attend le match
         initial={page === 'modifier' ? matchFiche : null}
         attente={page === 'modifier' && !matchFiche}
         grand={grand}
