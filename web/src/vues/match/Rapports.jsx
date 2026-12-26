@@ -2,6 +2,7 @@
 // copié vers le portail. Le texte retouché est enregistré tout seul.
 import { useState } from 'react';
 import { api } from '../../api.js';
+import { useBrouillon } from '../../brouillons.js';
 import { useEnregistrement } from '../../enregistrement.js';
 import { enAttente, useReponses } from '../../reponses.js';
 import EtatEnregistrement from '../EtatEnregistrement.jsx';
@@ -63,7 +64,7 @@ export default function Rapports({ m, timeline }) {
   const possible = branche.claude || branche.qwen;
   const cartons = timeline.filter((l) => l.type === 'carton');
   const [sujet, setSujet] = useState(String(cartons.find((l) => l.couleur === 'R')?.id ?? ''));
-  const [faits, setFaits] = useState('');
+  const [faits, setFaits] = useBrouillon(`rapport-${m.id}`);
   if (!possible && liste.length === 0) return null;
 
   async function demander(choix) {

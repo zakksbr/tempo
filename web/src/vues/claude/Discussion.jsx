@@ -1,6 +1,7 @@
 // Une demande à Claude ou à Qwen, sa réponse, et de quoi y revenir, avec l'un ou l'autre.
 import { useState } from 'react';
 import { api } from '../../api.js';
+import { useBrouillon } from '../../brouillons.js';
 import { enAttente } from '../../reponses.js';
 import Paragraphes from '../Paragraphes.jsx';
 import ZoneTexte from '../ZoneTexte.jsx';
@@ -23,8 +24,8 @@ function Echange({ echange: e, demandes, onArreter }) {
   );
 }
 
-function Revenir({ branche, refaire, onDemander }) {
-  const [texte, setTexte] = useState('');
+function Revenir({ sujet, branche, refaire, onDemander }) {
+  const [texte, setTexte] = useBrouillon(`discussion-${sujet}`);
   const message = texte.trim();
   const envoyer = async (choix) => {
     if (await onDemander(message || refaire.question, choix)) setTexte('');
@@ -73,7 +74,7 @@ export default function Discussion({ discussion, sujet, titre, premiere, refaire
         <Choix titre="Réessayer avec" branche={branche} onChoisir={(choix) => demander(dernier.question, choix)} />
       )}
       {enCours && dernier?.etat !== 'echec' && (fait
-        ? <Revenir branche={branche} refaire={refaire} onDemander={demander} />
+        ? <Revenir sujet={sujet} branche={branche} refaire={refaire} onDemander={demander} />
         : <Choix titre={premiere.invite} branche={branche} principal={principal} onChoisir={(choix) => demander(premiere.question, choix)} />)}
     </section>
   );

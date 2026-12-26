@@ -295,3 +295,16 @@ test('écran en erreur : un message et de quoi repartir, pas une page blanche', 
   render(<Secours><Casse /></Secours>);
   screen.getByText('Recharger Tempo');
 });
+
+test('texte pas encore envoyé : il survit à un changement d\'onglet, un par match', async () => {
+  const { useBrouillon } = await import('../src/brouillons.js');
+  function Champ({ cle }) { const [texte, setTexte] = useBrouillon(cle); return <input aria-label="faits" value={texte} onChange={(e) => setTexte(e.target.value)} />; }
+  const vue = render(<Champ cle="rapport-1" />);
+  fireEvent.change(screen.getByLabelText('faits'), { target: { value: 'Tacle par derrière' } });
+  vue.unmount();
+  const autre = render(<Champ cle="rapport-2" />);
+  expect(screen.getByLabelText('faits').value).toBe('');
+  autre.unmount();
+  render(<Champ cle="rapport-1" />);
+  expect(screen.getByLabelText('faits').value).toBe('Tacle par derrière');
+});
