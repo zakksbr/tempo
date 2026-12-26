@@ -80,6 +80,7 @@ schema</panel_attributes><additional_attributes></additional_attributes></elemen
 numQuestion «id»
 themeQuestion
 fauteAJuger
+rayonCarte
 enonce
 choix
 explication

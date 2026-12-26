@@ -83,7 +83,7 @@ Le serveur MCP quitte le serveur pour le Mac, dans l'appli Claude. Claude et Qwe
 ### Cas d'utilisation
 
 - **Séances physiques.** L'arbitre avance d'exercice en exercice, revient en arrière ou met en pause. Les temps comptés s'enchaînent seuls.
-- **Formation.** « Juger une faute filmée » et « consulter le bilan de ses jugements » s'ajoutent.
+- **Formation.** « Juger une faute filmée », « consulter le bilan de ses jugements » et « réviser un paquet de cartes » s'ajoutent. La recherche porte sur toute la formation, plus seulement sur les lois.
 - **Accès et accueil.** La fiche du jour devient une fiche renouvelée toutes les 10 minutes.
 - **Préparation du match.** « Enregistrer un programme d'échauffement » disparaît : une séance est une fiche, qui se corrige comme les autres.
 
@@ -95,7 +95,7 @@ Le serveur MCP quitte le serveur pour le Mac, dans l'appli Claude. Claude et Qwe
 
 ### Classes
 
-Le programme d'échauffement quitte `classes.uxf`. Dans `classes-suivi.uxf`, une fiche peut donner un programme, fait de parties, d'exercices et de temps comptés. La réponse à une question garde le choix donné, pour distinguer une faute manquée d'une faute sifflée à tort.
+Le programme d'échauffement quitte `classes.uxf`. Dans `classes-suivi.uxf`, une fiche peut donner un programme, fait de parties, d'exercices et de temps comptés. La réponse à une question garde le choix donné, pour distinguer une faute manquée d'une faute sifflée à tort. Une question rangée dans un rayon est une carte de révision.
 
 | Version 2 | Version 3 |
 | --- | --- |
