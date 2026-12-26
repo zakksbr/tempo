@@ -2,7 +2,7 @@
 
 [![Serveur et dashboard](https://github.com/zakksbr/tempo/actions/workflows/serveur-web.yml/badge.svg)](https://github.com/zakksbr/tempo/actions/workflows/serveur-web.yml)
 
-Site de Tempo, en React et Vite, sans autre dépendance. Pensé pour le téléphone, il passe à deux colonnes sur ordinateur.
+Site de Tempo, en React et Vite, sans autre dépendance à l'exécution. Pensé pour le téléphone, il passe à deux colonnes sur ordinateur.
 
 ## Onglets
 
@@ -28,3 +28,7 @@ Les notes s'enregistrent sans bouton, peu après la dernière frappe ou en quitt
 Les vidéos passent par le lecteur YouTube. La lecture s'arrête quand la question se pose, puis reprend avec l'explication une fois la réponse donnée.
 
 En développement, `npm run dev` renvoie les appels `/api` vers le serveur local. En production, le site compilé est servi par le serveur.
+
+## Tests
+
+`npm test` lance Vitest dans un faux navigateur : les calculs, puis les écrans devant un faux serveur (saisies envoyées, refus, réseau coupé puis revenu). Un test compare aussi les listes de motifs, de couleurs et de catégories à celles du serveur, de la montre et de l'iPhone.
