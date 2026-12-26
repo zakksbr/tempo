@@ -38,7 +38,7 @@ L'adresse du serveur est dans `resources/settings/serveur.xml`, non versionné. 
 - `source/vues/` : écrans et listes
 - `source/stockage/`, `source/reseau/` : sauvegarde du match, file d'envoi, échanges avec le serveur
 - `source/outils/` : dessin, couleurs, vibrations
-- `source/tests/` : tests unitaires
+- `source/tests/` : tests unitaires : règles du match, sauvegarde, boutons, file des comptes rendus
 - `resources/` : textes, icône et réglages
 
 ## Tests
