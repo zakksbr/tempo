@@ -2,7 +2,7 @@
 
 ## Diagrammes
 
-Analyse UML dans `diagrammes/`, faite avec UMLet.
+Analyse UML dans `diagrammes/`, faite avec UMLet. Chaque fichier `.uxf` a son image `.svg`.
 
 - `contexteStatique.uxf`, `paquets.uxf` : acteurs et découpage de l'appli
 - `CU-*.uxf` : cas d'utilisation, un diagramme par paquet

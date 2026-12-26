@@ -1,11 +1,12 @@
 # Évolution des diagrammes
 
-Les diagrammes à jour sont dans ce dossier. Chaque version passée est gardée dans `historique/`, en fichier UMLet (`.uxf`) et en image (`.svg`).
+Les diagrammes à jour sont dans ce dossier. Chaque version passée est gardée dans `historique/`. Tous existent en fichier UMLet (`.uxf`) et en image (`.svg`).
 
 | Version | Date | Dossier | Contexte |
 | --- | --- | --- | --- |
 | 1 | 5 et 6 décembre 2026 | [`historique/1-analyse/`](historique/1-analyse) | Analyse faite avant de coder, à partir du cahier des charges |
 | 2 | 24 décembre 2026 | [`historique/2-serveur-et-iphone/`](historique/2-serveur-et-iphone) | La montre a servi en match ; le serveur, le site et l'appli iPhone existent |
+| 3 | 26 décembre 2026 | ce dossier | L'onglet Formation remplace la révision, les séances physiques se suivent sur l'iPhone |
 
 ## De la version 1 à la version 2
 
@@ -66,3 +67,42 @@ Le serveur MCP quitte le serveur pour le Mac, dans l'appli Claude. Claude et Qwe
 | Version 1 | Version 2 |
 | --- | --- |
 | ![Architecture, version 1](historique/1-analyse/architecture.svg) | ![Architecture, version 2](historique/2-serveur-et-iphone/architecture.svg) |
+
+## De la version 2 à la version 3
+
+### Paquets
+
+« Révision » devient « Formation » : l'arbitre ne relit plus seulement ses fiches, il juge des fautes filmées. « Échauffement », prévu sur la montre et jamais programmé, devient « Séances physiques » : l'échauffement et les entraînements se suivent sur l'iPhone. `:HORLOGE` agit aussi sur l'accueil, où la fiche d'arbitre change toutes les 10 minutes.
+
+| Version 2 | Version 3 |
+| --- | --- |
+| ![Paquets, version 2](historique/2-serveur-et-iphone/paquets.svg) | ![Paquets, version 3](paquets.svg) |
+
+### Cas d'utilisation
+
+- **Séances physiques.** L'arbitre avance d'exercice en exercice, revient en arrière ou met en pause. Les temps comptés s'enchaînent seuls.
+- **Formation.** « Juger une faute filmée » et « consulter le bilan de ses jugements » s'ajoutent.
+- **Accès et accueil.** La fiche du jour devient une fiche renouvelée toutes les 10 minutes.
+- **Préparation du match.** « Enregistrer un programme d'échauffement » disparaît : une séance est une fiche, qui se corrige comme les autres.
+
+| Version 2 | Version 3 |
+| --- | --- |
+| ![Échauffement, version 2](historique/2-serveur-et-iphone/CU-echauffement.svg) | ![Séances physiques, version 3](CU-seances.svg) |
+| ![Révision, version 2](historique/2-serveur-et-iphone/CU-revision.svg) | ![Formation, version 3](CU-formation.svg) |
+| ![Accès, version 2](historique/2-serveur-et-iphone/CU-acces.svg) | ![Accès, version 3](CU-acces.svg) |
+
+### Classes
+
+Le programme d'échauffement quitte `classes.uxf`. Dans `classes-suivi.uxf`, une fiche peut donner un programme, fait de parties, d'exercices et de temps comptés. La réponse à une question garde le choix donné, pour distinguer une faute manquée d'une faute sifflée à tort.
+
+| Version 2 | Version 3 |
+| --- | --- |
+| ![Classes du suivi, version 2](historique/2-serveur-et-iphone/classes-suivi.svg) | ![Classes du suivi, version 3](classes-suivi.svg) |
+
+### États du match
+
+L'état « Échauffement » disparaît : un match choisi sur la montre attend directement le coup d'envoi.
+
+| Version 2 | Version 3 |
+| --- | --- |
+| ![États, version 2](historique/2-serveur-et-iphone/etats-match.svg) | ![États, version 3](etats-match.svg) |
