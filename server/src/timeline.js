@@ -80,8 +80,9 @@ function ligneEvenement(e, equipes, suivi) {
     case 'blessure':
       return avec(e.duree == null ? 'blessure' : `blessure ${duree(e.duree)}`);
     case 'tab': {
-      const gagnant = e.s0 > e.s1 ? equipes[0] : equipes[1];
-      return { min: 'TAB', type: 'tab', texte: `Tirs au but ${e.s0}-${e.s1} · ${gagnant}` };
+      // séance arrêtée depuis le menu de la montre : il peut ne pas y avoir de vainqueur
+      const issue = e.s0 === e.s1 ? 'sans vainqueur' : equipes[e.s0 > e.s1 ? 0 : 1];
+      return { min: 'TAB', type: 'tab', texte: `Tirs au but ${e.s0}-${e.s1} · ${issue}` };
     }
     default:
       return null;

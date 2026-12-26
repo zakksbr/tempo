@@ -76,3 +76,8 @@ test('export : toutes les rubriques quand elles existent, aucune ligne vide sino
   const nu = enMarkdown({ ...m, epreuve: '', stade: '', ressenti: null, bilan: '' }, { equipes: ['AUR', 'BRU'] }, [], [0, 0]);
   assert.equal(nu, '# Aurore (AUR) 0-0 BRU\n\n- Date : 2026-01-10 15:00\n\n## Timeline\n\n');
 });
+
+test('tirs au but arrêtés à égalité : aucun vainqueur inventé', () => {
+  const textes = [[1, 1], [5, 4], [3, 4]].map(([s0, s1]) => lignes({ journal: [{ type: 'tab', s0, s1, min: 'TAB', ts: debut }] })[0].texte);
+  assert.deepEqual(textes.map((t) => t.split(' · ')[1]), ['sans vainqueur', 'AUR', 'BRU']);
+});
