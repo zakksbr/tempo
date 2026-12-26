@@ -9,7 +9,7 @@ Site de Tempo, en React et Vite, sans autre dépendance à l'exécution. Pensé 
 - **Accueil :** une fiche d'arbitre, renouvelée toutes les dix minutes, puis le prochain match et les échéances de la saison
 - **Matchs :** résumé, timeline, données physiques et débrief de chaque match
 - **Préparer :** checklist et déroulé du prochain match, échauffements et séances d'entraînement
-- **Formation :** fautes filmées à juger, lois du jeu, quiz, placements et phrases prêtes
+- **Formation :** cartes de révision sourcées, recherche, fautes filmées à juger, lois du jeu, quiz, placements et phrases prêtes
 - **Progrès :** critères de la grille à travailler et évolution sur la saison
 
 ## Organisation

@@ -12,7 +12,7 @@ API de Tempo, en Node.js 22 et Express, sur une base SQLite. Il garde les matchs
 - `src/gps.js`, `physique.js` : lecture du fichier Garmin, distances, courses et positions
 - `src/debriefs.js`, `regles.js`, `tendances.js`, `progres.js` : grille JAD et critères à travailler
 - `src/discussions.js`, `rapports.js`, `agent.js`, `redacteur.js`, `relais.js`, `memoire.js` : textes confiés à Claude ou à Qwen
-- `src/accueil.js`, `fiches.js`, `quiz.js` : accueil, fiches, questions et fautes à juger
+- `src/accueil.js`, `fiches.js`, `quiz.js` : accueil, fiches, questions, fautes à juger et cartes de révision
 
 ## Fonctionnement
 
@@ -67,7 +67,7 @@ API de Tempo, en Node.js 22 et Express, sur une base SQLite. Il garde les matchs
 | `PUT /api/claude/echanges/{n}/a-garder/{k}`, `DELETE /api/claude/echanges/{n}` | Dashboard | Garder ou écarter un exercice ou une conclusion, effacer un échange |
 | `GET /api/fiches`, `GET /api/fiches/{id}/schema`, `PUT /api/fiches/{id}` | Dashboard | Avant-match, fautes, séances physiques, placements, phrases et lois du jeu, avec leur schéma |
 | `POST /api/fiches` | Reprise de fiches | Fiche ajoutée ou mise à jour, sauf si l'arbitre l'a corrigée |
-| `GET /api/quiz`, `POST /api/quiz/{id}/reponses` | Dashboard | Questions et fautes à juger, écrites ou en vidéo (YouTube), dernière réponse donnée |
+| `GET /api/quiz`, `POST /api/quiz/{id}/reponses` | Dashboard | Questions, fautes à juger et cartes de révision, dernière réponse donnée |
 | `POST /api/quiz` | Reprise de questions | Question ajoutée ou mise à jour, ses réponses sont gardées |
 | `GET /api/matchs/{id}/preparation`, `PUT /api/matchs/{id}/preparation` | Dashboard | Checklist d'avant-match, propre à chaque match |
 | `GET /api/progres` | Dashboard | Critères à travailler au prochain match, avec la raison et les exercices notés |

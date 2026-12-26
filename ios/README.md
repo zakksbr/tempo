@@ -19,7 +19,7 @@ Version native de Tempo, en Swift et SwiftUI, pour iOS 17 et suivants. Mêmes é
 
 L'adresse du serveur se tape à la première ouverture et reste sur l'iPhone. Le jeton de connexion est dans le trousseau. Un code 401 ramène à l'écran de connexion.
 
-Sans réseau, l'appli montre les dernières données reçues, avec leur date. La checklist d'avant-match, les réponses du quiz et les notes à chaud s'enregistrent sur l'iPhone et partent dès que le serveur répond. Les autres modifications demandent le réseau.
+Sans réseau, l'appli montre les dernières données reçues, avec leur date. La checklist d'avant-match, les réponses du quiz et des cartes et les notes à chaud s'enregistrent sur l'iPhone et partent dès que le serveur répond. Les autres modifications demandent le réseau.
 
 Les questions filmées passent par le lecteur YouTube dans une vue web, identifiée par l'adresse `https://` suivie de l'identifiant de l'appli, comme YouTube le demande.
 

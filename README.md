@@ -8,7 +8,7 @@ montre **Garmin**, sur iPhone et sur le web.
 - **Avant :** checklist, déroulé à l'heure du coup d'envoi, échauffements et séances d'entraînement.
 - **Pendant le match, sur la montre :** chrono continu, temps additionnel, buts, cartons, remplacements, exclusions temporaires, GPS et cardio.
 - **Après :** timeline pour remplir la FMI, distances et sprints, débrief avec Claude ou Qwen, notes sur la grille d'observation.
-- **Entre les matchs :** fautes filmées à juger, lois du jeu, quiz et placements.
+- **Entre les matchs :** cartes de révision, fautes filmées à juger, lois du jeu, quiz et placements.
 
 Projet personnel, à usage individuel pour l'instant. Tous droits réservés, voir
 [Droits et contact](#droits-et-contact).
