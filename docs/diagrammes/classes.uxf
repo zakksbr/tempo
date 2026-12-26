@@ -10,17 +10,7 @@ statut
 /scoreDomicile
 /scoreExterieur</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>800</x><y>40</y><w>240</w><h>80</h></coordinates><panel_attributes>Saison
 --
-libelleSaison «id»</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>370</x><y>40</y><w>240</w><h>80</h></coordinates><panel_attributes>ProgrammeEchauffement
---
-nomProgramme «id»</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>0</x><y>10</y><w>200</w><h>180</h></coordinates><panel_attributes>Exercice
---
-numExercice «id»
-ordre
-nomExercice
-series
-repetitions
-duree
-recuperation</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>370</x><y>280</y><w>240</w><h>170</h></coordinates><panel_attributes>Categorie
+libelleSaison «id»</panel_attributes><additional_attributes /></element><element><id>UMLClass</id><coordinates><x>370</x><y>280</y><w>240</w><h>170</h></coordinates><panel_attributes>Categorie
 --
 nomCategorie «id»
 dureePeriode
@@ -88,15 +78,7 @@ typeSanction</panel_attributes><additional_attributes /></element><element><id>R
 m1=1
 r1=saison
 m2=0..*
-r2=matchs</panel_attributes><additional_attributes>10;10;10;170</additional_attributes></element><element><id>Relation</id><coordinates><x>600</x><y>80</y><w>220</w><h>260</h></coordinates><panel_attributes>lt=-
-m1=0..1
-r1=programme
-m2=0..*
-r2=matchs</panel_attributes><additional_attributes>10;20;120;20;120;230;200;230</additional_attributes></element><element><id>Relation</id><coordinates><x>190</x><y>60</y><w>200</w><h>50</h></coordinates><panel_attributes>lt=-
-m1=1
-r1=programme
-m2=1..*
-r2=exercices</panel_attributes><additional_attributes>180;20;10;20</additional_attributes></element><element><id>Relation</id><coordinates><x>600</x><y>350</y><w>220</w><h>50</h></coordinates><panel_attributes>lt=-
+r2=matchs</panel_attributes><additional_attributes>10;10;10;170</additional_attributes></element><element><id>Relation</id><coordinates><x>600</x><y>350</y><w>220</w><h>50</h></coordinates><panel_attributes>lt=-
 m1=1
 r1=categorie
 m2=0..*
@@ -140,11 +122,11 @@ r2=arrets</panel_attributes><additional_attributes>200;20;10;20</additional_attr
 m1=1
 r1=periode
 m2=0..*
-r2=evenements</panel_attributes><additional_attributes>10;10;10;110</additional_attributes></element><element><id>Relation</id><coordinates><x>1030</x><y>305</y><w>490</w><h>660</h></coordinates><panel_attributes>lt=-
+r2=evenements</panel_attributes><additional_attributes>10;10;10;110</additional_attributes></element><element><id>Relation</id><coordinates><x>1030</x><y>305</y><w>530</w><h>660</h></coordinates><panel_attributes>lt=-
 m1=0..*
 r1=evenements
 m2=1
-r2=equipe</panel_attributes><additional_attributes>10;635;470;635;470;20;430;20</additional_attributes></element><element><id>Relation</id><coordinates><x>910</x><y>1180</y><w>60</w><h>120</h></coordinates><panel_attributes>lt=-
+r2=equipe</panel_attributes><additional_attributes>10;635;510;635;510;20;430;20</additional_attributes></element><element><id>Relation</id><coordinates><x>910</x><y>1180</y><w>60</w><h>120</h></coordinates><panel_attributes>lt=-
 m1=0..*
 r1=cartons
 m2=1
