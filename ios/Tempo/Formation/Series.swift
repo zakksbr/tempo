@@ -7,8 +7,8 @@ struct PageDeSeries<Contenu: View>: View {
     @Environment(Tempo.self) private var tempo
     let choix: ChoixPartie
     let retenir: (Question) -> Bool
-    /// Les questions de la page, et de quoi lancer une série tirée d'une liste.
-    @ViewBuilder let contenu: ([Question], @escaping ([Question]) -> Void) -> Contenu
+    /// Les questions de la page, et de quoi lancer une série.
+    @ViewBuilder let contenu: ([Question], @escaping ([QuestionPosee]) -> Void) -> Contenu
 
     @State private var enCours: SerieEnCours?
 
@@ -18,7 +18,7 @@ struct PageDeSeries<Contenu: View>: View {
             BandeauDemo()
             Fraicheur(donnee: tempo.quiz)
             if let toutes = tempo.quiz.valeur {
-                contenu(toutes.filter(retenir)) { enCours = SerieEnCours(Serie(Quiz.composer($0)), api: tempo.api) }
+                contenu(toutes.filter(retenir)) { enCours = SerieEnCours(Serie($0), api: tempo.api) }
             } else if tempo.quiz.erreur == nil {
                 Attente()
             }
@@ -33,17 +33,20 @@ struct PageDeSeries<Contenu: View>: View {
 /// Une ligne par thème, avec son bilan. La toucher lance une série sur ce thème.
 struct Themes: View {
     let titre: String
-    /// Ce qui est compté : « question » ou « action ».
+    /// Ce qui est compté : « question », « action » ou « carte ».
     let mot: String
+    var juste = "juste"
     let questions: [Question]
-    let commencer: ([Question]) -> Void
+    /// Série tirée d'un thème.
+    var choisir: ([Question]) -> [QuestionPosee] = { Quiz.composer($0) }
+    let commencer: ([QuestionPosee]) -> Void
 
     var body: some View {
         Section {
             ForEach(Quiz.parTheme(questions)) { t in
-                Button { commencer(t.questions) } label: {
+                Button { commencer(choisir(t.questions)) } label: {
                     LabeledContent {
-                        Text(t.bilan(mot)).font(.subheadline).monospacedDigit().foregroundStyle(Color.gris)
+                        Text(t.bilan(mot, juste: juste)).font(.subheadline).monospacedDigit().foregroundStyle(Color.gris)
                     } label: {
                         Text(t.nom).foregroundStyle(.white)
                     }
@@ -94,7 +97,13 @@ private struct PageSerie: View {
     var body: some View {
         NavigationStack {
             Group {
-                if let q = serie.courante {
+                if let q = serie.courante, q.question.estCarte {
+                    VueCarte(carte: q.question, avis: enCours.avis) { sue in
+                        enCours.repondre(sue, choisi: nil)
+                        enCours.suivante()
+                    }
+                    .id(serie.position)
+                } else if let q = serie.courante {
                     VueQuestion(posee: q, derniere: serie.estDerniere, avis: enCours.avis, repondre: { enCours.repondre($0, choisi: $1) }, suivante: enCours.suivante).id(serie.position)
                 } else {
                     resultat
@@ -110,18 +119,18 @@ private struct PageSerie: View {
         List {
             Text(serie.score).font(.largeTitle.bold()).monospacedDigit().ligne(separateur: false)
             if let avis = enCours.avis { Text(avis).font(.subheadline).foregroundStyle(Color.jauneTempo).ligne(separateur: false) }
-            Button("Autre série") { fermer() }.boutonPrincipal().ligne(separateur: false)
+            Button(serie.deCartes ? "Autre paquet" : "Autre série") { fermer() }.boutonPrincipal().ligne(separateur: false)
             if !serie.ratees.isEmpty {
                 Section {
                     ForEach(serie.ratees) { q in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(q.question.question).fontWeight(.semibold)
-                            Text(q.bonne ?? q.question.source).foregroundStyle(Color.texteDoux)
+                            if let bonne = q.bonne { Text(bonne).foregroundStyle(Color.texteDoux) }
                         }
                         .accessibilityElement(children: .combine)
                         .ligne()
                     }
-                    Button("Refaire ces questions") { enCours.refaireLesRatees() }.ligne(separateur: false)
+                    Button(serie.deCartes ? "Refaire ces cartes" : "Refaire ces questions") { enCours.refaireLesRatees() }.ligne(separateur: false)
                 } header: { Titre("À revoir") }
             }
         }

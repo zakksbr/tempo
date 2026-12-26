@@ -6,7 +6,7 @@ struct PageQuiz: View {
     let choix: ChoixPartie
 
     var body: some View {
-        PageDeSeries(choix: choix, retenir: { !$0.estFauteAJuger }) { questions, commencer in
+        PageDeSeries(choix: choix, retenir: { !$0.estFauteAJuger && !$0.estCarte }) { questions, commencer in
             if questions.isEmpty {
                 Vide(texte: "Rien ici pour l'instant.")
             } else {
@@ -16,15 +16,15 @@ struct PageQuiz: View {
         }
     }
 
-    @ViewBuilder private func departs(_ questions: [Question], _ commencer: @escaping ([Question]) -> Void) -> some View {
+    @ViewBuilder private func departs(_ questions: [Question], _ commencer: @escaping ([QuestionPosee]) -> Void) -> some View {
         let ecrites = questions.filter { !$0.estFilmee }
         let filmees = questions.filter(\.estFilmee)
         let ratees = questions.filter { $0.juste == false }
         VStack(spacing: 10) {
-            if !ecrites.isEmpty { Button(Nombres.accord(min(Quiz.taille, ecrites.count), "question")) { commencer(ecrites) }.boutonPrincipal() }
-            if !filmees.isEmpty { Button(Nombres.accord(min(Quiz.taille, filmees.count), "vidéo")) { commencer(filmees) }.boutonPrincipal() }
+            if !ecrites.isEmpty { Button(Nombres.accord(min(Quiz.taille, ecrites.count), "question")) { commencer(Quiz.composer(ecrites)) }.boutonPrincipal() }
+            if !filmees.isEmpty { Button(Nombres.accord(min(Quiz.taille, filmees.count), "vidéo")) { commencer(Quiz.composer(filmees)) }.boutonPrincipal() }
         }
         .ligne(separateur: false)
-        if !ratees.isEmpty { Button("Revoir mes erreurs (\(ratees.count))") { commencer(ratees) }.ligne(separateur: false) }
+        if !ratees.isEmpty { Button("Revoir mes erreurs (\(ratees.count))") { commencer(Quiz.composer(ratees)) }.ligne(separateur: false) }
     }
 }

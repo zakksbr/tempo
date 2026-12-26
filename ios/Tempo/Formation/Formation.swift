@@ -1,53 +1,39 @@
 import SwiftUI
 import TempoKit
 
-/// Les fautes à juger, les lois du jeu et leur recherche, le quiz, les placements, les phrases prêtes.
+/// Les cartes de révision, les fautes à juger, les lois du jeu, le quiz, les placements, les phrases
+/// prêtes, et une recherche dans le tout.
 struct Formation: View {
     @Environment(Tempo.self) private var tempo
-    @State private var partie = Partie.fautes
+    @State private var partie = Partie.cartes
     @State private var pages: [Page] = []
-    @State private var demande = ""
+    @State private var saisie = ""
 
     enum Partie: String, CaseIterable {
-        case fautes = "Fautes", lois = "Lois", quiz = "Quiz", placements = "Placements", phrases = "Phrases"
-
-        var rubrique: Rubrique? {
-            switch self {
-            case .lois: return .loi
-            case .fautes, .quiz: return nil
-            case .placements: return .placement
-            case .phrases: return .phrase
-            }
-        }
-
-        /// Exemple de recherche, nil si la partie se lit sans chercher.
-        var invite: String? {
-            switch self {
-            case .lois: return "Main, blessé, carton blanc"
-            case .phrases: return "Banc, main, capitaine"
-            case .fautes, .quiz, .placements: return nil
-            }
-        }
+        case cartes = "Cartes", fautes = "Fautes", lois = "Lois", quiz = "Quiz", placements = "Placements", phrases = "Phrases"
     }
+
+    private var demande: String { saisie.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
         NavigationStack(path: $pages) {
-            Group {
-                if let rubrique = partie.rubrique {
-                    if let invite = partie.invite {
-                        fiches(rubrique).searchable(text: $demande, placement: .navigationBarDrawer(displayMode: .always), prompt: invite)
-                    } else {
-                        fiches(rubrique)
-                    }
-                } else if partie == .fautes {
-                    PageFautes(choix: choix)
+            ZStack { // un seul conteneur : le champ de recherche garde la saisie quand la page change
+                if demande.count > 1 {
+                    PageRecherche(demande: demande)
                 } else {
-                    PageQuiz(choix: choix)
+                    switch partie {
+                    case .cartes: PageCartes(choix: choix)
+                    case .fautes: PageFautes(choix: choix)
+                    case .quiz: PageQuiz(choix: choix)
+                    case .lois: fiches(.loi)
+                    case .placements: fiches(.placement)
+                    case .phrases: fiches(.phrase)
+                    }
                 }
             }
+            .searchable(text: $saisie, placement: .navigationBarDrawer(displayMode: .always), prompt: "Main, blessé, capitaine")
             .titre("Formation")
             .navigationDestination(for: Page.self) { $0.vue }
-            .onChange(of: partie) { demande = "" }
         }
     }
 
@@ -59,7 +45,7 @@ struct Formation: View {
             BandeauDemo()
             Fraicheur(donnee: tempo.fiches)
             if let toutes = tempo.fiches.valeur {
-                ListeFiches(fiches: toutes.filter { $0.rubrique == rubrique }, demande: demande)
+                ListeFiches(fiches: toutes.filter { $0.rubrique == rubrique })
             } else if tempo.fiches.erreur == nil {
                 Attente()
             }
@@ -71,7 +57,7 @@ struct Formation: View {
 }
 
 /// Choix de la partie, en tête de chaque liste. Le contrôle d'iOS donne la même largeur à chaque
-/// segment : à cinq, « Placements » serait coupé.
+/// segment : à six, « Placements » serait coupé.
 struct ChoixPartie: View {
     @Binding var partie: Formation.Partie
 
@@ -85,7 +71,7 @@ struct ChoixPartie: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .foregroundStyle(p == partie ? .white : Color.gris)
-                        .padding(.horizontal, 8)
+                        .padding(.horizontal, 5)
                         .frame(minHeight: 36)
                         .background(p == partie ? Color.fondBouton : .clear, in: RoundedRectangle(cornerRadius: 7))
                         .contentShape(Rectangle())

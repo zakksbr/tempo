@@ -16,11 +16,11 @@ struct PageFautes: View {
         }
     }
 
-    @ViewBuilder private func fautes(_ actions: [Question], _ commencer: @escaping ([Question]) -> Void) -> some View {
+    @ViewBuilder private func fautes(_ actions: [Question], _ commencer: @escaping ([QuestionPosee]) -> Void) -> some View {
         let ratees = actions.filter { $0.juste == false }
-        Button("Juger \(Nombres.accord(min(Quiz.taille, actions.count), "action"))") { commencer(actions) }.boutonPrincipal().ligne(separateur: false)
+        Button("Juger \(Nombres.accord(min(Quiz.taille, actions.count), "action"))") { commencer(Quiz.composer(actions)) }.boutonPrincipal().ligne(separateur: false)
         if let phrase = BilanFautes(actions).phrase { Text(phrase).font(.subheadline).foregroundStyle(Color.gris).ligne(separateur: false) }
-        if !ratees.isEmpty { Button("Revoir mes erreurs (\(ratees.count))") { commencer(ratees) }.ligne(separateur: false) }
+        if !ratees.isEmpty { Button("Revoir mes erreurs (\(ratees.count))") { commencer(Quiz.composer(ratees)) }.ligne(separateur: false) }
         Themes(titre: "Par geste", mot: "action", questions: actions, commencer: commencer)
         NavigationLink("La détection des fautes dans vos matchs", value: Page.theme("lecture")).ligne()
     }

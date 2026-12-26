@@ -8,6 +8,7 @@ extension Page {
         case .match(let id, let volet): PageMatch(id: id, voletDemande: volet)
         case .theme(let cle): PageTheme(cle: cle)
         case .fiche(let id): PageFiche(id: id)
+        case .carte(let id): PageCarte(id: id)
         case .reglages: Reglages()
         }
     }

@@ -9,6 +9,7 @@ enum Page: Hashable {
     case match(Int, volet: VoletMatch?)
     case theme(String)
     case fiche(Int)
+    case carte(Int)
     case reglages
 }
 

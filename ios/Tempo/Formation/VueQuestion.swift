@@ -26,7 +26,7 @@ struct VueQuestion: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if let avis { Text(avis).font(.subheadline).foregroundStyle(Color.jauneTempo) }
-                    Text(q.question).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader).id(Self.hautDePage)
+                    Text(TexteFiche.insecable(q.question)).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader).id(Self.hautDePage)
                     if q.estFilmee { video }
                     if !q.estOuverte, poseeLe != nil { choix }
                     if q.estOuverte, !montree { principal("Voir la réponse") { montree = true } }
