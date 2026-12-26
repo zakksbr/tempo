@@ -42,6 +42,15 @@ test('question ouverte : sans choix', async () => {
   assert.deepEqual([status, corps.choix], [201, []]);
 });
 
+test('carte de révision : un groupe, jamais de choix, et ses réponses comme une question', async () => {
+  const carte = { ...touche, theme: 'Main', question: 'Où s\'arrête le bras ?', choix: [], groupe: 'Les fautes' };
+  const { status, corps } = await appel('POST', '', carte);
+  assert.deepEqual([status, corps.groupe, corps.choix], [201, 'Les fautes', []]);
+  assert.equal((await appel('POST', `/${corps.id}/reponses`, { juste: true })).corps.juste, true);
+  assert.equal((await appel('POST', '', { ...carte, choix: ['Au coude', 'À l\'aisselle'] })).status, 400);
+  assert.equal((await appel('POST', '', { ...carte, source: ' ' })).status, 400);
+});
+
 test('question en vidéo : numéro YouTube, début et arrêt de l\'action', async () => {
   const action = { ...touche, question: 'Saison 1, épisode 1', video: 'b7X1FnANldo', debut: 7, arret: 20 };
   const { status, corps } = await appel('POST', '', action);

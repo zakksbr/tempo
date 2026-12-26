@@ -209,8 +209,10 @@ const COLONNES_AJOUTEES = {
   comptes_rendus: { journal_corrige: 'TEXT' },
   // action filmée : numéro YouTube, début de l'action et seconde où la question se pose
   // `formation` : 1 pour une faute à juger, rangée par geste dans `theme`
+  // `groupe` : rayon d'une carte de révision, dont `theme` est le paquet ; vide pour une question de quiz
   questions: {
     video: "TEXT NOT NULL DEFAULT ''", debut: 'REAL NOT NULL DEFAULT 0', arret: 'REAL NOT NULL DEFAULT 0', formation: 'INTEGER NOT NULL DEFAULT 0',
+    groupe: "TEXT NOT NULL DEFAULT ''",
   },
   reponses_quiz: { choisi: "TEXT NOT NULL DEFAULT ''" }, // réponse donnée : dit si la faute a été manquée ou sifflée à tort
   // 'claude' ou 'qwen' : à qui la demande est confiée, et qui a répondu
