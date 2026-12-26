@@ -71,7 +71,7 @@ const bloc = (titre, contenu) => (contenu ? `${titre} :\n${contenu}` : null);
 const nomEquipe = (m, eq) => (eq === 0 ? m.nom_dom || m.equipe_dom : m.nom_ext || m.equipe_ext);
 const CARTONS = { J: 'carton jaune', R: 'carton rouge', B: 'carton blanc' };
 
-// Une ligne de la timeline en une phrase : "78', carton rouge, n° 7 de Arsac, Faute grossière".
+// Une ligne de la timeline en une phrase : "78', carton rouge, n° 7 du Lys, Faute grossière".
 export function decrire(m, ligne) {
   const quoi = { but: 'but', carton: CARTONS[ligne.couleur], remplacement: 'remplacement', blessure: 'blessure' }[ligne.type];
   if (!quoi) return null;

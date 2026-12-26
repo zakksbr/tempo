@@ -62,7 +62,8 @@ function lignePeriode(p, suivi) {
 
 function ligneEvenement(e, equipes, suivi) {
   const nom = equipes[e.eq] ?? '';
-  const base = { id: e.id, min: e.min === 'TAB' ? 'TAB' : `${e.min}'`, type: e.type, eq: e.eq, num: e.num ?? null };
+  const min = e.min == null ? '' : e.min === 'TAB' ? 'TAB' : `${e.min}'`;
+  const base = { id: e.id, min, type: e.type, eq: e.eq, num: e.num ?? null };
   const joueur = [e.num, nom].filter((x) => x != null && x !== '').join(' ');
   const avec = (precision, reste = {}) => ({ ...base, ...reste, precision, texte: [joueur, precision].filter(Boolean).join(' · ') });
   switch (e.type) {
@@ -120,7 +121,7 @@ export function donnees(cr) {
   };
 }
 
-// "Pays Aurossais (AUR)", ou l'abréviation seule sans nom complet.
+// "Entente des Lilas (LIL)", ou l'abréviation seule sans nom complet.
 function nomComplet(nom, abreviation) {
   return nom ? `${nom} (${abreviation})` : abreviation;
 }

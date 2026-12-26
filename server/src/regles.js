@@ -132,6 +132,12 @@ function montant(valeur, erreurs) {
   return Math.round(n * 100) / 100;
 }
 
+// « 2026-02-30T15:00 » a le bon format, mais n'existe pas.
+function estUneDate(date) {
+  const instant = new Date(`${date}Z`);
+  return !Number.isNaN(instant.getTime()) && instant.toISOString().slice(0, 16) === date;
+}
+
 // Fiche de match du dashboard -> colonnes de la table matchs.
 // Renvoie { match } ou { erreurs: [...] }.
 export function validerMatch(corps) {
@@ -139,9 +145,7 @@ export function validerMatch(corps) {
   const c = corps ?? {};
   const date = String(c.date ?? '');
   const score = scoreSaisi(c.score_dom, c.score_ext, erreurs);
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(date)) {
-    erreurs.push('date : format AAAA-MM-JJTHH:MM');
-  }
+  if (!estUneDate(date)) erreurs.push('date : format AAAA-MM-JJTHH:MM');
   const categorie = entier(c.categorie ?? 1, 0, 3, 'catégorie', erreurs);
   const match = {
     date,
@@ -173,6 +177,18 @@ export function validerBilan(corps) {
   const ressenti = c.ressenti == null ? null : entier(c.ressenti, 1, RESSENTIS.length, 'ressenti', erreurs);
   const bilan = { bilan: String(c.bilan ?? '').trim().slice(0, 5000), ressenti };
   return erreurs.length > 0 ? { erreurs } : { bilan };
+}
+
+// Compte rendu envoyé par la montre ou importé (format : timeline.js). Seule sa structure est
+// vérifiée : gardé tel quel, il doit pouvoir être relu à chaque affichage.
+const INSTANT_MAX = 4_102_444_800; // 2100
+const estUneListe = (liste) => Array.isArray(liste) && liste.every((x) => x !== null && typeof x === 'object');
+export function validerCompteRendu(cr) {
+  return cr !== null && typeof cr === 'object'
+    && Number.isFinite(cr.debut) && cr.debut >= 0 && cr.debut < INSTANT_MAX
+    && Array.isArray(cr.equipes) && cr.equipes.length === 2 && cr.equipes.every((e) => typeof e === 'string')
+    && ['periodes', 'journal', 'sprints'].every((cle) => cr[cle] == null || estUneListe(cr[cle]))
+    && (cr.tab == null || estUneListe(cr.tab.tirs));
 }
 
 // Débrief d'un thème -> { constat, a_travailler }.

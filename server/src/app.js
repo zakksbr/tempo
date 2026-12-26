@@ -25,10 +25,11 @@
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { validerBilan, validerMatch, indexCouleur, dureeParDefaut } from './regles.js';
+import { validerBilan, validerCompteRendu, validerMatch, indexCouleur, dureeParDefaut } from './regles.js';
 import { aujourdhui, horodatage, libelles, versLocal } from './dates.js';
 import { debriefsDuMatch, notesDuMatch, routesDebriefs } from './debriefs.js';
 import { routesDiscussions } from './discussions.js';
+import { adresseInconnue, repondreErreur } from './erreurs.js';
 import { journalDe, routesEvenements } from './evenements.js';
 import { routesFiches } from './fiches.js';
 import { routesQuiz } from './quiz.js';
@@ -145,8 +146,9 @@ export function creerApp(db, { dossierWeb, claude = null, qwen = null, sauvegard
 
   app.put('/api/matchs/:id/bilan', (req, res) => {
     const id = Number(req.params.id);
-    if (!lireMatch.get(id)) return res.status(404).json({ erreur: 'match introuvable' });
-    const { bilan, erreurs } = validerBilan(req.body);
+    const actuel = lireMatch.get(id);
+    if (!actuel) return res.status(404).json({ erreur: 'match introuvable' });
+    const { bilan, erreurs } = validerBilan({ bilan: actuel.bilan, ressenti: actuel.ressenti, ...req.body });
     if (erreurs) return res.status(400).json({ erreurs });
     db.prepare('UPDATE matchs SET bilan = :bilan, ressenti = :ressenti, modifie_le = :modifie_le WHERE id = :id')
       .run({ ...bilan, modifie_le: horodatage(), id });
@@ -166,9 +168,9 @@ export function creerApp(db, { dossierWeb, claude = null, qwen = null, sauvegard
     if (req.query.format === 'json') {
       return res.json({ match: versApi(m), compteRendu: cr.contenu });
     }
-    const nom = `${m.date.slice(0, 10)}-${m.equipe_dom}-${m.equipe_ext}.md`.toLowerCase();
-    res.type('text/markdown; charset=utf-8')
-      .set('Content-Disposition', `attachment; filename="${nom}"`)
+    // attachment() écrit aussi les noms hors de l'alphabet latin, comme « ŒUF »
+    res.attachment(`${m.date.slice(0, 10)}-${m.equipe_dom}-${m.equipe_ext}.md`.toLowerCase())
+      .type('text/markdown; charset=utf-8')
       .send(enMarkdown(m, cr.contenu, construireTimeline(cr.contenu, scoreDe(m, cr)), scoreDe(m, cr), { debriefs: debriefsDuMatch(db, m.id), notes: notesDuMatch(db, m.id) }));
   });
 
@@ -218,9 +220,7 @@ export function creerApp(db, { dossierWeb, claude = null, qwen = null, sauvegard
   // Un renvoi du même compte rendu ne crée pas de doublon.
   app.post('/api/montre/comptes-rendus', (req, res) => {
     const cr = req.body;
-    if (!cr || !Array.isArray(cr.equipes) || cr.equipes.length !== 2 || typeof cr.debut !== 'number') {
-      return res.status(400).json({ erreur: 'compte rendu incomplet' });
-    }
+    if (!validerCompteRendu(cr)) return res.status(400).json({ erreur: 'compte rendu incomplet' });
     const cle = `${cr.debut}-${cr.equipes.join('-')}`;
     const existant = db.prepare('SELECT match_id FROM comptes_rendus WHERE cle = ?').get(cle);
     if (existant) {
@@ -248,16 +248,17 @@ export function creerApp(db, { dossierWeb, claude = null, qwen = null, sauvegard
     res.status(201).json({ id: matchId });
   });
 
+  app.use('/api', adresseInconnue);
+
   // ---- Dashboard React (web/dist), routes inconnues renvoyées vers index.html ----
   if (dossierWeb && existsSync(join(dossierWeb, 'index.html'))) {
+    // le nom de ces fichiers change avec leur contenu : le navigateur peut les garder
+    app.use('/assets', express.static(join(dossierWeb, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
     app.use(express.static(dossierWeb));
-    app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(join(dossierWeb, 'index.html')));
+    app.get(/.*/, (req, res) => res.sendFile(join(dossierWeb, 'index.html')));
   }
 
-  app.use((err, req, res, next) => {
-    console.error(err);
-    res.status(500).json({ erreur: 'erreur du serveur' });
-  });
+  app.use(repondreErreur);
 
   return app;
 }
