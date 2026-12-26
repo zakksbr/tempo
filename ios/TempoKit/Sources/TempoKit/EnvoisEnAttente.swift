@@ -85,6 +85,8 @@ extension Api {
         return true
     }
 
+    func oublierLesCoches(match: Int) async { _ = await changerAttente { $0.coches.removeAll { $0.match == match } } }
+
     // MARK: Quiz
 
     /// Note une réponse. Faux si elle attend le réseau.

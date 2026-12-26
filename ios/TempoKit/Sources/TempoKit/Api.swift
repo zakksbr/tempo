@@ -105,8 +105,11 @@ public struct Api: Sendable {
     public func modifier(_ id: Int, _ fiche: FicheMatch) async throws -> Match { try await client.demander(Demande(.put, "/api/matchs/\(id)", fiche.corps)) }
     public func supprimer(_ id: Int) async throws {
         try await client.envoyer(Demande(.delete, "/api/matchs/\(id)"))
-        await cache?.oublier(Ressource<DetailMatch>.match(id).chemin)
+        for chemin in [Ressource.match(id).chemin, Ressource.physique(id).chemin, Ressource.preparation(id).chemin, Ressource.rapports(id).chemin, Ressource.discussion(.match(id)).chemin] {
+            await cache?.oublier(chemin)
+        }
         await oublierBrouillon(match: id)
+        await oublierLesCoches(match: id)
     }
 
     public func noterBilan(_ id: Int, _ bilan: Bilan) async throws {

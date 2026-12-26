@@ -211,6 +211,34 @@ final class ApiTests: XCTestCase {
         XCTAssertEqual(serveur.recues.filter { $0.methode == "PUT" }.count, 2)
     }
 
+    /// Un match supprimé ne laisse rien sur l'iPhone, ni gestes qui attendraient pour toujours.
+    func testUnMatchSupprimeNeLaisseRien() async throws {
+        let api = api()
+        serveur.prevoir("GET /api/matchs/3/preparation", #"["Sifflet"]"#)
+        serveur.prevoir("GET /api/matchs/3/rapports", "[]")
+        serveur.prevoir("GET /api/matchs/3/physique", "null")
+        _ = try await api.preparation(3)
+        _ = try await api.lire(.rapports(3))
+        _ = try await api.lire(.physique(3))
+        serveur.couper()
+        _ = try await api.cocher("Cartons", fait: true, match: 3)
+        _ = try await api.cocher("Cartons", fait: true, match: 4)
+        await api.garder(Brouillon(depart: "", bilan: Bilan(texte: "x", ressenti: nil)), match: 3)
+        // pas supprimé : rien n'est oublié
+        try? await api.supprimer(3)
+        var attend = await api.checklistEnAttente(3)
+        XCTAssertTrue(attend)
+        serveur.couper(false)
+        serveur.prevoir("DELETE /api/matchs/3", statut: 204, "")
+        try await api.supprimer(3)
+        attend = await api.checklistEnAttente(3)
+        XCTAssertFalse(attend)
+        attend = await api.checklistEnAttente(4)
+        XCTAssertTrue(attend)
+        let restes = await (api.garde(.preparation(3)) == nil, api.garde(.rapports(3)) == nil, api.garde(.physique(3)) == nil, api.brouillon(match: 3) == nil)
+        XCTAssertTrue(restes == (true, true, true, true))
+    }
+
     func testUneCocheRefuseeNEstPasRenvoyee() async throws {
         let api = api()
         do { _ = try await api.cocher("Sifflet", fait: true, match: 9); XCTFail("refus attendu") } catch { XCTAssertEqual(error as? ErreurTempo, .refus("route inconnue", statut: 404)) }
