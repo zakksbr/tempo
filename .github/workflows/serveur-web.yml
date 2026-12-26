@@ -1,5 +1,5 @@
 # Pipeline du serveur et du dashboard : à chaque push et pull request,
-# tests de l'API (node --test) et compilation du dashboard React.
+# tests de l'API (node --test), tests et compilation du dashboard React.
 name: Serveur et dashboard
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
       - name: Tester
         run: npm test
   web:
-    name: Compilation du dashboard
+    name: Tests et compilation du dashboard
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -37,5 +37,7 @@ jobs:
           node-version: 22
       - name: Installer
         run: npm ci
+      - name: Tester
+        run: npm test
       - name: Compiler
         run: npm run build
