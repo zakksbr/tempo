@@ -1,5 +1,8 @@
-// Quiz : choix des questions d'une série et bilan par thème.
+// Quiz et cartes : choix des questions d'une série et bilan par thème.
 export const TAILLE = 10;
+
+// Le serveur range les cartes de révision avec les questions : elles ont un groupe.
+export const estCarte = (q) => Boolean(q.groupe);
 
 function melanger(liste) {
   const m = [...liste];

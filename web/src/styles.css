@@ -149,6 +149,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .segments a { line-height: 36px; text-align: center; }
 .segments .actif { background: var(--fond-3); color: var(--texte); }
+.formation .segments a { padding: 0 3px; font-size: clamp(12px, 3.75vw, 15px); }
 .onglets { margin-top: 12px; }
 .onglets button { min-height: 40px; }
 .onglets [aria-selected="true"] { background: var(--orange); color: #000; }
@@ -395,6 +396,7 @@ mark { background: none; color: var(--jaune); }
 .departs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .departs .bouton, .question .bouton, .fin-quiz .bouton { width: 100%; min-height: 48px; border: 0; cursor: pointer; }
 .quiz .niveau h2 { padding: 26px 0 4px; }
+.suite { padding: 0 var(--marge); }
 .quiz .niveau > ul { padding: 0; }
 .fautes .explication { padding: 12px 0 0; }
 .vers-matchs { padding-top: 14px; }
@@ -426,6 +428,26 @@ mark { background: none; color: var(--jaune); }
 .fin-quiz li strong { display: block; font-weight: 600; }
 .fin-quiz ul { margin: 0; padding: 0; list-style: none; }
 .fin-quiz li { padding: 12px 0; border-bottom: 1px solid var(--trait); color: var(--texte-2); }
+
+/* Cartes de révision : le recto se touche pour la retourner */
+.carte { min-height: 240px; padding: 24px 20px; border-radius: 14px; background: var(--fond-2); animation: retourner .22s ease-out; }
+.carte h2 { padding: 0; }
+.carte h2:focus-visible { outline: 0; }
+.recto { display: flex; align-items: center; cursor: pointer; }
+.recto h2 { font-size: 23px; }
+.verso h2 { padding-bottom: 14px; color: var(--gris); font-size: 17px; font-weight: 400; }
+.verso .provenance { padding-top: 14px; }
+@keyframes retourner { from { transform: perspective(900px) rotateY(-70deg); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .carte { animation: none; } }
+.paquets .departs { display: flex; gap: 24px; }
+.paquets .bouton { flex: 1; }
+.paquets .departs .action { flex-shrink: 0; }
+@media (min-width: 900px) {
+  .paquets { max-width: none; }
+  .paquets .departs { max-width: 420px; }
+  .rayons { columns: 2; column-gap: 48px; }
+  .rayons .niveau { break-inside: avoid; }
+}
 
 /* Grille JAD */
 .niveau h3 { margin: 0; padding: 18px var(--marge) 2px; font-size: 17px; }

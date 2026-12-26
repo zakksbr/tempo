@@ -1,6 +1,6 @@
 // Quiz : une série de dix, au choix à l'écrit, en vidéo, sur ses erreurs ou sur un thème.
 import { accord } from '../../nombres.js';
-import { TAILLE, composer } from '../../quiz.js';
+import { TAILLE, composer, estCarte } from '../../quiz.js';
 import Series from './Series.jsx';
 import Themes from './Themes.jsx';
 
@@ -21,7 +21,7 @@ function Accueil({ questions, onCommencer }) {
   );
 }
 
-const horsFormation = (q) => !q.formation;
+const horsFormation = (q) => !q.formation && !estCarte(q);
 
 export default function Quiz() {
   return <Series retenir={horsFormation} Accueil={Accueil} />;

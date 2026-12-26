@@ -6,25 +6,28 @@ import { preparer } from '../../quiz.js';
 import { Chargement } from '../Logo.jsx';
 import Question from './Question.jsx';
 
-function Fin({ serie, resultats, onRefaire, onFermer }) {
+const MOTS = { juste: 'juste', autre: 'Autre série', refaire: 'Refaire ces questions' };
+
+function Fin({ serie, resultats, mots, onRefaire, onFermer }) {
   const ratees = serie.filter((q) => !resultats[q.id]);
   return (
     <div className="quiz fin-quiz">
-      <p className="score">{accord(serie.length - ratees.length, 'juste')} sur {serie.length}</p>
-      <button type="button" className="bouton" onClick={onFermer}>Autre série</button>
+      <p className="score">{accord(serie.length - ratees.length, mots.juste)} sur {serie.length}</p>
+      <button type="button" className="bouton" onClick={onFermer}>{mots.autre}</button>
       {ratees.length > 0 && (
         <>
           <h2>À revoir</h2>
-          <ul>{ratees.map((q) => <li key={q.id}><strong>{q.question}</strong>{q.bonne ?? q.source}</li>)}</ul>
-          <button type="button" className="action" onClick={() => onRefaire(ratees)}>Refaire ces questions</button>
+          <ul>{ratees.map((q) => <li key={q.id}><strong>{q.question}</strong>{q.bonne}</li>)}</ul>
+          <button type="button" className="action" onClick={() => onRefaire(ratees)}>{mots.refaire}</button>
         </>
       )}
     </div>
   );
 }
 
-// `retenir(question)` : celles de cette page. `Accueil` reçoit { questions, onCommencer }.
-export default function Series({ retenir, Accueil }) {
+// `retenir(question)` : celles de cette page. `Accueil` reçoit { questions, onCommencer }, `Vue` montre
+// une question.
+export default function Series({ retenir, Accueil, Vue = Question, mots = MOTS }) {
   const [questions, setQuestions] = useState(null);
   const [serie, setSerie] = useState(null);
   const [n, setN] = useState(0);
@@ -52,7 +55,7 @@ export default function Series({ retenir, Accueil }) {
   if (n >= serie.length) {
     // une question refaite garde l'ordre des choix d'origine, le bon en premier
     const refaire = (ratees) => commencer(preparer(ratees.map((r) => questions.find((q) => q.id === r.id))));
-    return <Fin serie={serie} resultats={resultats} onRefaire={refaire} onFermer={fermer} />;
+    return <Fin serie={serie} resultats={resultats} mots={mots} onRefaire={refaire} onFermer={fermer} />;
   }
   const q = serie[n];
   return (
@@ -62,7 +65,7 @@ export default function Series({ retenir, Accueil }) {
         <button type="button" className="action" onClick={fermer}>Arrêter</button>
       </div>
       {erreur && <p className="erreur">Réponse non enregistrée : {erreur}</p>}
-      <Question key={`${n}-${q.id}`} question={q} derniere={n === serie.length - 1} onRepondu={(juste, choisi) => noter(q, juste, choisi)} onSuivante={() => setN(n + 1)} />
+      <Vue key={`${n}-${q.id}`} question={q} derniere={n === serie.length - 1} onRepondu={(juste, choisi) => noter(q, juste, choisi)} onSuivante={() => setN(n + 1)} />
     </div>
   );
 }

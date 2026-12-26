@@ -5,7 +5,7 @@ const estListe = (l) => /^(-|\d+\.)\s/.test(l);
 const cellules = (l) => l.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
 
 // Pas de « ni de : seuls en bout de ligne.
-const insecable = (t) => t.replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, '\u00a0$1');
+export const insecable = (t) => t.replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, '\u00a0$1');
 
 // « Ce que je dis » se distingue du reste dans les phrases prêtes. Au début d'une ligne et suivi
 // de « : », c'est ce qu'on me dit.

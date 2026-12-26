@@ -2,7 +2,7 @@
 // n'apparaissent qu'à la fin de l'action. Sans choix, la question est ouverte : l'arbitre répond
 // de tête, lit la réponse et dit s'il l'avait.
 import { useEffect, useRef, useState } from 'react';
-import Texte from '../fiches/Texte.jsx';
+import Texte, { insecable } from '../fiches/Texte.jsx';
 import Video from './Video.jsx';
 
 const DELAI_FFF = 'La FFF en laisse 5.';
@@ -55,7 +55,7 @@ export default function Question({ question, derniere, onRepondu, onSuivante }) 
 
   return (
     <div className="question">
-      <h2 ref={titre} tabIndex={-1}>{question.question}</h2>
+      <h2 ref={titre} tabIndex={-1}>{insecable(question.question)}</h2>
       {question.video && !panne && (
         <Video video={question.video} debut={question.debut} arret={question.arret} expliquer={choisi != null} onArret={poser} onPanne={signalerPanne} />
       )}
