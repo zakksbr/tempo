@@ -1,4 +1,4 @@
-# Tempo pour iPhone
+# Tempo, iPhone
 
 [![Appli iPhone](https://github.com/zakksbr/tempo/actions/workflows/ios.yml/badge.svg)](https://github.com/zakksbr/tempo/actions/workflows/ios.yml)
 
@@ -10,7 +10,7 @@ Version native de Tempo, en Swift et SwiftUI, pour iOS 17 et suivants. Mêmes é
   - `Client.swift`, `Compte.swift`, `Api.swift` : demandes au serveur
   - `Cache.swift`, `EnvoisEnAttente.swift`, `Enregistrement.swift` : dernières réponses reçues, gestes et notes gardés sans réseau
   - `Match.swift`, `Timeline.swift`, `Physique.swift`, `CarteDeChaleur.swift` : matchs et données du terrain
-  - `Fiches.swift`, `TexteFiche.swift`, `Quiz.swift`, `PagesWeb.swift` : préparation et révision
+  - `Fiches.swift`, `TexteFiche.swift`, `Programme.swift`, `Quiz.swift`, `PagesWeb.swift` : préparation, séances guidées et formation
   - `Echanges.swift`, `Suivi.swift` : débriefs, rapports, grille JAD et progrès
 - `Tempo/` : les écrans, un dossier par onglet, plus `Socle/` (session, données partagées, style) et `Composants/`
 - `Config/Info.plist` : réglages que le projet Xcode ne sait pas générer
