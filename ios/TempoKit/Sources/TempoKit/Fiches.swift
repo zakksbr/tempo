@@ -23,6 +23,9 @@ public struct Fiche: Codable, Hashable, Sendable, Identifiable {
         (self.id, self.rubrique, self.groupe, self.titre, self.texte, self.avecSchema) = (id, rubrique, groupe, titre, texte, avecSchema)
     }
 
+    /// Carte de révision, lue par la recherche comme une fiche.
+    public init(carte: Question) { self.init(id: carte.id, rubrique: .autre, groupe: carte.theme, titre: carte.question, texte: carte.explication) }
+
     /// Une étape par ligne, sans le tiret.
     public var etapes: [String] {
         texte.components(separatedBy: "\n").map { ligne in
@@ -119,6 +122,24 @@ public enum Recherche {
                            points: 2 * noter(fiche.titre, cherches) + (lignes.first?.points ?? 0))
         }
         return trouvees.trierStable { $0.points > $1.points }
+    }
+
+    /// Partie de Formation où la recherche a trouvé quelque chose.
+    public struct Partie: Hashable, Sendable, Identifiable {
+        public let nom: String
+        public let cartes: Bool
+        public let trouvees: [Trouvee]
+        public var id: String { nom }
+    }
+
+    /// Recherche dans les cartes, puis dans les fautes, les lois, les placements et les phrases.
+    public static func partout(_ demande: String, questions: [Question], fiches: [Fiche]) -> [Partie] {
+        let rubriques: [(Rubrique, String)] = [(.formation, "Fautes"), (.loi, "Lois"), (.placement, "Placements"), (.phrase, "Phrases")]
+        let cartes = Partie(nom: "Cartes", cartes: true, trouvees: chercher(demande, dans: questions.filter(\.estCarte).map(Fiche.init(carte:))))
+        let autres = rubriques.map { rubrique, nom in
+            Partie(nom: nom, cartes: false, trouvees: chercher(demande, dans: fiches.filter { $0.rubrique == rubrique }))
+        }
+        return ([cartes] + autres).filter { !$0.trouvees.isEmpty }
     }
 
     /// Texte découpé en morceaux, avec les mots cherchés repérés.

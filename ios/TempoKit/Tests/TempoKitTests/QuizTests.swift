@@ -76,6 +76,33 @@ final class QuizTests: XCTestCase {
         XCTAssertEqual(Quiz.delai(depuis: Exemples.maintenant, maintenant: Exemples.maintenant + 3.6, faute: true), "Répondu en 4 s.")
     }
 
+    // MARK: Cartes de révision
+
+    private func carte(_ id: Int, _ theme: String, groupe: String? = "Les fautes", juste: Bool? = nil, texte: String = "Au bas de l'aisselle.") throws -> Question {
+        try Exemples.lire(#"{"id":\#(id),"theme":"\#(theme)","question":"Carte \#(id)","choix":[],"explication":"\#(texte)","source":"s","video":"","debut":0,"arret":0,"juste":\#(juste.map(String.init) ?? "null"),"le":null\#(groupe.map { #","groupe":"\#($0)""# } ?? "")}"#)
+    }
+
+    func testCartesRangeesParRayonEtPaquet() throws {
+        let cartes = try [carte(1, "Main", juste: true), carte(2, "Tacles"), carte(3, "Pénalty", groupe: "Les reprises"), carte(4, "Main", juste: false)]
+        XCTAssertEqual(Quiz.parGroupe(cartes).map(\.nom), ["Les fautes", "Les reprises"])
+        XCTAssertEqual(Quiz.parTheme(Quiz.parGroupe(cartes)[0].questions).map { $0.bilan("carte", juste: "sue") }, ["1 sue sur 2", "1 carte"])
+        XCTAssertEqual(Quiz.entier(cartes).count, 4)
+        XCTAssertFalse(try carte(5, "Main", groupe: "").estCarte)
+        XCTAssertFalse(try carte(5, "Main", groupe: nil).estCarte)
+        var serie = Serie(Quiz.entier(cartes))
+        serie.noter(true)
+        XCTAssertEqual(serie.score, "1 sue sur 4")
+    }
+
+    func testRecherchePartout() throws {
+        let questions = try [carte(1, "Main"), carte(2, "Quiz", groupe: "", texte: "Aisselle, au quiz."), carte(3, "Tacles", texte: "Rien.")]
+        let fiches = [Fiche(id: 7, rubrique: .loi, titre: "La main", texte: "Le bras s'arrête à l'aisselle."), Fiche(id: 8, rubrique: .conseil, titre: "Aisselle", texte: "Conseil")]
+        let parties = Recherche.partout("aisselle", questions: questions, fiches: fiches)
+        XCTAssertEqual(parties.map(\.nom), ["Cartes", "Lois"])
+        XCTAssertEqual(parties.map { $0.trouvees.map(\.id) }, [[1], [7]])
+        XCTAssertTrue(Recherche.partout("zzz", questions: questions, fiches: fiches).isEmpty)
+    }
+
     // MARK: Fautes à juger
 
     private static let sanctions = ["Je laisse jouer", "Pénalty", "Pénalty et jaune", "Pénalty et rouge", "Simulation : coup franc indirect et jaune"]

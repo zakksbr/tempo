@@ -76,7 +76,7 @@ public enum TexteFiche {
     }
 
     /// Pas de « ni de : seuls en bout de ligne.
-    static func insecable(_ texte: String) -> String {
+    public static func insecable(_ texte: String) -> String {
         var net = texte.replacingOccurrences(of: "« ", with: "«\u{00a0}")
         for signe in ["»", ":", ";", "!", "?"] { net = net.replacingOccurrences(of: " \(signe)", with: "\u{00a0}\(signe)") }
         return net

@@ -19,10 +19,13 @@ public struct Question: Codable, Hashable, Sendable, Identifiable {
     public let formation: Bool?
     /// Dernier choix donné.
     public let choisi: String?
+    /// Rayon d'une carte de révision, dont `theme` est le paquet. Vide ou nil pour une question de quiz.
+    public let groupe: String?
 
     public var estFilmee: Bool { !video.isEmpty }
     public var estOuverte: Bool { choix.isEmpty }
     public var estFauteAJuger: Bool { formation == true }
+    public var estCarte: Bool { !(groupe ?? "").isEmpty }
     public var lienYouTube: URL? { estFilmee ? URL(string: "https://www.youtube.com/watch?v=\(video)&t=\(Int(debut))s") : nil }
 
     /// Ratées d'abord, puis jamais vues, puis réussies.
@@ -40,6 +43,8 @@ public struct QuestionPosee: Hashable, Sendable, Identifiable {
 /// Choix des questions d'une série et bilan par thème, comme sur le web (`web/src/quiz.js`).
 public enum Quiz {
     public static let taille = 10
+    /// Cartes tirées de tous les paquets.
+    public static let melange = 20
     /// Temps laissé par la FFF pour décider.
     public static let secondesFFF = 5
 
@@ -59,6 +64,9 @@ public enum Quiz {
         return preparer(Array(ratees.prefix(nombre) + autres.prefix(max(0, taille - nombre))), hasard: &hasard)
     }
 
+    /// Toutes les cartes d'un paquet, celles à revoir et les nouvelles comprises.
+    public static func entier(_ cartes: [Question]) -> [QuestionPosee] { composer(cartes, taille: cartes.count) }
+
     public static func preparer(_ questions: [Question]) -> [QuestionPosee] {
         var hasard = SystemRandomNumberGenerator()
         return preparer(questions, hasard: &hasard)
@@ -77,17 +85,23 @@ public enum Quiz {
         public var vues: Int { questions.filter { $0.juste != nil }.count }
         public var justes: Int { questions.filter { $0.juste == true }.count }
         /// « 3 justes sur 8 », ou « 8 questions » si aucune n'a été vue.
-        public func bilan(_ mot: String) -> String {
-            vues == 0 ? Nombres.accord(questions.count, mot) : "\(Nombres.accord(justes, "juste")) sur \(questions.count)"
+        public func bilan(_ mot: String, juste: String = "juste") -> String {
+            vues == 0 ? Nombres.accord(questions.count, mot) : "\(Nombres.accord(justes, juste)) sur \(questions.count)"
         }
     }
 
-    public static func parTheme(_ questions: [Question]) -> [Theme] {
+    public static func parTheme(_ questions: [Question]) -> [Theme] { ranger(questions, par: \.theme) }
+
+    /// Rayons des cartes, chacun avec ses paquets.
+    public static func parGroupe(_ cartes: [Question]) -> [Theme] { ranger(cartes) { $0.groupe ?? "" } }
+
+    /// Dans l'ordre d'arrivée des noms.
+    private static func ranger(_ questions: [Question], par nom: (Question) -> String) -> [Theme] {
         var ordre: [String] = []
         var parNom: [String: [Question]] = [:]
         for q in questions {
-            if parNom[q.theme] == nil { ordre.append(q.theme) }
-            parNom[q.theme, default: []].append(q)
+            if parNom[nom(q)] == nil { ordre.append(nom(q)) }
+            parNom[nom(q), default: []].append(q)
         }
         return ordre.map { Theme(nom: $0, questions: parNom[$0] ?? []) }
     }
@@ -158,7 +172,9 @@ public struct Serie: Hashable, Sendable {
     public var estDerniere: Bool { position == questions.count - 1 }
     public var avancee: String { "\(min(position + 1, questions.count)) sur \(questions.count)" }
     public var ratees: [QuestionPosee] { questions.filter { resultats[$0.id] != true } }
-    public var score: String { "\(Nombres.accord(questions.count - ratees.count, "juste")) sur \(questions.count)" }
+    /// Série de cartes : le résultat se dit autrement.
+    public var deCartes: Bool { questions.first?.question.estCarte ?? false }
+    public var score: String { "\(Nombres.accord(questions.count - ratees.count, deCartes ? "sue" : "juste")) sur \(questions.count)" }
 
     public mutating func noter(_ juste: Bool) {
         if let q = courante { resultats[q.id] = juste }
