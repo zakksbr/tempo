@@ -7,8 +7,8 @@ const RAYON_TERRE = 6371000;
 const rad = (degres) => (degres * Math.PI) / 180;
 
 // Seuils des analyses d'arbitrage, en km/h.
-export const COURSE_RAPIDE = 15;
-export const HAUTE_INTENSITE = 18;
+const COURSE_RAPIDE = 15;
+const HAUTE_INTENSITE = 18;
 const TRANCHE_MIN = 5;
 const COULOIR_CENTRAL = 1 / 3; // tiers central de la largeur
 
@@ -80,7 +80,7 @@ export function periodesParDefaut(cr, tours, points) {
 // ---- Positions et terrain ----
 
 // Repère local en mètres autour du premier point : x vers l'est, y vers le nord.
-export function reperer(points) {
+function reperer(points) {
   const { lat, lon } = points[0];
   const parDegre = rad(1) * RAYON_TERRE;
   return {

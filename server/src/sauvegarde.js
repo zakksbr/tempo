@@ -17,7 +17,7 @@ const NOM = /^tempo-\d{4}-\d{2}-\d{2}\.db$/;
 
 // Copie cohérente pendant que le serveur tourne (VACUUM INTO). Elle ne prend son nom qu'une
 // fois complète : une copie interrompue ne remplace jamais la précédente.
-export function sauvegarder(source, cible) {
+function sauvegarder(source, cible) {
   mkdirSync(dirname(cible), { recursive: true });
   const enCours = `${cible}.tmp`;
   rmSync(enCours, { force: true });
