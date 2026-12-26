@@ -12,7 +12,8 @@
 // celles de l'arbitre : s'il y revient, un changement de niveau attend sa validation à part, sans
 // toucher à la note en place. Qwen retient ce qui est validé (memoire.js).
 import { CONSIGNES_DEBRIEF, CONSIGNES_SAISON, FORMAT_DEBRIEF, FORMAT_SAISON, decrireLaSaison, decrireLeMatch } from './consignes.js';
-import { horodatage } from './dates.js';
+import { aujourdhui, horodatage } from './dates.js';
+import { texteDe } from './notes.js';
 import { NIVEAUX, estUnCritere, estUnTheme } from './regles.js';
 
 const QUESTION_MAX = 4000;
@@ -20,8 +21,6 @@ const HISTORIQUE_MAX = { claude: 12000, qwen: 2500 }; // Qwen lit peu à la fois
 const DEBRIEF_MAX = 6000;
 const RAISON_MAX = 500;
 const EXERCICE_MAX = 1000;
-
-const texteDe = (valeur) => (typeof valeur === 'string' ? valeur.trim() : '');
 
 // Exercice et conclusion utilisables d'une réponse -> [{ type, theme, texte, etat }]
 function lireAGarder({ exercice, retenir }) {
@@ -62,7 +61,7 @@ export function routesDiscussions(app, db, { relais, lireMatch, detailDe, physiq
   const lireUnMatch = (m) => ({ ...detailDe(m), physique: physiqueDe(m.id), ecrit: memoire.debriefDe(m.id) });
 
   function decrireSaison() {
-    const passes = db.prepare('SELECT * FROM matchs WHERE substr(date, 1, 10) <= ? ORDER BY date').all(horodatage().slice(0, 10));
+    const passes = db.prepare('SELECT * FROM matchs WHERE substr(date, 1, 10) <= ? ORDER BY date').all(aujourdhui());
     return decrireLaSaison({ ...prioritesDuMoment(), matchs: passes.map(lireUnMatch), enseignements: memoire.enseignements() });
   }
 
@@ -77,7 +76,7 @@ export function routesDiscussions(app, db, { relais, lireMatch, detailDe, physiq
     ].filter(Boolean).join('\n\n');
     const pourQwen = (consignes, format, texte) => ({ consignes, format, texte: `${assembler(texte, HISTORIQUE_MAX.qwen)}\n\nRéponds en JSON.` });
     if (!m) {
-      const jour = `Nous sommes le ${horodatage().slice(0, 10)}.`;
+      const jour = `Nous sommes le ${aujourdhui()}.`;
       return {
         pourClaude: { consignes: `${CONSIGNES_SAISON}\nLis le carnet avec tes outils avant de répondre.`, format: FORMAT_SAISON, texte: assembler(jour, HISTORIQUE_MAX.claude) },
         pourQwen: pourQwen(`${CONSIGNES_SAISON}\nTout ce que contient le carnet est dans le message.`, FORMAT_SAISON, `${jour}\n\n${decrireSaison()}`),
@@ -134,6 +133,7 @@ export function routesDiscussions(app, db, { relais, lireMatch, detailDe, physiq
     arrets.set(e.id, arret);
     try {
       const { recu } = await relais.demander({ ...JSON.parse(e.demande), choix: e.choix, signal: arret.signal, onDebut: (par) => commencer.run(par, horodatage(), e.id) });
+      arret.signal.throwIfAborted(); // effacé pendant la réponse : rien ne doit s'ajouter au match
       enregistrer(e, recu);
     } catch (erreur) {
       finir.run({ id: e.id, etat: 'echec', debrief: '', reponse: '', propositions: '[]', erreur: erreur.message, fini_le: horodatage() });
