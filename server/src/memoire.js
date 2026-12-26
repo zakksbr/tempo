@@ -8,7 +8,7 @@
 //   DELETE /api/enseignements/:id    conclusion oubliée
 //   POST   /api/exemples             { note, theme, constat, a_travailler } : reprise d'anciens débriefs
 import { horodatage } from './dates.js';
-import { motsCommuns, racines } from './notes.js';
+import { motsCommuns, racines, texteDe } from './notes.js';
 import { NIVEAUX, estUnTheme } from './regles.js';
 
 const ENSEIGNEMENT_MAX = 400;
@@ -21,8 +21,6 @@ const ENSEIGNEMENTS = 8;
 const CORRECTIONS_MAX = 300;
 // Demandes envoyées par les boutons du dashboard : ce ne sont pas des corrections.
 const DEMANDES = ['Débriefe ce match.', 'Refais ce débrief.'];
-
-const texteDe = (valeur) => String(valeur ?? '').trim();
 
 // Les souvenirs { mots, texte } les plus proches de `mots`, dans la place donnée ;
 // à proximité égale, les plus récents (en fin de liste).
@@ -78,7 +76,7 @@ export function routesMemoire(app, db) {
   // gardé, sous la forme demandée à Qwen.
   function debriefsValides(saufMatch = null) {
     const notes = Map.groupBy(db.prepare("SELECT * FROM notes WHERE auteur <> 'propose'").all(), (n) => n.match_id);
-    return db.prepare(`SELECT m.id, m.bilan, (SELECT group_concat(constat, char(10)) FROM debriefs d WHERE d.match_id = m.id) AS constats
+    return db.prepare(`SELECT m.id, m.bilan, (SELECT group_concat(constat, char(10)) FROM debriefs d WHERE d.match_id = m.id AND d.constat <> '') AS constats
       FROM matchs m WHERE m.id IS NOT ? ORDER BY m.date`).all(saufMatch)
       .filter((m) => (m.bilan || m.constats) && notes.has(m.id))
       .map((m) => {
@@ -92,6 +90,12 @@ export function routesMemoire(app, db) {
         };
       });
   }
+
+  // Nombre de débriefs que `debriefsValides` retiendrait.
+  const compte = db.prepare(`SELECT COUNT(*) AS n FROM matchs m
+    WHERE (m.bilan <> '' OR EXISTS (SELECT 1 FROM debriefs d WHERE d.match_id = m.id AND d.constat <> ''))
+      AND EXISTS (SELECT 1 FROM notes n WHERE n.match_id = m.id AND n.auteur <> 'propose')`);
+  const compter = () => compte.get().n;
 
   // Texte ajouté aux consignes de Qwen.
   function rappeler(mots, matchId) {
@@ -129,5 +133,5 @@ export function routesMemoire(app, db) {
     res.status(201).json(e);
   });
 
-  return { retenir, enseignements, rappeler, debriefDe, compter: () => debriefsValides().length };
+  return { retenir, enseignements, rappeler, debriefDe, compter };
 }

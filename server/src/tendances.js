@@ -7,17 +7,22 @@ const A_AMELIORER = 2; // point à améliorer, sur l'échelle 1 (manquement sign
 
 const moyenne = (liste) => liste.reduce((t, x) => t + x, 0) / liste.length;
 
-// Notes d'un critère, du plus ancien match au plus récent.
-function suivre(critere, matchs, notes) {
-  return matchs.map((m) => ({ match: m.id, date: m.date, ...notes.find((n) => n.match_id === m.id && n.critere === critere) }))
-    .filter((n) => n.niveau != null);
+// Renvoie `suivre(critere)` : ses notes, du plus ancien match au plus récent.
+function suiveur(matchs, notes) {
+  const dates = new Map(matchs.map((m) => [m.id, m.date]));
+  const rangs = new Map(matchs.map((m, rang) => [m.id, rang]));
+  const parCritere = Map.groupBy(notes.filter((n) => dates.has(n.match_id)), (n) => n.critere);
+  return (critere) => (parCritere.get(critere) ?? [])
+    .map((n) => ({ date: dates.get(n.match_id), ...n }))
+    .sort((a, b) => rangs.get(a.match_id) - rangs.get(b.match_id));
 }
 
 const moyenneRecente = (suivi) => moyenne(suivi.slice(-MATCHS_RECENTS).map((n) => n.niveau));
 
 // Niveau actuel de chaque critère noté, d'après ses derniers matchs -> { cle: niveau }
 export function situer(matchs, notes) {
-  return Object.fromEntries(CRITERES.map((c) => [c.cle, suivre(c.cle, matchs, notes)])
+  const suivre = suiveur(matchs, notes);
+  return Object.fromEntries(CRITERES.map((c) => [c.cle, suivre(c.cle)])
     .filter(([, suivi]) => suivi.length > 0).map(([cle, suivi]) => [cle, Math.round(moyenneRecente(suivi))]));
 }
 
@@ -35,7 +40,8 @@ function raisonDe(suivi) {
 // trois au plus et un seul par thème, pour ne pas proposer deux fois les mêmes exercices.
 //   { critere, theme, raison, exercices: [{ id, texte }] }, exercices du plus récent au plus ancien
 export function prioriser({ matchs, notes, conseils }) {
-  const faibles = CRITERES.map((c) => ({ ...c, suivi: suivre(c.cle, matchs, notes) }))
+  const suivre = suiveur(matchs, notes);
+  const faibles = CRITERES.map((c) => ({ ...c, suivi: suivre(c.cle) }))
     .filter((c) => c.suivi.length >= MATCHS_RECENTS)
     .map((c) => ({ ...c, recente: moyenneRecente(c.suivi), ensemble: moyenne(c.suivi.map((n) => n.niveau)) }))
     .filter((c) => Math.round(c.recente) <= A_AMELIORER)

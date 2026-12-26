@@ -43,6 +43,8 @@ CREATE TABLE IF NOT EXISTS comptes_rendus (
   journal_corrige TEXT                        -- JSON, événements corrigés dans le dashboard, NULL sinon
 );
 
+CREATE INDEX IF NOT EXISTS comptes_rendus_par_match ON comptes_rendus (match_id);
+
 CREATE TABLE IF NOT EXISTS traces (
   match_id INTEGER PRIMARY KEY REFERENCES matchs(id) ON DELETE CASCADE,
   nom      TEXT NOT NULL DEFAULT '',          -- nom du fichier Garmin
