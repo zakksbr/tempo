@@ -10,7 +10,7 @@ function matchJusquALaFinDuTempsReglementaire(competition, role) {
     m.competition = competition;
     m.role = role;
     m.demarrerPeriode(0);
-    m.terminerPeriode(2700);
+    finirPeriode(m, 2700);
     m.demarrerPeriode(3600);
     return m;
 }
@@ -24,14 +24,14 @@ function testDepartsDesProlongationsEnU15(logger) {
     m.competition = Categories.COUPE_PROL;
     Test.assertEqual(m.prochainDepart(), 0);
     m.demarrerPeriode(0);
-    m.terminerPeriode(2400);
+    finirPeriode(m, 2400);
     Test.assertEqual(m.prochainDepart(), 40);
     m.demarrerPeriode(3300);
-    m.terminerPeriode(5700);
+    finirPeriode(m, 5700);
     Test.assertEqual(m.prochainDepart(), 80);
     Test.assertEqual(m.prochaineDuree(), 15);
     m.demarrerPeriode(6000);
-    m.terminerPeriode(6900);
+    finirPeriode(m, 6900);
     Test.assertEqual(m.prochainDepart(), 95);
     return true;
 }
@@ -53,10 +53,10 @@ function testLibellesDesPeriodes(logger) {
 (:test)
 function testMinuteTextePendantLesPauses(logger) {
     var m = matchJusquALaFinDuTempsReglementaire(Categories.COUPE_PROL, Categories.CENTRAL);
-    m.terminerPeriode(6300);
+    finirPeriode(m, 6300);
     Test.assertEqual(m.minuteTexte(6400), "90");
     m.demarrerPeriode(6600);
-    m.terminerPeriode(7500);
+    finirPeriode(m, 7500);
     Test.assertEqual(m.minuteTexte(7600), "105");
     return true;
 }
@@ -72,12 +72,12 @@ function testFinDuTempsReglementaireSansEgaliteEnCoupeProl(logger) {
 (:test)
 function testButEnProlongationEviteLesTirsAuBut(logger) {
     var m = matchJusquALaFinDuTempsReglementaire(Categories.COUPE_PROL, Categories.CENTRAL);
-    m.terminerPeriode(6300);
+    finirPeriode(m, 6300);
     m.demarrerPeriode(6600);
     m.ajouterBut(1, 11, m.minuteTexte(6900), 6900);
-    m.terminerPeriode(7500);
+    finirPeriode(m, 7500);
     m.demarrerPeriode(7800);
-    m.terminerPeriode(8700);
+    finirPeriode(m, 8700);
     Test.assertEqual(m.etat, Etat.TERMINE);
     Test.assert(m.tab == null);
     return true;
@@ -87,7 +87,7 @@ function testButEnProlongationEviteLesTirsAuBut(logger) {
 function testCoupeTabEgaliteVaAuxTirsAuBut(logger) {
     var m = matchJusquALaFinDuTempsReglementaire(Categories.COUPE_TAB, Categories.CENTRAL);
     Test.assertEqual(m.etatSuivant(), Etat.TAB);
-    m.terminerPeriode(6300);
+    finirPeriode(m, 6300);
     Test.assertEqual(m.minuteTexte(6400), "TAB");
     return true;
 }
@@ -178,7 +178,7 @@ function testTirsAuButAnnulerSansTir(logger) {
 (:test)
 function testFinDesTirsAuButDansLeJournal(logger) {
     var m = matchJusquALaFinDuTempsReglementaire(Categories.COUPE_TAB, Categories.CENTRAL);
-    m.terminerPeriode(6300);
+    finirPeriode(m, 6300);
     m.tab.premier = 0;
     m.tab.tirer(true);
     m.tab.tirer(false);
@@ -224,7 +224,7 @@ function testFinDePeriodeClotureLeSprint(logger) {
     m.demarrerPeriode(0);
     m.sprints.mettreAJour(6.0, 100.0, 2000);
     m.sprints.mettreAJour(6.0, 106.0, 2001);
-    m.terminerPeriode(2003);
+    finirPeriode(m, 2003);
     Test.assertEqual(m.sprints.nombre(), 1);
     return true;
 }

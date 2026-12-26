@@ -153,10 +153,10 @@ function testCoupeProlongationsPuisTirsAuBut(logger) {
     var m = new Match();
     m.competition = Categories.COUPE_PROL;
     m.demarrerPeriode(0);
-    m.terminerPeriode(2700);
+    finirPeriode(m, 2700);
     Test.assertEqual(m.etat, Etat.PAUSE);
     m.demarrerPeriode(3600);
-    m.terminerPeriode(6300);
+    finirPeriode(m, 6300);
     Test.assertEqual(m.etat, Etat.PAUSE);
     Test.assertEqual(m.typePause(), 2);
     Test.assertEqual(m.prochainDepart(), 90);
@@ -164,12 +164,12 @@ function testCoupeProlongationsPuisTirsAuBut(logger) {
     Test.assertEqual(m.periode().duree, 15);
     Test.assertEqual(Format.chrono(m.periode().chrono(6600)), "90:00");
     Test.assertEqual(m.periode().libelle(), "1re PROL.");
-    m.terminerPeriode(7500);
+    finirPeriode(m, 7500);
     Test.assertEqual(m.typePause(), 3);
     Test.assertEqual(m.prochainDepart(), 105);
     m.demarrerPeriode(7800);
     Test.assertEqual(m.periode().minuteTexte(7800 + 16 * 60), "120+2");
-    m.terminerPeriode(8700);
+    finirPeriode(m, 8700);
     Test.assertEqual(m.etat, Etat.TAB);
     Test.assert(m.tab != null);
     return true;
@@ -180,10 +180,10 @@ function testCoupeSansEgaliteFinDuMatch(logger) {
     var m = new Match();
     m.competition = Categories.COUPE_TAB;
     m.demarrerPeriode(0);
-    m.terminerPeriode(2700);
+    finirPeriode(m, 2700);
     m.demarrerPeriode(3600);
     m.ajouterBut(1, 9, m.minuteTexte(4000), 4000);
-    m.terminerPeriode(6300);
+    finirPeriode(m, 6300);
     Test.assertEqual(m.etat, Etat.TERMINE);
     return true;
 }
@@ -192,9 +192,9 @@ function testCoupeSansEgaliteFinDuMatch(logger) {
 function testChampionnatEgaliteFinDuMatch(logger) {
     var m = new Match();
     m.demarrerPeriode(0);
-    m.terminerPeriode(2700);
+    finirPeriode(m, 2700);
     m.demarrerPeriode(3600);
-    m.terminerPeriode(6300);
+    finirPeriode(m, 6300);
     Test.assertEqual(m.etat, Etat.TERMINE);
     return true;
 }
@@ -254,9 +254,9 @@ function testSauvegardeTirsAuButEtReglages(logger) {
     m.competition = Categories.COUPE_TAB;
     m.role = Categories.CENTRAL;
     m.demarrerPeriode(0);
-    m.terminerPeriode(2700);
+    finirPeriode(m, 2700);
     m.demarrerPeriode(3600);
-    m.terminerPeriode(6300);
+    finirPeriode(m, 6300);
     m.tab.premier = 0;
     m.tab.tirer(true);
     var copie = Serialisation.depuisDict(Serialisation.versDict(m));

@@ -8,7 +8,7 @@ import Toybox.Test;
 function testChangementALaMiTempsNoteA45(logger) {
     var m = new Match();
     m.demarrerPeriode(0);
-    m.terminerPeriode(2800);
+    finirPeriode(m, 2800);
     Test.assertEqual(m.etat, Etat.PAUSE);
     m.ajouterRemplacement(0, 7, 14, m.minuteTexte(3000), 3000);
     Test.assertEqual(m.journal.dernier()["min"], "45");
@@ -22,7 +22,7 @@ function testChangementALaMiTempsEnU15NoteA40(logger) {
     var m = new Match();
     m.categorie = 0;
     m.demarrerPeriode(0);
-    m.terminerPeriode(2500);
+    finirPeriode(m, 2500);
     Test.assertEqual(m.minuteTexte(2600), "40");
     return true;
 }
@@ -40,16 +40,16 @@ function testListeEnBoucle(logger) {
 (:test)
 function testArchiveGardeLaTimeline(logger) {
     var m = new Match();
-    m.equipes = ["CUB", "MORON"];
+    m.equipes = ["LYS", "ROCHE"];
     m.demarrerPeriode(0);
     m.ajouterBut(0, 9, m.minuteTexte(600), 600);
     m.ajouterCarton("J", 1, 4, "A2", m.minuteTexte(900), 900);
-    m.terminerPeriode(2800);
+    finirPeriode(m, 2800);
     m.demarrerPeriode(3600);
-    m.terminerPeriode(6400);
+    finirPeriode(m, 6400);
     var copie = Serialisation.depuisArchive(Serialisation.versArchive(m, 1765000000));
     Test.assertEqual(copie.etat, Etat.TERMINE);
-    Test.assertEqual(copie.equipes[1], "MORON");
+    Test.assertEqual(copie.equipes[1], "ROCHE");
     Test.assertEqual(copie.journal.liste.size(), 2);
     Test.assertEqual(copie.score(0), 1);
     var lignes = copie.journal.decrire(copie.journal.liste[1], copie.equipes);
@@ -61,7 +61,7 @@ function testArchiveGardeLaTimeline(logger) {
 function testFinDeMiTempsNeLancePasLa2ePeriode(logger) {
     var m = new Match();
     m.demarrerPeriode(0);
-    m.terminerPeriode(2800);
+    finirPeriode(m, 2800);
     // fin de la 1re période : le chrono de mi-temps attend d'être lancé
     Test.assert(!m.pauseLancee());
     Test.assertEqual(m.dureePause(2900), 0);

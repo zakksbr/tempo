@@ -150,15 +150,6 @@ module Retour {
         return false;
     }
 
-    // État de départ (tests).
-    function reinitialiser() {
-        relachesRecus = false;
-        dernierAppui = null;
-        premierAppui = null;
-        consommeA = null;
-        maintien = null;
-    }
-
     // Écran quitté : plus d'action en attente, les deux appuis repartent de zéro.
     // La suite d'un appui maintenu reste ignorée par l'écran suivant.
     function annuler() {

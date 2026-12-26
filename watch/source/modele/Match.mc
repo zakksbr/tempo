@@ -122,11 +122,7 @@ class Match {
         return (egalite && !assistant()) ? Etat.TAB : Etat.TERMINE;
     }
 
-    // Fin de période, depuis le menu.
-    function terminerPeriode(maintenant) {
-        terminerPeriodeVers(maintenant, etatSuivant());
-    }
-
+    // Fin de période, depuis le menu. suivant : etatSuivant(), ou le choix de l'assistant.
     function terminerPeriodeVers(maintenant, suivant) {
         exclusions.mettreAJour(maintenant, true);
         periode().terminer(maintenant);

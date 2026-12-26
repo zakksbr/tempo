@@ -7,7 +7,7 @@ import Toybox.Test;
 
 (:test)
 function testBackDeuxAppuisCourtsPourRevenir(logger) {
-    Retour.reinitialiser();
+    oublierLesAppuis();
     Test.assert(!Retour.secondAppui(1000));   // premier appui : rappel
     Test.assert(Retour.secondAppui(2500));    // second appui en moins de 3 s : retour
     Test.assert(!Retour.secondAppui(2600));   // tout recommence
@@ -17,7 +17,7 @@ function testBackDeuxAppuisCourtsPourRevenir(logger) {
 
 (:test)
 function testBackRappelOublieEnChangeantDEcran(logger) {
-    Retour.reinitialiser();
+    oublierLesAppuis();
     Test.assert(!Retour.secondAppui(1000));
     Retour.annuler();
     Test.assert(!Retour.secondAppui(1500));
@@ -27,7 +27,7 @@ function testBackRappelOublieEnChangeantDEcran(logger) {
 // onKey, onBack et onKeyReleased du même appui ne comptent qu'une fois.
 (:test)
 function testBackUnSeulAppuiParEvenements(logger) {
-    Retour.reinitialiser();
+    oublierLesAppuis();
     Test.assert(Retour.appuiCourt(false, 1000));    // onKey
     Test.assert(!Retour.appuiCourt(false, 1050));   // onBack du même appui
     Test.assert(!Retour.appuiCourt(true, 1200));    // premier relâchement, même appui
@@ -38,7 +38,7 @@ function testBackUnSeulAppuiParEvenements(logger) {
 
 (:test)
 function testBackRelachementsSeuls(logger) {
-    Retour.reinitialiser();
+    oublierLesAppuis();
     Test.assert(Retour.appuiCourt(true, 1000));
     Test.assert(Retour.appuiCourt(true, 1400));     // deux appuis rapides
     return true;
@@ -46,7 +46,7 @@ function testBackRelachementsSeuls(logger) {
 
 (:test)
 function testBackSansRelachementUnAppuiParOnBack(logger) {
-    Retour.reinitialiser();
+    oublierLesAppuis();
     Test.assert(Retour.appuiCourt(false, 1000));
     Test.assert(Retour.appuiCourt(false, 1600));
     return true;
@@ -128,7 +128,7 @@ function testCoupeTabDirectsDeBoutEnBout(logger) {
     m.demarrerPeriode(0);
     Test.assertEqual(m.periode().finReglementaire(), 2400);
     m.ajouterBut(0, 9, m.minuteTexte(600), 600);
-    m.terminerPeriode(2500);
+    finirPeriode(m, 2500);
     Test.assertEqual(m.etat, Etat.PAUSE);
     Test.assertEqual(m.minuteTexte(2600), "40");
     m.lancerPause(2600);
@@ -138,7 +138,7 @@ function testCoupeTabDirectsDeBoutEnBout(logger) {
     Test.assertEqual(m.periode().finReglementaire(), 4800);
     m.ajouterBut(1, 4, m.minuteTexte(4000), 4000);
     Test.assertEqual(m.etatSuivant(), Etat.TAB);
-    m.terminerPeriode(6100);
+    finirPeriode(m, 6100);
     Test.assertEqual(m.etat, Etat.TAB);
     m.tab.premier = 1;
     var tirs = [true, true, true, false, true, true, true, false, true, true];
@@ -171,7 +171,7 @@ function testNomsDEquipeAbreges(logger) {
 // Timeline refermée par BACK : la fin de cet appui n'ouvre pas une nouvelle timeline.
 (:test)
 function testBackConsommeParUnAutreEcran(logger) {
-    Retour.reinitialiser();
+    oublierLesAppuis();
     Test.assert(Retour.appuiCourt(false, 1000));    // ouvre la timeline
     Retour.consommer(3000);                         // la timeline se ferme sur BACK
     Test.assert(!Retour.appuiCourt(true, 3150));    // relâchement du même appui
