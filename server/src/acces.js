@@ -13,6 +13,8 @@ import express from 'express';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { horodatage } from './dates.js';
+import { repondreErreur } from './erreurs.js';
+import { texteDe } from './notes.js';
 
 const COOKIE = 'tempo';
 const JETON_DEMO = 'demo';
@@ -76,7 +78,7 @@ export function proteger(tempo, db, { creerDemo, jetonInterne = null } = {}) {
   });
 
   app.post('/api/compte', json, async (req, res) => {
-    const nom = typeof req.body?.nom === 'string' ? req.body.nom.trim() : '';
+    const nom = texteDe(req.body?.nom);
     const { motDePasse } = req.body ?? {};
     if (!nom || nom.length > NOM_MAX) return res.status(400).json({ erreur: 'il manque votre prénom' });
     if (typeof motDePasse !== 'string' || motDePasse.length < MOT_DE_PASSE_MIN || motDePasse.length > MOT_DE_PASSE_MAX) {
@@ -131,6 +133,8 @@ export function proteger(tempo, db, { creerDemo, jetonInterne = null } = {}) {
     demo ??= creerDemo();
     demo(req, res, next);
   });
+
+  app.use(repondreErreur);
 
   return app;
 }
