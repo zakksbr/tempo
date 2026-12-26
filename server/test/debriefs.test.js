@@ -24,7 +24,7 @@ async function api(methode, chemin, corps) {
 }
 
 async function nouveauMatch() {
-  const r = await api('POST', '/api/matchs', { date: '2026-11-28T15:00', equipe_dom: 'PE2', equipe_ext: 'MED' });
+  const r = await api('POST', '/api/matchs', { date: '2026-11-28T15:00', equipe_dom: 'DUN', equipe_ext: 'VAL' });
   return r.corps.id;
 }
 
@@ -82,7 +82,7 @@ test('conseils : ajout, exercice coché, modification, suppression', async () =>
 
 test('export : le débrief est repris par thème', async () => {
   const id = await nouveauMatch();
-  await api('POST', '/api/montre/comptes-rendus', { matchId: id, debut: 1795874400, equipes: ['PE2', 'MED'], periodes: [], journal: [] });
+  await api('POST', '/api/montre/comptes-rendus', { matchId: id, debut: 1795874400, equipes: ['DUN', 'VAL'], periodes: [], journal: [] });
   await api('PUT', `/api/matchs/${id}/debrief/placement`, { constat: 'Trop dans l\'axe.', a_travailler: 'Coin de surface.' });
   await api('PUT', `/api/matchs/${id}/notes/diagonale`, { niveau: 2, auteur: 'propose', raison: 'Trop axial.' });
   await api('PUT', `/api/matchs/${id}/notes/sifflet`, { niveau: 4 });

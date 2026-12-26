@@ -28,7 +28,7 @@ const attendre = async (sujet) => {
   }
   throw new Error('pas de réponse');
 };
-const nouveauMatch = async () => (await api('POST', '/matchs', { date: '2026-01-10T15:00', equipe_dom: 'CUB', equipe_ext: 'MED' })).corps.id;
+const nouveauMatch = async () => (await api('POST', '/matchs', { date: '2026-01-10T15:00', equipe_dom: 'LYS', equipe_ext: 'VAL' })).corps.id;
 
 before(async () => {
   base = ouvrirBase(':memory:');
@@ -55,7 +55,7 @@ test('débrief : tout le match envoyé, grille remplie, puis validée d\'un coup
   const [e] = await attendre(`match-${id}`);
   assert.deepEqual([e.question, e.reponse, e.par, e.demande], ['Débriefe.', 'Bon match.', 'claude', undefined]);
   assert.deepEqual(e.aGarder.map((p) => [p.type, p.etat]), [['exercice', 'propose'], ['retenir', 'propose']]);
-  assert.match(demandes.at(-1).texte, /CUB - MED[\s\S]*Ses notes à chaud :\ntjrs ds l'axe[\s\S]*courage \(.*\) : MS[\s\S]*Arbitre : Débriefe\.$/);
+  assert.match(demandes.at(-1).texte, /LYS - VAL[\s\S]*Ses notes à chaud :\ntjrs ds l'axe[\s\S]*courage \(.*\) : MS[\s\S]*Arbitre : Débriefe\.$/);
 
   const notes = async () => Object.fromEntries((await api('GET', `/matchs/${id}`)).corps.notes.map((n) => [n.critere, [n.niveau, n.auteur]]));
   assert.deepEqual(await notes(), { courage: [1, 'observateur'], diagonale: [2, 'propose'] });

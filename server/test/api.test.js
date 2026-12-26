@@ -34,7 +34,7 @@ function demain(heure = '15:00') {
 }
 
 const fiche = () => ({
-  date: demain(), stade: 'Stade', equipe_dom: 'cub', equipe_ext: 'MORON',
+  date: demain(), stade: 'Stade', equipe_dom: 'lys', equipe_ext: 'ROCHE',
   couleur_dom: 0, couleur_ext: 4, competition: 0, categorie: 1, carton_blanc: true, role: 0, notes: '',
 });
 
@@ -47,7 +47,7 @@ test('dates : libellés pour la montre et heure de Paris', () => {
 test('création : noms en majuscules, durée selon la catégorie', async () => {
   const r = await api('/api/matchs', { method: 'POST', body: fiche() });
   assert.equal(r.status, 201);
-  assert.equal(r.corps.equipe_dom, 'CUB');
+  assert.equal(r.corps.equipe_dom, 'LYS');
   assert.equal(r.corps.duree, 45);
   assert.equal(r.corps.carton_blanc, true);
 });
@@ -96,18 +96,18 @@ test('compte rendu refusé : incomplet', async () => {
 });
 
 test('noms complets : gardés par le dashboard, jamais envoyés à la montre', async () => {
-  const cree = await api('/api/matchs', { method: 'POST', body: { ...fiche(), equipe_dom: 'aur', nom_dom: ' Pays Aurossais Ent ', nom_ext: 'Taillanaise AS' } });
+  const cree = await api('/api/matchs', { method: 'POST', body: { ...fiche(), equipe_dom: 'aur', nom_dom: ' Entente des Lilas ', nom_ext: 'AS Rochebrune' } });
   const id = cree.corps.id;
-  assert.equal(cree.corps.nom_dom, 'Pays Aurossais Ent');
+  assert.equal(cree.corps.nom_dom, 'Entente des Lilas');
   // modification sans les noms complets : ils restent
   const modifie = await api(`/api/matchs/${id}`, { method: 'PUT', body: fiche() });
-  assert.equal(modifie.corps.nom_ext, 'Taillanaise AS');
+  assert.equal(modifie.corps.nom_ext, 'AS Rochebrune');
   const compact = (await api('/api/montre/matchs')).corps.matchs.find((m) => m.id === id);
-  assert.equal(compact.dom, 'CUB');
+  assert.equal(compact.dom, 'LYS');
   assert.ok(!JSON.stringify(compact).includes('Taillanaise'));
   await api('/api/montre/comptes-rendus', { method: 'POST', body: { ...compteRendu(id), debut: 1766600000 } });
   const md = await api(`/api/matchs/${id}/export`);
-  assert.match(md.corps, /# Pays Aurossais Ent \(CUB\) 1-1 Taillanaise AS \(MORON\)/);
+  assert.match(md.corps, /# Entente des Lilas \(LYS\) 1-1 AS Rochebrune \(ROCHE\)/);
   await api(`/api/matchs/${id}`, { method: 'DELETE' });
 });
 
@@ -133,7 +133,7 @@ test('montre : matchs à venir au format compact', async () => {
   assert.ok(Array.isArray(r.corps.matchs));
   assert.ok(r.corps.matchs.every((m) => m.dom !== 'ANCIEN'));
   const m = r.corps.matchs[0];
-  assert.equal(m.dom, 'CUB');
+  assert.equal(m.dom, 'LYS');
   assert.equal(m.heure, '15:00');
   assert.equal(m.blanc, true);
   const etat = await api('/api/montre');
@@ -145,7 +145,7 @@ test('montre : matchs à venir au format compact', async () => {
 function compteRendu(matchId) {
   const debut = 1766239200; // 20/12/2026 15:00 à Paris
   return {
-    v: 1, matchId, debut, equipes: ['CUB', 'MORON'], couleurs: [0x2F80ED, 0xF2994A],
+    v: 1, matchId, debut, equipes: ['LYS', 'ROCHE'], couleurs: [0x2F80ED, 0xF2994A],
     categorie: 1, competition: 0, role: 0, duree: 45, cartonBlanc: true,
     periodes: [
       { type: 0, depart: 0, duree: 45, debut, fin: debut + 2830, arrets: 112, ta: 2 },
@@ -177,11 +177,11 @@ test('compte rendu rattaché au match du dashboard, sans doublon au renvoi', asy
   const t = detail.corps.compteRendu.timeline;
   assert.equal(t[0].min, "12'");
   assert.equal(t[0].type, 'carton');
-  assert.equal(t[1].texte, '9 CUB · 1-0');
+  assert.equal(t[1].texte, '9 LYS · 1-0');
   // fin de la 1re période à 47:10 -> 45+3, avant le changement noté à 45'
   assert.equal(t[2].type, 'fin');
   assert.equal(t[2].min, '45+3');
-  assert.equal(t[3].texte, '7 > 14 CUB');
+  assert.equal(t[3].texte, '7 > 14 LYS');
   assert.equal(detail.corps.compteRendu.donnees.sprints, 1);
 
   // un match terminé ne part plus vers la montre
@@ -189,7 +189,7 @@ test('compte rendu rattaché au match du dashboard, sans doublon au renvoi', asy
   assert.ok(montre.corps.matchs.every((m) => m.id !== id));
 
   const md = await api(`/api/matchs/${id}/export`);
-  assert.match(md.corps, /# CUB 1-1 MORON/);
+  assert.match(md.corps, /# LYS 1-1 ROCHE/);
 });
 
 test('notes d\'après-match et ressenti : enregistrés, gardés à la modification, exportés', async () => {
@@ -221,7 +221,7 @@ test('compte rendu d\'un match créé sur la montre : le match est créé', asyn
   const r = await api('/api/montre/comptes-rendus', { method: 'POST', body: { ...compteRendu(null), debut: 1766300000 } });
   assert.equal(r.status, 201);
   const detail = await api(`/api/matchs/${r.corps.id}`);
-  assert.equal(detail.corps.match.equipe_ext, 'MORON');
+  assert.equal(detail.corps.match.equipe_ext, 'ROCHE');
   assert.equal(detail.corps.match.couleur_ext, 4);
 });
 
@@ -252,7 +252,7 @@ test('score saisi à la main : remplace celui de la timeline, qui ne suit plus l
   assert.deepEqual(detail.corps.score, [6, 1]);
   assert.equal(detail.corps.match.epreuve, 'U19, poule B');
   assert.equal((await but()).score, undefined);
-  assert.match((await api(`/api/matchs/${id}/export`)).corps, /# CUB 6-1 MORON/);
+  assert.match((await api(`/api/matchs/${id}/export`)).corps, /# LYS 6-1 ROCHE/);
 
   assert.equal((await api(`/api/matchs/${id}`, { method: 'PUT', body: { ...fiche(), score_dom: 2, score_ext: null } })).status, 400);
 });

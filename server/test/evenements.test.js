@@ -32,7 +32,7 @@ let decalage = 0;
 async function match() {
   decalage += 1;
   const { corps } = await api('POST', '/api/montre/comptes-rendus', {
-    v: 1, debut: DEBUT + decalage, equipes: ['CUB', 'MOR'], periodes: PERIODES, sprints: [], tab: null,
+    v: 1, debut: DEBUT + decalage, equipes: ['LYS', 'ROC'], periodes: PERIODES, sprints: [], tab: null,
     journal: [
       { type: 'but', eq: 0, num: 9, min: '10', ts: DEBUT + 590 },
       { type: 'carton', eq: 1, num: 4, c: 'J', motif: 'A2', min: '60', ts: DEBUT + 77 * 60 },

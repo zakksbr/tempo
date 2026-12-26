@@ -53,7 +53,7 @@ async function api(methode, chemin, corps) {
 }
 
 async function nouveauMatch() {
-  const r = await api('POST', '/api/matchs', { date: '2026-12-12T15:00', equipe_dom: 'CUB', equipe_ext: 'MOR' });
+  const r = await api('POST', '/api/matchs', { date: '2026-12-12T15:00', equipe_dom: 'LYS', equipe_ext: 'ROC' });
   return r.corps.id;
 }
 
@@ -123,7 +123,7 @@ test('position de l\'arbitre sur un carton noté par la montre', async () => {
   const id = await nouveauMatch();
   const periodes = [{ type: 0, depart: 0, duree: 45, debut: DEBUT, fin: DEBUT + 2800, arrets: 30, ta: 1 }];
   const journal = [{ type: 'carton', eq: 1, num: 4, c: 'J', motif: 'A6', min: '9', ts: DEBUT + 500 }];
-  await api('POST', '/api/montre/comptes-rendus', { matchId: id, debut: DEBUT, equipes: ['CUB', 'MOR'], periodes, journal });
+  await api('POST', '/api/montre/comptes-rendus', { matchId: id, debut: DEBUT, equipes: ['LYS', 'ROC'], periodes, journal });
   const { corps } = await api('PUT', `/api/matchs/${id}/trace`, tcx());
   assert.deepEqual(corps.periodes, [{ debut: '15:00:00', fin: '15:46:40' }]);
   assert.equal(corps.evenements.length, 1);
@@ -135,7 +135,7 @@ test('fichier coupé au coup d\'envoi : refusé, et sans effet s\'il était déj
   await api('PUT', `/api/matchs/${id}/trace`, tcx());
   const debut = DEBUT + DUREE - 1; // un seul point après le coup d'envoi
   const periodes = [{ type: 0, depart: 0, duree: 45, debut, fin: debut + 2700, arrets: 0, ta: 0 }];
-  await api('POST', '/api/montre/comptes-rendus', { matchId: id, debut, equipes: ['CUB', 'MOR'], periodes, journal: [] });
+  await api('POST', '/api/montre/comptes-rendus', { matchId: id, debut, equipes: ['LYS', 'ROC'], periodes, journal: [] });
   assert.deepEqual(await api('GET', `/api/matchs/${id}/physique`), { status: 200, corps: null });
   const r = await api('PUT', `/api/matchs/${id}/trace`, tcx());
   assert.equal(r.status, 400);

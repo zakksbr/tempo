@@ -49,7 +49,7 @@ async function match(bilan = 'le 4 a contesté, jlui ai rien dit') {
   decalage += 1;
   recues = [];
   const { corps } = await api('POST', '/api/montre/comptes-rendus', {
-    v: 1, debut: DEBUT + decalage, equipes: ['CUB', 'MOR'], sprints: [], tab: null,
+    v: 1, debut: DEBUT + decalage, equipes: ['LYS', 'ROC'], sprints: [], tab: null,
     periodes: [{ type: 0, depart: 0, duree: 45, debut: DEBUT, fin: DEBUT + 46 * 60, arrets: 0, ta: 1 }],
     journal: [{ type: 'carton', eq: 1, num: 7, c: 'R', motif: 'E4', min: '30', ts: DEBUT + 1770 }],
   });
@@ -69,14 +69,14 @@ async function finis(id, combien = 1) {
 const rapport = (texte) => JSON.stringify({ texte });
 
 test('rapport sur un carton rouge : écrit par Claude, texte retouché', async () => {
-  claude = async (d) => { recues.push(d); return { texte: 'À la 30e minute, le n° 7 de MOR a taclé. [à préciser : la reprise du jeu]' }; };
+  claude = async (d) => { recues.push(d); return { texte: 'À la 30e minute, le n° 7 de ROC a taclé. [à préciser : la reprise du jeu]' }; };
   const id = await match('');
   const { corps } = await api('POST', `/api/matchs/${id}/rapports`, { evenement: 1, faits: 'tacle par derriere' });
   assert.match(corps.titre, /carton rouge, n° 7/);
   const [r] = await finis(id);
   claude = enPanne;
   assert.equal(r.par, 'claude');
-  assert.equal(r.resultat.texte, 'À la 30e minute, le n° 7 de MOR a taclé. [à préciser : la reprise du jeu]');
+  assert.equal(r.resultat.texte, 'À la 30e minute, le n° 7 de ROC a taclé. [à préciser : la reprise du jeu]');
   assert.deepEqual(r.resultat.aVerifier, []);
   assert.match(recues[0].texte, /tacle par derriere/);
   assert.equal((await api('PUT', `/api/rapports/${r.id}`, { texte: 'Corrigé' })).corps.resultat.texte, 'Corrigé');
