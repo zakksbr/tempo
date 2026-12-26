@@ -80,7 +80,6 @@ class Enregistrement {
         return couleurs[niveauGps()];
     }
 
-    // Au premier coup d'envoi.
     // Au coup d'envoi de chaque période : crée l'activité la première fois,
     // puis reprend l'enregistrement mis en pause pendant la mi-temps.
     function demarrer() {

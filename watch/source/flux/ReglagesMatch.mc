@@ -33,6 +33,7 @@ class NomEquipeDelegate extends WatchUi.TextPickerDelegate {
         return true;
     }
 }
+
 class ReglagesMatch {
 
     var cible;   // réglage en cours de modification
