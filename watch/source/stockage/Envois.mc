@@ -47,11 +47,17 @@ module Envois {
         Envois.ecrireFile(l);
     }
 
-    function retirerPremier() {
+    // Compte rendu reçu par le serveur, désigné par son coup d'envoi : deux synchronisations
+    // lancées coup sur coup ne retirent pas un autre match à sa place.
+    function retirer(debut) {
+        var restants = [];
         var l = file();
-        if (l.size() > 0) {
-            Envois.ecrireFile(l.slice(1, null));
+        for (var i = 0; i < l.size(); i += 1) {
+            if (l[i]["debut"] != debut) {
+                restants.add(l[i]);
+            }
         }
+        Envois.ecrireFile(restants);
     }
 
     // Matchs à venir gardés sur la montre (format compact du serveur).
