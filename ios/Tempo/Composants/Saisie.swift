@@ -25,7 +25,6 @@ struct ZoneTexte: View {
 struct Feuille<Contenu: View>: View {
     @Environment(\.dismiss) private var fermer
     let titre: String
-    var valider = "Enregistrer"
     var possible = true
     /// La feuille se ferme si l'envoi réussit.
     let enregistrer: @MainActor () async throws -> Void
@@ -49,7 +48,7 @@ struct Feuille<Contenu: View>: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { fermer() }.disabled(envoi) }
                 ToolbarItem(placement: .confirmationAction) {
-                    if envoi { ProgressView() } else { Button(valider) { lancer() }.disabled(!possible) }
+                    if envoi { ProgressView() } else { Button("Enregistrer") { lancer() }.disabled(!possible) }
                 }
             }
             .interactiveDismissDisabled(envoi)
@@ -103,9 +102,7 @@ struct FeuilleTexte: View {
 /// Suppression confirmée, qui ferme la feuille.
 struct BoutonSupprimer: View {
     @Environment(\.dismiss) private var fermer
-    var nom = "Supprimer"
     let question: String
-    var detail: String?
     let action: @MainActor () async throws -> Void
 
     @State private var demande = false
@@ -113,13 +110,11 @@ struct BoutonSupprimer: View {
 
     var body: some View {
         Group {
-            Button(nom, role: .destructive) { demande = true }
+            Button("Supprimer", role: .destructive) { demande = true }
                 .foregroundStyle(Color.rougeTempo)
                 .confirmationDialog(question, isPresented: $demande, titleVisibility: .visible) {
-                    Button(nom, role: .destructive) { lancer() }
+                    Button("Supprimer", role: .destructive) { lancer() }
                     Button("Annuler", role: .cancel) {}
-                } message: {
-                    if let detail { Text(detail) }
                 }
             if let erreur { Text(erreur.enPhrase).foregroundStyle(Color.rougeTempo) }
         }
