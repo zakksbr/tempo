@@ -6,7 +6,7 @@ chrono, arrêts, événements, alertes
 GPS et cardio : activité « Football »
 --
 sauvegarde locale après chaque saisie
-matchs chargés, timelines en attente</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>430</x><y>60</y><w>300</w><h>230</h></coordinates><panel_attributes>*iPhone*
+matchs chargés, timelines en attente</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>430</x><y>60</y><w>300</w><h>250</h></coordinates><panel_attributes>*iPhone*
 --
 appli Garmin Connect
 (relais Bluetooth de la montre)
@@ -15,6 +15,7 @@ Tailscale (VPN)
 --
 *Appli Tempo* (Swift, SwiftUI)
 mêmes écrans que le site,
+séances guidées,
 copie locale pour le hors ligne
 --
 Safari</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>430</x><y>430</y><w>300</w><h>60</h></coordinates><panel_attributes>&lt;&lt;actor&gt;&gt;
@@ -60,10 +61,10 @@ YouTube</panel_attributes><additional_attributes></additional_attributes></eleme
 Bluetooth</panel_attributes><additional_attributes>10;10;160;10</additional_attributes></element><element><id>Relation</id><coordinates><x>720</x><y>160</y><w>300</w><h>20</h></coordinates><panel_attributes>lt=&lt;-&gt;
 HTTPS via Tailscale
 site, appli Tempo,
-montre (matchs, timelines)</panel_attributes><additional_attributes>10;10;290;10</additional_attributes></element><element><id>Relation</id><coordinates><x>570</x><y>280</y><w>20</w><h>160</h></coordinates><panel_attributes>lt=-&gt;
-activité « Football »</panel_attributes><additional_attributes>10;10;10;150</additional_attributes></element><element><id>Relation</id><coordinates><x>720</x><y>450</y><w>160</w><h>160</h></coordinates><panel_attributes>lt=-&gt;
+montre (matchs, timelines)</panel_attributes><additional_attributes>10;10;290;10</additional_attributes></element><element><id>Relation</id><coordinates><x>570</x><y>300</y><w>20</w><h>140</h></coordinates><panel_attributes>lt=-&gt;
+activité « Football »</panel_attributes><additional_attributes>10;10;10;130</additional_attributes></element><element><id>Relation</id><coordinates><x>720</x><y>450</y><w>160</w><h>160</h></coordinates><panel_attributes>lt=-&gt;
 fichier TCX</panel_attributes><additional_attributes>10;10;150;10;150;150;10;150</additional_attributes></element><element><id>Relation</id><coordinates><x>720</x><y>570</y><w>470</w><h>130</h></coordinates><panel_attributes>lt=-&gt;
 HTTPS via Tailscale (site, MCP, copie)</panel_attributes><additional_attributes>10;120;460;120;460;10</additional_attributes></element><element><id>Relation</id><coordinates><x>1340</x><y>500</y><w>230</w><h>20</h></coordinates><panel_attributes>lt=&lt;-&gt;
 HTTPS</panel_attributes><additional_attributes>10;10;220;10</additional_attributes></element><element><id>Relation</id><coordinates><x>570</x><y>15</y><w>1110</w><h>135</h></coordinates><panel_attributes>lt=&lt;-
-vidéos du quiz</panel_attributes><additional_attributes>10;45;10;10;1100;10;1100;125</additional_attributes></element><element><id>Relation</id><coordinates><x>570</x><y>530</y><w>1110</w><h>310</h></coordinates><panel_attributes>lt=&lt;-&gt;
+actions filmées à juger</panel_attributes><additional_attributes>10;45;10;10;1100;10;1100;125</additional_attributes></element><element><id>Relation</id><coordinates><x>570</x><y>530</y><w>1110</w><h>310</h></coordinates><panel_attributes>lt=&lt;-&gt;
 conversation dans l'appli Claude</panel_attributes><additional_attributes>10;230;10;300;1100;300;1100;10</additional_attributes></element></diagram>
