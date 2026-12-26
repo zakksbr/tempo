@@ -24,6 +24,8 @@ class TempoApp extends Application.AppBase {
         if (match == null || match.issue != null) {
             match = nouveauMatch();
         }
+        // un sprint interrompu par la fermeture de l'appli ne dure pas jusqu'à sa réouverture
+        match.sprints.enCours = null;
         enregistrement = new Enregistrement();
         enregistrement.activerCapteurs();
         // reprise après une fermeture en plein match : une nouvelle activité démarre
@@ -111,9 +113,10 @@ class TempoApp extends Application.AppBase {
         return (valeur == null) ? defaut : valeur;
     }
 
-    // Réglages modifiés depuis le téléphone : pris en compte avant le coup d'envoi.
+    // Réglages modifiés depuis le téléphone : pris en compte avant le coup d'envoi,
+    // sauf si un match du dashboard est chargé, qui a les siens.
     function onSettingsChanged() {
-        if (match.etat == Etat.AVANT) {
+        if (match.etat == Etat.AVANT && match.idServeur == null) {
             match = nouveauMatch();
             WatchUi.requestUpdate();
         }
