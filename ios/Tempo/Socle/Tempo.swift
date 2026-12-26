@@ -58,6 +58,8 @@ final class Donnee<T: Decodable & Sendable> {
     private(set) var horsLigne = false
 
     private let ressource: Ressource<T>
+    /// Augmente à chaque version reçue : une lecture partie avant une modification ne l'écrase pas.
+    @ObservationIgnored private var version = 0
 
     init(_ ressource: Ressource<T>) { self.ressource = ressource }
 
@@ -65,9 +67,10 @@ final class Donnee<T: Decodable & Sendable> {
         if valeur == nil, let garde = await api.garde(ressource), valeur == nil {
             (valeur, recuLe) = (garde.valeur, garde.recuLe)
         }
+        let depart = version
         do {
-            valeur = try await api.lire(ressource)
-            (recuLe, erreur, horsLigne) = (Date(), nil, false)
+            let recue = try await api.lire(ressource)
+            if depart == version { remplacer(recue) }
         } catch {
             noter(error)
         }
@@ -75,6 +78,7 @@ final class Donnee<T: Decodable & Sendable> {
 
     /// Nouvelle version renvoyée par une modification.
     func remplacer(_ nouvelle: T) {
+        version += 1
         (valeur, recuLe, erreur, horsLigne) = (nouvelle, Date(), nil, false)
     }
 

@@ -9,6 +9,7 @@ struct Preparer: View {
     @State private var pages: [Page] = []
     @State private var cochees: [String] = []
     @State private var enAttente = false
+    @State private var gestes = 0
     @State private var erreur: String?
     @State private var correction: Fiche?
     @State private var nouveau = false
@@ -152,12 +153,16 @@ struct Preparer: View {
     private func cocher(_ etape: String, _ fait: Bool) {
         guard let id = m?.id else { return }
         erreur = nil
+        gestes += 1
+        let geste = gestes
         cochees.removeAll { $0 == etape }
         if fait { cochees.append(etape) }
         Task {
             do {
                 let r = try await tempo.api.cocher(etape, fait: fait, match: id)
                 enAttente = !r.envoye
+                // une relecture partie avant le geste a pu l'effacer de l'écran
+                if geste == gestes, id == m?.id { cochees = r.etapes }
             } catch {
                 erreur = "Pas enregistré : \(error.phrase)"
                 cochees = await tempo.api.preparationGardee(id)
