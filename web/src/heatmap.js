@@ -16,6 +16,13 @@ function interpoler(table, niveau) {
   return a.slice(1).map((v, k) => v + (b[k + 1] - v) * part);
 }
 
+// Couleur et opacité de chaque niveau, calculées une fois : le terrain compte plus de cent mille pixels.
+const NUANCES = 256;
+const TEINTES = Array.from({ length: NUANCES }, (_, i) => {
+  const niveau = i / (NUANCES - 1);
+  return [...interpoler(COULEURS, niveau), ...interpoler(OPACITES, niveau)];
+});
+
 // Flou gaussien d'une grille, dans un sens (pas = 1 : lignes, pas = l : colonnes).
 function flouter(grille, l, h, noyau, enLigne) {
   const sortie = new Float32Array(grille.length);
@@ -60,8 +67,7 @@ export function dessinerHeatmap(canvas, positions, terrain) {
     for (let x = 0; x < largeur; x += 1) {
       const niveau = Math.min(1, lissee[(y + marge) * l + x + marge] / maximum);
       const i = (y * largeur + x) * 4;
-      const [r, v, b] = interpoler(COULEURS, niveau);
-      image.data.set([r, v, b, interpoler(OPACITES, niveau)[0]], i);
+      image.data.set(TEINTES[Math.round(niveau * (NUANCES - 1))], i);
     }
   }
   contexte.putImageData(image, 0, 0);
