@@ -67,8 +67,12 @@ class Journal {
     // Deux lignes pour la timeline : [libellé, détail].
     function decrire(e, equipes) {
         if (e["type"].equals("tab")) {
-            var gagnant = (e["s0"] > e["s1"]) ? equipes[0] : equipes[1];
-            return ["T.A.B. " + e["s0"].toString() + "-" + e["s1"].toString(), gagnant + " gagne"];
+            // séance arrêtée depuis le menu : il peut ne pas y avoir de vainqueur
+            var issue = "sans vainqueur";
+            if (e["s0"] != e["s1"]) {
+                issue = equipes[(e["s0"] > e["s1"]) ? 0 : 1] + " gagne";
+            }
+            return ["T.A.B. " + e["s0"].toString() + "-" + e["s1"].toString(), issue];
         }
         var nom = equipes[e["eq"]];
         var min = e["min"] + "'";
